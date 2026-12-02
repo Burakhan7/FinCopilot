@@ -1,0 +1,283 @@
+# FinCopilot – Durum ve Devam Planı
+
+> **Claude Code için:** Bu dosya projenin güncel durumunu, kalan işleri ve takip listesini tutar.
+> Her oturumun başında bu dosyayı ve `CLAUDE.md`'yi oku. Bir görevi bitirip testleri geçtiğinde
+> ilgili kutuyu `[x]` yap, "Durum özeti" tablosunu ve en alttaki "Güncelleme günlüğü"nü güncelle.
+> Tasarım ayrıntıları `docs/` altındaki dokümanlarda; bu dosya onların yerine geçmez, onlara yönlendirir.
+
+Son güncelleme: **2 Aralık 2026**
+
+---
+
+## 1. Proje kimliği
+
+| | |
+|---|---|
+| Ad | **FinCopilot: Çoklu Finansal Hareketlerin Yapay Zeka Destekli Konsolidasyonu ve Karar Destek Sistemi** |
+| TÜBİTAK 2209-A başlığı | Çoklu Banka Hesap ve Kart Hareketlerinin Hibrit Yapay Zekâ Yaklaşımıyla Konsolidasyonu, Sınıflandırılması ve Doğrulanabilir Kişisel Finans Karar Desteği |
+| Tür | Bitirme projesi — Manisa Celal Bayar Üniversitesi, Bilgisayar Mühendisliği |
+| Ekip | **Burakhan Gültoplar** (GitHub: `Burakhan7`) — backend, mimari, dağıtım · **Mehmet Usta "Memo"** (GitHub: `mehmetusta03`) — Flutter mobil |
+| Danışman | Volkan Altıntaş |
+| Repo | https://github.com/Burakhan7/FinCopilot (public, tek dal: `main`, sahibi Burakhan; Memo collaborator) |
+| Hedef | **Uygulamanın çekirdeği Ocak 2027 ortasına kadar bitecek** (güz ara rapor + demo). Final teslim Haziran 2027 |
+| İlke | **LLM konuşur, backend hesaplar, kural motoru karar verir.** LLM sadece okuma yapan tool'ları çağırır, rakam üretmez |
+
+Ne yapar: TCMB ÖHVPS v2.0.0 Hesap Bilgisi Hizmeti üzerinden birden çok bankadaki hesap/kart verisini
+toplar, kategorize eder, nakit akışını tahmin eder ve proaktif öneri sunar (kart önerisi, KMH uyarısı,
+son ödeme hatırlatması, günlük harcama limiti…). Kullanıcı sorunları ve fonksiyon eşlemesi:
+`docs/fincopilot-fonksiyon-tablosu.pdf`, fonksiyonların girdi/çıktı tanımları: `docs/backend-fonksiyon-listesi.md`.
+
+## 2. Çalışma kuralları (CLAUDE.md'den, değişmez)
+
+- **Teknoloji/mimari kararlarını kendin verme.** Seçenekleri kısa artı/eksi + önerinle sun, Burakhan karar versin. Bu dosyada "⚖ Karar gerekli" ile işaretli maddelerde dur ve sor.
+- Yanıtlar Türkçe, kısa ve doğrudan. Komutlar kopyala-yapıştır hazır, **Windows cmd/PowerShell öncelikli**.
+- Her adım sonunda testleri çalıştır; geçmeden "bitti" deme.
+- Spesifikasyondan doğrulanamayan şeyi uydurma; kök `README.md` → "Doğrulanması gerekenler" listesine ekle.
+- Commit mesajları Türkçe, kısa. Önek kalıbı: `api: …`, `mobile: …`, `ai-service: …`, `mock-hhs: …`, `docs: …`.
+- Her hafta sonunda `main`'e çalışır durumda bir şey girsin (Ekim 21 – Aralık 2 arası 6 hafta commit yok; tekrarlanmasın).
+
+## 3. Teknoloji yığını (alınmış kararlar)
+
+| Katman | Teknoloji |
+|---|---|
+| Mobil | Flutter ≥3.35 (Dart ≥3.9) + Riverpod 3, go_router, Dio, flutter_secure_storage, app_links, local_auth, firebase_messaging, freezed/json_serializable |
+| Ana API | .NET 10 LTS, Clean Architecture, CQRS/MediatR **12.5.0** (13+ ticari, yükseltme), EF Core 10, FluentValidation, elle mapping |
+| Arka plan | Hangfire (SQL Server deposu), ayrı `FinCopilot.Worker` süreci |
+| Veritabanı | Microsoft SQL Server 2022 (dev: Docker) |
+| Mock HHS | Python FastAPI (`mock-hhs/`, durum SQLite'ta) |
+| AI servisi | Python FastAPI (`ai-service/`) — **henüz boş** |
+| LLM | Gemini (function calling); karşılaştırma için Ollama yerel model. **Bu dönem eklenip eklenmeyeceği açık (bkz. §7)** |
+| Bildirim | Firebase FCM |
+| Test | xUnit + Testcontainers (gerçek SQL Server + Mock HHS container), pytest |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): push/PR'da Mock HHS pytest + .NET build + birim/integration/E2E |
+| Dağıtım | Docker Compose, Hetzner VPS |
+
+Kimlik: kendi sistemimiz — telefon + SMS kodu + PIN + JWT (HS256, access 15 dk, refresh 30 gün DB'de, rotation + tekrar kullanım tespiti). Yeni cihaz: SMS + PIN, kayıtlı cihaz: sadece PIN. PIN **sunucuda** PBKDF2 ile hash'lenir. TCKN ilk banka bağlamada alınır.
+
+## 4. Repo haritası
+
+```
+CLAUDE.md                  Claude Code ana bağlamı (kararlar, kurallar, Faz 1–2 ayrıntıları)
+README.md                  Genel bakış + "Doğrulanması gerekenler" listesi
+docker-compose.yml         Şimdilik sadece sqlserver (fincopilot-sql, 1433)
+.github/workflows/ci.yml   CI (Flutter yok — eklenecek)
+docs/
+  mimari.md                Mimari
+  veritabani.md            ER diyagramı + tüm tablolar + seed kategorileri
+  backend-fonksiyon-listesi.md   Tüm analitik/LLM tool fonksiyonları (girdi, tablo, çıktı, MVP/F2)
+  fincopilot-fonksiyon-tablosu.pdf  15 kullanıcı sorunu → veri kaynağı → fonksiyon → ekranda görünen
+  ohvps-hesap-bilgisi-referans.md   ÖHVPS uç ve alan referansı
+  mock-veri-parametreleri.md        Sentetik veri parametreleri (BDDK/TCMB)
+  yol-plani.md             Orijinal 8 fazlı plan (Haziran teslimine göre) + karar tablosu
+  durum-ve-plan.md         ← BU DOSYA (sıkıştırılmış Ocak planı + takip)
+mock-hhs/                  Sahte banka — BİTTİ (36 test)
+api/                       .NET backend — Faz 2 BİTTİ (89 birim + 67 integration + 4 E2E)
+  src/FinCopilot.Domain | Application | Infrastructure | Api | Worker
+  tests/FinCopilot.UnitTests | IntegrationTests | E2ETests
+ai-service/                Sadece README — BAŞLANMADI
+mobile/                    Flutter iskeleti — 9 ekran, backend'e BAĞLI DEĞİL
+mimari.md, veritabani.md, yol-plani.md   (kökte) docs/ altındakilerin ESKİ kopyaları → silinecek
+```
+
+## 5. Ortamı çalıştırma (PowerShell, repo kökünden)
+
+```powershell
+# 1) Veritabanı
+docker compose up -d sqlserver
+dotnet ef database update --project api/src/FinCopilot.Infrastructure --startup-project api/src/FinCopilot.Api
+
+# 2) Mock HHS (ayrı terminal) — Swagger: http://localhost:8090/docs · test kullanıcıları: /_mock/info
+cd mock-hhs; .venv\Scripts\activate
+$env:MOCK_HHS_YOS_EVENT_URL="http://localhost:8080/olay-dinleme"
+uvicorn app.main:app --reload --port 8090
+
+# 3) Api (ayrı terminal) — http://localhost:8080/health · OpenAPI: /openapi/v1.json · Hangfire: /hangfire
+dotnet run --project api/src/FinCopilot.Api
+
+# 4) Worker (ayrı terminal) — ilk yükleme ve zamanlı senkron için ŞART
+dotnet run --project api/src/FinCopilot.Worker
+
+# 5) Testler
+dotnet test api/FinCopilot.sln          # Docker Desktop açık olmalı
+cd mock-hhs; pytest
+cd mobile; flutter analyze; flutter test
+```
+
+Sabit dev değerleri:
+- SQL Server: `localhost:1433`, `sa` / `FinCopilot_Dev_2026!`, DB `FinCopilot`. Elle SQL: `docker exec fincopilot-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "FinCopilot_Dev_2026!" -C -I -d FinCopilot -Q "..."` (`-I` şart)
+- Api SMS kodu (Development): her zaman `123456`, log'a `[SAHTE SMS]` düşer
+- Mock HHS: YÖS kodu `8001` · bankalar `9001` Anadolu, `9002` Ege, `9003` Marmara (hepsi ayrık GKD destekli) · banka şifresi `Test1234` · banka SMS `123456`
+- Personalar (12 ay sentetik veri): Ayşe (öğrenci), Mehmet (maaşlı), Zeynep (serbest)
+- GKD dönüş deep link'i: `Hhs:RedirectUri` = **`fincopilot://gkd-donus`** (mobil bu şemayı yakalamalı)
+
+Android emülatöründen bağlanma: `10.0.2.2` yerine en kolayı
+`adb reverse tcp:8080 tcp:8080` ve `adb reverse tcp:8090 tcp:8090` — böylece mobil `http://localhost:8080`'e,
+Api'nin döndürdüğü `gkdUrl` (Mock HHS, `localhost:8090`) de emülatörde açılır. Dev'de HTTP için Android'de cleartext izni gerekir (sadece debug manifest'inde).
+
+## 6. Mevcut backend API sözleşmesi (mobilin kullanacağı)
+
+Base URL dev: `http://localhost:8080` (**`/api` ön eki yok**). Hatalar ProblemDetails; istemci `code` alanına göre dallanır.
+
+**Kimlik**
+| Uç | Gövde → Yanıt |
+|---|---|
+| `POST /auth/otp` | `{phone}` → `{challengeId, expiresAt}` |
+| `POST /auth/register` | `{phone, challengeId, code, fullName, pin, deviceId, platform}` → token'lar |
+| `POST /auth/login` | `{phone, pin, deviceId, platform, challengeId?, code?}` → token'lar; yeni cihazda kodsuz istek `403 device_verification_required` |
+| `POST /auth/refresh` | `{refreshToken}` → yeni token'lar (eski refresh tekrar kullanılırsa oturum kapanır) |
+| `POST /auth/logout` | JWT |
+| `GET /me` | JWT → profil |
+
+Hata kodları: `otp_invalid`, `otp_cooldown`, `otp_rate_limited`, `phone_already_registered`, `invalid_credentials`, `account_locked`, `device_verification_required`, `invalid_refresh_token`.
+
+**Banka bağlama (JWT)**
+| Uç | Açıklama |
+|---|---|
+| `GET /banks` | Bağlanabilir bankalar |
+| `PUT /me/tckn` `{tckn}` | Bir kez; ilk banka bağlamadan önce |
+| `POST /consents` `{hhsKod, gkdYontem?}` | → `201 {consentId, gkdUrl}`. `gkdYontem:"A"` = ayrık GKD (gkdUrl yok, kullanıcı banka uygulamasında onaylar) |
+| `POST /consents/{id}/callback` | `{rizaNo, drmKod, yetKod?}` — deep link'ten gelen parametreler → durum `K`, ilk yükleme başlar |
+| `GET /consents` / `GET /consents/{id}` | Bağlantılar; tekilde durum HHS'den tazelenir, ayrık GKD burada da tamamlanır. İlerleme: `lastSync {kind, status}` |
+| `DELETE /consents/{id}` | Bağlantıyı kaldırır |
+
+Hata kodları: `tckn_already_set`, `tckn_in_use`, `tckn_required`, `bank_not_found`, `consent_already_active`, `consent_not_found`, `consent_not_pending`, `drm_kod_invalid`, `consent_not_active`, `decoupled_not_supported`, `bank_error` (502).
+
+**Veri (JWT)**: `GET /accounts` (aktif hesaplar, maskeli IBAN, son bakiye) · `GET /cards` (kredi kartında son ekstre).
+
+**Henüz YOK** (mobilde sabit olarak tanımlı ama backend'de yazılmadı): işlem listesi, `/dashboard/*`, `/subscriptions`, `/alerts`, `/chat`, `/cards/{id}/…`, `/accounts/balances`. Bunlar §8'deki planla yazılacak.
+
+## 7. Açık karar: LLM bu dönem eklenecek mi?
+
+Henüz karar verilmedi. Plan:
+- Analitik fonksiyonlar baştan **salt-okuma, JSON girdi/çıktılı servisler** olarak yazılır (`docs/backend-fonksiyon-listesi.md`'deki adlar ve imzalarla). Mobil bunları REST ile kullanır; LLM eklenirse aynı fonksiyonlar tool olur — ek mimari iş yok.
+- **⚖ 5 Ocak 2027 karar noktası:** Hafta 1–5 tamamsa LLM'in *minimum sürümü* eklenir (≈1 kişi-hafta): Gemini function calling + mevcut ~10 tool + basit PII maskeleme + cevaptaki rakamların sadece tool çıktısından gelmesi (`validate_llm_numbers`). Ollama karşılaştırması ve 50–100 soruluk değerlendirme seti bahar dönemine.
+- Tamamlanmadıysa LLM bahara ertelenir; sohbet ekranı "yakında" olarak kalır.
+
+## 8. Kapsam (Ocak ortasına kadar)
+
+PDF'deki numaralarla:
+- **Girer:** #1 mali tablo · #2 gelecek ödemeler/taksit takvimi · #3 harcama dağılımı · #4 abonelikler · #5 kart önerisi · #6 son ödeme + ödeme planı · #7 nakit akışı tahmini · #8 günlük limit · #9 masraf simülasyonu (**form tabanlı**) · #10 KMH kurtarıcı · #11 banka masrafları · #12 otomatik senkron (✅ bitti) · #13 sabah brifingi (sadeleştirilmiş: sadece push metni)
+- **Opsiyonel:** #15 LLM sohbet (bkz. §7)
+- **Bahara kalır:** #14 kazanç sayacı, ana ekran widget'ı, F2 (enflasyon, sağlık skoru, aylık karne), `simulate_goal`, `detect_idle_cash`, `detect_duplicate_charges`
+- **Kayma olursa kesilecek sıra:** LLM → #11 → #10 → #9. Çekirdek #1–#8 korunur.
+
+## 9. Durum özeti
+
+| Bileşen | Durum | Not |
+|---|---|---|
+| Faz 0 – Dokümanlar | ✅ | |
+| Faz 1 – Mock HHS | ✅ | 36 test |
+| Faz 2 – .NET backend | ✅ | Auth, rıza, senkron, olaylar, E2E, CI |
+| Faz 2 – Mobil | 🟡 | İskelet var, backend'e bağlı değil, Android/iOS platform klasörleri yok |
+| Faz 3 – Zenginleştirme (ai-service) | ⬜ | Başlanmadı |
+| Faz 4 – Analitik + kural motoru | ⬜ | Tablolar migration'da hazır, kod yok |
+| Faz 5 – LLM | ⏸ | 5 Ocak kararı |
+| Faz 6 – Bildirimler | ⬜ | |
+| Ara demo + rapor | ⬜ | Hedef: Ocak ortası |
+
+## 10. Bilinen sorunlar ve borçlar
+
+**Mobil (`mobile/`)**
+- [ ] **Android/iOS platform klasörleri yok** (sadece `web/`). `flutter create --platforms=android,ios --org <org> .` ile oluşturulmalı. ⚖ Karar gerekli: paket adı / org (ör. `com.fincopilot`).
+- [x] `lib/core/constants/api_constants.dart` backend'le uyuşmuyor: `baseUrl` `http://10.0.2.2:5000/api` → `http://localhost:8080` (adb reverse ile) ve `--dart-define=API_BASE_URL=...` ile değiştirilebilir olmalı; `/auth/verify-otp` diye uç yok (doğrusu `/auth/otp` + `register`/`login`); var olmayan uçlar (bkz. §6) kaldırılmalı veya ilgili özellik yazılınca eklenmeli.
+- [ ] `flutter analyze` 25 info veriyor (`withOpacity` deprecated, `sort_constructors_first`); CI'a eklemeden önce temizlenmeli ya da `--no-fatal-infos` kullanılmalı.
+- [x] `pin_screen.dart`: PIN cihazda düz metin saklanıyor ve kilit açma lokal karşılaştırma. **Yanlış** — PIN backend'e gider (`register`/`login`), cihazda PIN tutulmaz. Cihazda sadece refresh token + `deviceId`; uygulama kilidi için biyometrik (`local_auth`) veya PIN ile `login`.
+- [ ] Kilit ekranında her PIN girişi yeni bir `login` = yeni sunucu oturumu; eski oturum 30 gün açık kalıyor. Biyometrik görevinde ele alınmalı (ör. kilitte login yerine eski oturumu kapatmak ya da backend'e PIN doğrulama ucu — ⚖ Burakhan).
+- [ ] Kayıtta SMS kodu ancak `register` anında doğrulanıyor (ayrı doğrulama ucu yok); kod yanlışsa kullanıcı ad + PIN girdikten sonra öğreniyor ve OTP ekranına dönüyor. İstenirse backend'e `POST /auth/otp/verify` eklenebilir (⚖ Burakhan).
+- [ ] Ekranlarda mock veri: `bank_connect_screen.dart` (`_mockBanks`), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar). TODO'lar: `otp_screen.dart:61,80`, `login_screen.dart:39`, `bank_connect_screen.dart:32`, `home_screen.dart:20,27`, `api_client.dart:27`.
+- [ ] `deviceId` üretimi ve saklama yok (ilk açılışta UUID, secure storage).
+- [ ] Deep link `fincopilot://gkd-donus` Android intent-filter / iOS URL scheme tanımı yok (platform klasörleri gelince).
+- [ ] CI'da Flutter adımı yok.
+
+**Backend (`api/`)**
+- [ ] `installments` tablosu senkronda doldurulmuyor; `card_transactions.installment_count` var. `extract_installments` yazılmalı (#2 ve #7 buna bağlı).
+- [ ] İşlemler `category_id` / `merchant_id` / `recurring_item_id` boş geliyor — zenginleştirme (Hafta 1–2) dolduracak. Kategoriler `EnrichmentConfigurations.cs` içinde `HasData` ile seed'li (`docs/veritabani.md`).
+- [ ] `docker-compose.yml` sadece SQL Server içeriyor; Api, Worker, Mock HHS, ai-service servisleri eklenmeli (demo ve Hetzner için).
+- [ ] Açık konular (CLAUDE.md): Data Protection anahtarlarının üretimde ayrıca şifrelenmesi, gerçek SMS sağlayıcısı (şimdi `LoggingSmsSender`), logout sonrası access token 15 dk geçerli.
+
+**Repo**
+- [ ] Kökteki `mimari.md`, `veritabani.md`, `yol-plani.md` eski kopyalar (biri ".NET 8" diyor) → silinmeli; tek kaynak `docs/`.
+- [ ] ÖHVPS doğrulanacaklar: kök `README.md` §"Doğrulanması gerekenler" ve `mock-hhs/README.md` sonu (08/09 alan adları, `isller`, sayfalama başlıkları, kota kapsamı, ayrık GKD yetKod, olay gövdesi, v2.0.1 farkları).
+
+## 11. Haftalık plan ve görev takibi
+
+Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç sözleşmesi (yol + JSON şekli) iki taraf arasında yazılı olarak (bu dosyada §12'ye) netleşir; mobil, backend hazır olana kadar aynı şekilde mock'la çalışır.
+
+### Hafta 1 · 2–8 Aralık
+- [ ] **M** Android/iOS platform klasörleri (⚖ org adı), cleartext debug izni, `fincopilot://gkd-donus` deep link tanımı
+- [x] **M** `api_constants` düzeltmesi + `--dart-define` base URL; Dio `AuthInterceptor`: access token ekleme, 401'de `/auth/refresh` + tek tekrar, refresh başarısızsa çıkış — paralel 401'ler tek refresh paylaşır; `ApiException.code` ProblemDetails'ten okunur; 7 birim testi (`test/core/api/auth_interceptor_test.dart`)
+- [x] **M** `deviceId` üretimi; onboarding akışı: telefon → `POST /auth/otp` → kod → (yeni kullanıcı) ad + PIN → `register` / (kayıtlı) `login`; `device_verification_required` dalı; ProblemDetails `code` → kullanıcı mesajı eşlemesi — backend kayıtlı/kayıtsız ayrımını sızdırmadığı için girişte "Giriş Yap" / "Hesap Oluştur" seçimi var; kayıtlı cihazda giriş SMS'siz (sadece PIN). Sahte backend'le birim + widget testleri var; **gerçek backend'le henüz denenmedi**
+- [ ] **M** Lokal PIN saklamayı kaldır; kilit ekranı = biyometrik veya PIN ile `login` — lokal PIN kaldırıldı, kilit ekranı kayıtlı telefon + PIN ile `login` yapıyor; **biyometrik kaldı**
+- [ ] **M** CI'a Flutter işi: `flutter pub get`, `dart run build_runner build`, `flutter analyze`, `flutter test`
+- [ ] **M** Kökteki eski doküman kopyalarını sil
+- [ ] **B** `ai-service` iskeleti (FastAPI, Dockerfile, pytest, CI'a ekle); .NET ↔ ai-service iletişimi ⚖ (HTTP çağrısı mı, Worker'dan toplu iş mi)
+- [ ] **B** Kategorizasyon katman 1–3: islAmc/islTur → regex temizliği → merchant sözlüğü + fuzzy match → keyword kuralları; senkron sonrası işlemlere `category_id`/`merchant_id` yazılması
+
+### Hafta 2 · 9–15 Aralık
+- [ ] **M** Banka bağlama: `GET /banks` → (gerekirse) TCKN ekranı `PUT /me/tckn` → `POST /consents` → `gkdUrl`'yi tarayıcıda aç → `app_links` ile `fincopilot://gkd-donus?...` yakala → `POST /consents/{id}/callback`
+- [ ] **M** Ayrık GKD seçeneği + bekleme ekranı (`GET /consents/{id}` poll, `lastSync` ilerlemesi)
+- [ ] **M** Bağlantılar ekranı: `GET /consents`, bağlantı kaldırma (`DELETE`)
+- [ ] **B** ML katmanı: TF-IDF + LogisticRegression; 500–1.000 elle etiketli işlem açıklamasından test seti; doğruluk/F1 raporu (ara rapor metriği)
+- [ ] **B** `detect_recurring_items` (abonelik, kira, aidat, maaş) → `recurring_items`
+- [ ] **B** `extract_installments` → `installments`
+- [ ] **B** İşlem listesi ucu (sayfalı, filtreli: hesap/kart, tarih, kategori) + kategori düzeltme ucu (kullanıcı geri bildirimi)
+
+### Hafta 3 · 16–22 Aralık
+- [ ] **B** #1 `get_financial_overview`, `get_account_balances`, `get_debt_summary`
+- [ ] **B** #2 `get_future_obligations`, `get_installment_schedule`
+- [ ] **B** #3 `get_spending_breakdown`, `get_spending`, `compare_periods`
+- [ ] **M** Hesaplar/kartlar ekranı (`GET /accounts`, `GET /cards`, son senkron zamanı)
+- [ ] **M** İşlem listesi (sonsuz kaydırma, filtre, kategori düzeltme)
+- [ ] **M** Ana ekran iskeleti: mali tablo kartı (#1)
+
+### Hafta 4 · 23–29 Aralık
+- [ ] **B** #5 `get_card_cycles`, `recommend_card` · #6 `plan_card_payment`
+- [ ] **B** #7 `forecast_cashflow` (çekirdek motor — birim testleri kapsamlı olmalı) · #8 `get_safe_to_spend`
+- [ ] **M** Dashboard: harcama dağılımı grafiği (#3, `fl_chart` ⚖), ödeme takvimi (#2), günlük limit (#8), kart döngüleri (#5/#6)
+
+### Hafta 5 · 30 Aralık – 5 Ocak
+- [ ] **B** #4 `list_subscriptions` · #9 `simulate_new_expense` · #10 `detect_kmh_usage` · #11 `get_bank_fees`
+- [ ] **B** `evaluate_alert_rules` + `alerts` uçları + FCM gönderimi (⚖ Firebase projesi kimde)
+- [ ] **M** Abonelik ekranı (onay/ret), kart önerisi ekranı, simülasyon formu, bildirim listesi + FCM token kaydı
+- [ ] **B+M** ⚖ **LLM kararı** (bkz. §7)
+
+### Hafta 6 · 6–12 Ocak
+- LLM **evet** ise:
+  - [ ] **B** Gemini function calling, tool tanımları (mevcut fonksiyonlar), `mask_pii`, `validate_llm_numbers`, `POST /chat`
+  - [ ] **M** Sohbet ekranını `/chat`'e bağla (yükleniyor durumu, hata, örnek sorular)
+- LLM **hayır** ise:
+  - [ ] **B** #13 `build_daily_brief` (08:00 push), `build_payday_plan`
+  - [ ] **M** UI cilası, boş/hata/yükleniyor durumları
+- [ ] **B** `docker-compose.yml`'e Api, Worker, Mock HHS, ai-service
+
+### Hafta 7 · 13–19 Ocak
+- [ ] **B+M** Hata düzeltme, demo verisi (3 persona ile uçtan uca senaryo)
+- [ ] **B+M** Ara rapor: mimari, kategorizasyon metrikleri, ekran görüntüleri
+- [ ] **M** Demo videosu / sunum
+
+## 12. Uç sözleşmeleri (yeni uçlar netleştikçe buraya)
+
+Format: `METOT /yol` — sorgu parametreleri — yanıt JSON örneği — sorumlu — durum.
+Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı olmalı. Tutarlar string değil **decimal/number** mı olacak ⚖ (ÖHVPS'te string; kendi API'mizde karar verilmeli).
+
+_(henüz boş)_
+
+## 13. Bekleyen kararlar (⚖)
+
+| # | Konu | Seçenekler | Kim |
+|---|---|---|---|
+| 1 | LLM bu dönem | Evet (minimum) / bahara | 5 Ocak, ekip |
+| 2 | Mobil paket adı / org | `com.fincopilot.app` vb. | Burakhan |
+| 3 | .NET ↔ ai-service | Senkron HTTP / Worker'dan toplu iş / kuyruk | Burakhan |
+| 4 | Grafik paketi | `fl_chart` / `syncfusion_flutter_charts` (lisans) | Burakhan |
+| 5 | Firebase projesi | Kimin hesabında, `google-services.json` repoya girecek mi | Burakhan |
+| 6 | API'de tutar tipi | number / string | Burakhan |
+
+## 14. Güncelleme günlüğü
+
+| Tarih | Kim | Değişiklik |
+|---|---|---|
+| 02.12.2026 | Memo (Claude) | Dosya oluşturuldu: repo durumu incelendi, Ocak ortasına sıkıştırılmış 7 haftalık plan, LLM karar noktası, bilinen sorunlar |
+| 02.12.2026 | Memo (Claude) | Mobil: `api_constants` backend'e hizalandı (`API_BASE_URL` dart-define), `AuthInterceptor` yeniden yazıldı (tek refresh, tek tekrar, oturum bitince girişe dönüş), `ApiException.code`; 8 test geçiyor |
+| 02.12.2026 | Memo (Claude) | Mobil: kayıt/giriş akışı backend'e bağlandı (`AuthRepository`, `AuthFlow`, ad ekranı, PIN modları create/login/unlock), `deviceId`, lokal PIN kaldırıldı, hata kodu → Türkçe mesaj. `pin_code_fields` çift dispose ve hata mesajının anında silinmesi düzeltildi. 35 test geçiyor; gerçek backend'le denenmedi (makinede Docker yok) |
+| 02.12.2026 | Memo (Claude) | Burakhan'ın 21.10 commit'i (`b83a0d5`, Flutter 3.35 paket sürümleri) üzerine rebase. Tek fark: `intl: 0.20.2` → `^0.20.2` — Flutter 3.47 `flutter_localizations` 0.20.3 istiyor, sabit sürümle `pub get` çözülmüyordu; 3.35'te yine 0.20.2 seçilir. Toplam 38 test geçiyor |
