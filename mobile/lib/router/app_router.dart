@@ -6,6 +6,7 @@ import 'package:fincopilot/features/onboarding/onboarding_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/otp_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
+import 'package:fincopilot/features/auth/presentation/screens/register_name_screen.dart';
 import 'package:fincopilot/features/dashboard/presentation/screens/home_screen.dart';
 import 'package:fincopilot/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/bank_connect_screen.dart';
@@ -40,18 +41,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/otp',
         name: 'otp',
-        builder: (context, state) {
-          final phone = state.extra as String? ?? '';
-          return OtpScreen(phone: phone);
-        },
+        builder: (context, state) => const OtpScreen(),
+      ),
+      GoRoute(
+        path: '/register/name',
+        name: 'registerName',
+        builder: (context, state) => const RegisterNameScreen(),
       ),
       GoRoute(
         path: '/pin',
         name: 'pin',
-        builder: (context, state) {
-          final isSetup = state.extra as bool? ?? false;
-          return PinScreen(isSetup: isSetup);
-        },
+        builder: (context, state) =>
+            PinScreen(mode: state.extra as PinMode? ?? PinMode.login),
       ),
 
       // Main app — bottom nav shell

@@ -9,20 +9,20 @@ import 'package:fincopilot/main.dart';
 
 /// Testte flutter_secure_storage'ın platform kanalı yok: bellek içi sahte depolama.
 class FakeSecureStorage extends SecureStorageService {
-  FakeSecureStorage({this.onboardingDone = false, this.accessToken, this.pin});
+  FakeSecureStorage({this.onboardingDone = false, this.refreshToken, this.phone});
 
   final bool onboardingDone;
-  final String? accessToken;
-  final String? pin;
+  final String? refreshToken;
+  final String? phone;
 
   @override
   Future<bool> isOnboardingDone() async => onboardingDone;
 
   @override
-  Future<String?> getAccessToken() async => accessToken;
+  Future<String?> getRefreshToken() async => refreshToken;
 
   @override
-  Future<bool> hasPin() async => pin != null;
+  Future<String?> getPhone() async => phone;
 }
 
 Future<void> pumpApp(WidgetTester tester, FakeSecureStorage storage) async {
@@ -64,9 +64,17 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Oturumu ve PIN\'i varsa PIN ekranına gider', (tester) async {
-    await pumpApp(tester, FakeSecureStorage(onboardingDone: true, accessToken: 'token', pin: 'hash'));
+  testWidgets('Oturumu varsa kilit ekranına (PIN ile giriş) gider', (tester) async {
+    await pumpApp(
+      tester,
+      FakeSecureStorage(
+        onboardingDone: true,
+        refreshToken: 'token',
+        phone: '+905321234567',
+      ),
+    );
 
     expect(find.byType(PinScreen), findsOneWidget);
+    expect(find.text('Hoş Geldin'), findsOneWidget);
   });
 }

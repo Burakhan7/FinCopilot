@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/application/auth_flow.dart';
+import 'package:fincopilot/features/auth/domain/auth_input.dart';
 
+/// SMS kodu. Kayıtta kod saklanıp ad ekranına geçilir (backend kodu
+/// `register` sırasında doğrular); yeni cihaz doğrulamasında doğrudan `login`.
 class OtpScreen extends ConsumerStatefulWidget {
-  final String phone;
-
-  const OtpScreen({super.key, required this.phone});
+  const OtpScreen({super.key});
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -18,7 +21,8 @@ class OtpScreen extends ConsumerStatefulWidget {
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   final _otpController = TextEditingController();
   bool _isLoading = false;
-  int _remainingSeconds = AppConstants.otpTimeoutSeconds;
+  String? _errorText;
+  int _remainingSeconds = AppConstants.otpResendSeconds;
   Timer? _timer;
 
   @override
@@ -28,7 +32,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   void _startTimer() {
-    _remainingSeconds = AppConstants.otpTimeoutSeconds;
+    _remainingSeconds = AppConstants.otpResendSeconds;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingSeconds > 0) {
@@ -52,23 +56,26 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _verifyOtp(String code) async {
-    if (code.length != AppConstants.otpLength) return;
+  Future<void> _onCompleted(String code) async {
+    if (code.length != AppConstants.otpLength || _isLoading) return;
+    final flow = ref.read(authFlowProvider.notifier);
 
-    setState(() => _isLoading = true);
+    if (ref.read(authFlowProvider).mode == AuthFlowMode.register) {
+      flow.setCode(code);
+      context.goNamed('registerName');
+      return;
+    }
 
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
     try {
-      // TODO: API çağrısı — POST /auth/verify-otp
-      // await ref.read(authRepositoryProvider).verifyOtp(widget.phone, code);
-
-      if (mounted) {
-        context.goNamed('pin', extra: true); // PIN oluşturma
-      }
+      await flow.verifyDevice(code);
+      if (mounted) context.goNamed('home');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Doğrulama başarısız: $e')),
-        );
+        setState(() => _errorText = userMessageOf(e));
         _otpController.clear();
       }
     } finally {
@@ -77,18 +84,28 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _resendOtp() async {
-    // TODO: API çağrısı — tekrar OTP gönder
-    _startTimer();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Yeni kod gönderildi.')),
-      );
+    try {
+      await ref.read(authFlowProvider.notifier).resendOtp();
+      _startTimer();
+      _otpController.clear();
+      if (mounted) {
+        setState(() => _errorText = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Yeni kod gönderildi.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(userMessageOf(e))));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final phone = ref.watch(authFlowProvider.select((s) => s.phone));
 
     return Scaffold(
       appBar: AppBar(
@@ -108,22 +125,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '+90 ${widget.phone} numarasına gönderilen '
-                '${AppConstants.otpLength} haneli kodu gir.',
+                '${phone == null ? 'Telefonuna' : '${AuthInput.formatPhone(phone)} numarasına'} '
+                'gönderilen ${AppConstants.otpLength} haneli kodu gir.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: AppColors.textSecondaryLight,
                 ),
               ),
               const SizedBox(height: 32),
-
-              // OTP alanı
               PinCodeTextField(
                 appContext: context,
                 controller: _otpController,
-                autoDisposeControllers: false, // controller'ı ekran dispose ediyor
+                autoDisposeControllers: false, // dispose() bizde
                 length: AppConstants.otpLength,
                 keyboardType: TextInputType.number,
                 animationType: AnimationType.fade,
+                enabled: !_isLoading,
                 pinTheme: PinTheme(
                   shape: PinCodeFieldShape.box,
                   borderRadius: BorderRadius.circular(12),
@@ -137,12 +153,24 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   selectedColor: theme.colorScheme.primary,
                 ),
                 enableActiveFill: true,
-                onCompleted: _verifyOtp,
-                onChanged: (_) {},
+                onCompleted: _onCompleted,
+                onChanged: (value) {
+                  // clear() da onChanged('') tetikler; mesajı silme.
+                  if (value.isNotEmpty && _errorText != null) {
+                    setState(() => _errorText = null);
+                  }
+                },
               ),
-              const SizedBox(height: 16),
-
-              // Sayaç + tekrar gönder
+              if (_errorText != null) ...[
+                Text(
+                  _errorText!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
               Center(
                 child: _remainingSeconds > 0
                     ? Text(
@@ -156,7 +184,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         child: const Text('Tekrar Gönder'),
                       ),
               ),
-
               if (_isLoading) ...[
                 const SizedBox(height: 24),
                 const Center(child: CircularProgressIndicator()),

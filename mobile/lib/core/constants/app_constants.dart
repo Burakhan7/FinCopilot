@@ -11,7 +11,8 @@ abstract final class AppConstants {
 
   // OTP
   static const int otpLength = 6;
-  static const int otpTimeoutSeconds = 120;
+  /// Backend `Auth:OtpResendCooldown` (60 sn) — daha erken istek `otp_cooldown` alır.
+  static const int otpResendSeconds = 60;
 
   // PIN
   static const int pinLength = 6;

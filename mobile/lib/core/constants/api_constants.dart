@@ -1,43 +1,34 @@
+/// Backend uçları — `docs/durum-ve-plan.md` §6 ile birebir.
+/// Sadece backend'de VAR olan uçlar burada; yeni uç yazıldıkça eklenir.
 abstract final class ApiConstants {
-  /// Core API base URL — Docker Compose'da "api" servis adı.
-  /// Gerçek cihazda .env veya --dart-define ile override edilir.
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
+  /// Api adresi. Varsayılan: emülatörde `adb reverse tcp:8080 tcp:8080` ile
+  /// bilgisayardaki Api. Başka adres için:
+  /// `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8080`
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8080',
+  );
 
-  // Auth
+  // Kimlik
+  static const String otp = '/auth/otp';
   static const String register = '/auth/register';
-  static const String verifyOtp = '/auth/verify-otp';
   static const String login = '/auth/login';
-  static const String refreshToken = '/auth/refresh';
+  static const String refresh = '/auth/refresh';
+  static const String logout = '/auth/logout';
+  static const String me = '/me';
+  static const String meTckn = '/me/tckn';
 
-  // Consent (banka bağlama)
+  /// JWT gerektirmeyen uçlar — AuthInterceptor bunlara token eklemez,
+  /// 401 aldıklarında da token yenilemeye çalışmaz.
+  static const Set<String> publicPaths = {otp, register, login, refresh};
+
+  // Banka bağlama
+  static const String banks = '/banks';
   static const String consents = '/consents';
+  static String consent(String id) => '/consents/$id';
   static String consentCallback(String id) => '/consents/$id/callback';
 
-  // Accounts
+  // Veri
   static const String accounts = '/accounts';
-  static const String balances = '/accounts/balances';
-
-  // Transactions
-  static String transactions(String accountId) =>
-      '/accounts/$accountId/transactions';
-
-  // Cards
   static const String cards = '/cards';
-  static String cardStatements(String cardId) => '/cards/$cardId/statements';
-  static String cardTransactions(String cardId) =>
-      '/cards/$cardId/transactions';
-
-  // Dashboard
-  static const String financialOverview = '/dashboard/overview';
-  static const String spendingBreakdown = '/dashboard/spending';
-  static const String safeToSpend = '/dashboard/safe-to-spend';
-
-  // Chat
-  static const String chat = '/chat';
-
-  // Subscriptions
-  static const String subscriptions = '/subscriptions';
-
-  // Alerts
-  static const String alerts = '/alerts';
 }

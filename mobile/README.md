@@ -69,6 +69,12 @@ GKD onayından sonra banka bu URL'ye yönlendirir. `go_router` redirect'i yakala
 
 ## API Bağlantısı
 
-- Base URL: `http://10.0.2.2:5000/api` (emülatör) — `.env` veya `--dart-define` ile override
-- JWT auth: access + refresh token, otomatik yenileme (AuthInterceptor)
-- Hata mesajları Türkçe (ApiException)
+- Base URL varsayılanı: `http://localhost:8080` (`/api` ön eki yok). Emülatörde bilgisayardaki Api'ye ulaşmak için:
+  ```powershell
+  adb reverse tcp:8080 tcp:8080
+  adb reverse tcp:8090 tcp:8090
+  ```
+  Başka adres: `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8080`
+- Uçlar: `lib/core/constants/api_constants.dart` — sadece backend'de var olanlar (`docs/durum-ve-plan.md` §6).
+- JWT: `AuthInterceptor` korunan isteklere access token ekler; 401'de `/auth/refresh` ile yeniler ve isteği bir kez tekrarlar. Paralel 401'ler tek refresh paylaşır (backend refresh token rotation + tekrar kullanım tespiti yapıyor). Refresh 4xx dönerse token'lar silinir ve girişe dönülür; ağ hatasında oturum korunur.
+- Hatalar: backend ProblemDetails döner; `ApiException.code` (ör. `otp_invalid`) ile dallan.

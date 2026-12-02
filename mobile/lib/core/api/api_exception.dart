@@ -1,13 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:fincopilot/core/api/problem_code_messages.dart';
+
+/// Ekranda gösterilecek mesaj: [ApiException] ise kendi mesajı, değilse genel.
+String userMessageOf(Object error) => error is ApiException
+    ? error.message
+    : 'Beklenmeyen bir hata oluştu. Tekrar dene.';
 
 class ApiException implements Exception {
-  final String message;
-  final int? statusCode;
-  final dynamic data;
-
   const ApiException({
     required this.message,
     this.statusCode,
+    this.code,
     this.data,
   });
 
@@ -23,9 +26,24 @@ class ApiException implements Exception {
         final statusCode = e.response?.statusCode;
         final data = e.response?.data;
         String message;
+        // Backend hataları ProblemDetails: {status, title, code, ...}
+        final code = data is Map<String, dynamic> ? data['code'] as String? : null;
+        final title = data is Map<String, dynamic> ? data['title'] as String? : null;
 
-        if (data is Map<String, dynamic> && data.containsKey('message')) {
-          message = data['message'] as String;
+        // FluentValidation: {title: "Doğrulama hatası", errors: {Pin: ["..."]}}
+        final errors = data is Map<String, dynamic> ? data['errors'] : null;
+        final firstValidationError = errors is Map
+            ? errors.values
+                .whereType<List<dynamic>>()
+                .expand((l) => l)
+                .whereType<String>()
+                .firstOrNull
+            : null;
+
+        if (code != null) {
+          message = problemCodeMessages[code] ?? title ?? 'Beklenmeyen bir hata oluştu.';
+        } else if (firstValidationError != null) {
+          message = firstValidationError;
         } else {
           message = switch (statusCode) {
             400 => 'Geçersiz istek.',
@@ -43,6 +61,7 @@ class ApiException implements Exception {
         return ApiException(
           message: message,
           statusCode: statusCode,
+          code: code,
           data: data,
         );
       default:
@@ -50,6 +69,13 @@ class ApiException implements Exception {
     }
   }
 
+  final String message;
+  final int? statusCode;
+
+  /// ProblemDetails `code` alanı (ör. `otp_invalid`) — istemci buna göre dallanır.
+  final String? code;
+  final dynamic data;
+
   @override
-  String toString() => 'ApiException($statusCode): $message';
+  String toString() => 'ApiException($statusCode, $code): $message';
 }

@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincopilot/core/constants/api_constants.dart';
 import 'package:fincopilot/core/api/auth_interceptor.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
+import 'package:fincopilot/router/app_router.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
@@ -17,19 +19,25 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  final storage = ref.read(secureStorageProvider);
-  dio.interceptors.addAll([
-    AuthInterceptor(dio: dio, storage: storage),
-    LogInterceptor(
-      requestBody: true,
-      responseBody: true,
-      logPrint: (obj) {
-        // TODO: değiştir — production'da logger kullan
-        // ignore: avoid_print
-        print(obj);
-      },
+  dio.interceptors.add(
+    AuthInterceptor(
+      dio: dio,
+      storage: ref.read(secureStorageProvider),
+      // Refresh başarısız → token'lar silindi, girişe dön.
+      onSessionExpired: () => ref.read(routerProvider).goNamed('login'),
     ),
-  ]);
+  );
+
+  if (kDebugMode) {
+    // Gövdeler PIN ve token içerebilir; sadece debug derlemede logla.
+    dio.interceptors.add(
+      LogInterceptor(
+        requestBody: true,
+        responseBody: true,
+        logPrint: (o) => debugPrint(o.toString()),
+      ),
+    );
+  }
 
   return dio;
 });
@@ -39,9 +47,9 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 class ApiClient {
-  final Dio _dio;
-
   ApiClient(this._dio);
+
+  final Dio _dio;
 
   Future<Response<T>> get<T>(
     String path, {

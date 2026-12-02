@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/application/auth_flow.dart';
+import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -24,19 +26,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     final storage = ref.read(secureStorageProvider);
     final onboardingDone = await storage.isOnboardingDone();
-    final hasToken = await storage.getAccessToken() != null;
-    final hasPin = await storage.hasPin();
+    final hasSession = await storage.getRefreshToken() != null;
+    final phone = await storage.getPhone();
 
     if (!mounted) return;
 
     if (!onboardingDone) {
       context.goNamed('onboarding');
-    } else if (!hasToken) {
+    } else if (!hasSession || phone == null) {
       context.goNamed('login');
-    } else if (!hasPin) {
-      context.goNamed('pin', extra: true); // setup mode
     } else {
-      context.goNamed('pin', extra: false); // unlock mode
+      // Kilit: kayıtlı telefon + PIN ile login (PIN cihazda tutulmuyor).
+      ref.read(authFlowProvider.notifier).startLogin(phone);
+      context.goNamed('pin', extra: PinMode.unlock);
     }
   }
 

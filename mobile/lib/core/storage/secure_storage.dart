@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:fincopilot/core/api/auth_tokens.dart';
 
 final secureStorageProvider = Provider<SecureStorageService>((ref) {
   return SecureStorageService();
 });
 
+/// Cihazda tutulanlar: token'lar, cihaz kimliği, giriş yapılan telefon.
+/// PIN cihazda TUTULMAZ — backend'de hash'li; her doğrulama `/auth/login` ile.
 class SecureStorageService {
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(),
@@ -12,7 +15,8 @@ class SecureStorageService {
 
   static const _keyAccessToken = 'access_token';
   static const _keyRefreshToken = 'refresh_token';
-  static const _keyPin = 'pin_hash';
+  static const _keyDeviceId = 'device_id';
+  static const _keyPhone = 'phone';
   static const _keyOnboardingDone = 'onboarding_done';
 
   // Access Token
@@ -25,11 +29,20 @@ class SecureStorageService {
   Future<void> setRefreshToken(String token) =>
       _storage.write(key: _keyRefreshToken, value: token);
 
-  // PIN
-  Future<String?> getPin() => _storage.read(key: _keyPin);
-  Future<void> setPin(String pinHash) =>
-      _storage.write(key: _keyPin, value: pinHash);
-  Future<bool> hasPin() async => await _storage.read(key: _keyPin) != null;
+  Future<void> saveTokens(AuthTokens tokens) async {
+    await setAccessToken(tokens.accessToken);
+    await setRefreshToken(tokens.refreshToken);
+  }
+
+  // Cihaz kimliği — backend kayıtlı cihazı bununla tanır (yeni cihaz = SMS).
+  Future<String?> getDeviceId() => _storage.read(key: _keyDeviceId);
+  Future<void> setDeviceId(String id) =>
+      _storage.write(key: _keyDeviceId, value: id);
+
+  // Son giriş yapılan telefon (E.164) — kilit ekranında PIN ile login için.
+  Future<String?> getPhone() => _storage.read(key: _keyPhone);
+  Future<void> setPhone(String phone) =>
+      _storage.write(key: _keyPhone, value: phone);
 
   // Onboarding
   Future<bool> isOnboardingDone() async =>
@@ -37,7 +50,8 @@ class SecureStorageService {
   Future<void> setOnboardingDone() =>
       _storage.write(key: _keyOnboardingDone, value: 'true');
 
-  // Logout
+  /// Oturumu kapatır. Cihaz kimliği ve telefon kalır: aynı cihazda tekrar
+  /// girişte SMS gerekmez.
   Future<void> clearAuth() async {
     await _storage.delete(key: _keyAccessToken);
     await _storage.delete(key: _keyRefreshToken);
