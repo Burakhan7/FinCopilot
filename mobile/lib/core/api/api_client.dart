@@ -19,7 +19,11 @@ final dioProvider = Provider<Dio>((ref) {
 
   final storage = ref.read(secureStorageProvider);
   dio.interceptors.addAll([
-    AuthInterceptor(dio: dio, storage: storage),
+    AuthInterceptor(
+      dio: dio,
+      storage: storage,
+      session: ref.read(sessionEventsProvider),
+    ),
     LogInterceptor(
       requestBody: true,
       responseBody: true,

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fincopilot/core/api/auth_interceptor.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
+import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/features/splash/splash_screen.dart';
 import 'package:fincopilot/features/onboarding/onboarding_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
@@ -9,6 +11,7 @@ import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
 import 'package:fincopilot/features/dashboard/presentation/screens/home_screen.dart';
 import 'package:fincopilot/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/bank_connect_screen.dart';
+import 'package:fincopilot/features/consent/presentation/screens/gkd_return_screen.dart';
 import 'package:fincopilot/features/chat/presentation/screens/chat_screen.dart';
 import 'package:fincopilot/router/shell_screen.dart';
 
@@ -82,21 +85,44 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'connectBank',
         builder: (context, state) => const BankConnectScreen(),
       ),
+
+      // Bankadan dönüş (GKD). Web: /#/gkd-donus?rizaNo=..&drmKod=..&yetKod=..
+      GoRoute(
+        path: '/${AppConstants.deepLinkHost}',
+        name: 'gkdReturn',
+        builder: (context, state) =>
+            GkdReturnScreen(bankParams: state.uri.queryParameters),
+      ),
     ],
 
-    // GKD deep link handler
+    // Oturum bitince (AuthInterceptor) yönlendirme yeniden değerlendirilir.
+    refreshListenable: ref.read(sessionEventsProvider),
+
     redirect: (context, state) {
       final uri = state.uri;
-      // fincopilot://callback?yetKod=...&drmKod=...&rizaNo=...
+      // Mobil deep link: fincopilot://gkd-donus?rizaNo=...&drmKod=...&yetKod=...
       if (uri.scheme == AppConstants.deepLinkScheme &&
           uri.host == AppConstants.deepLinkHost) {
-        // GKD callback'i — consent feature'ı handle eder
-        return '/accounts?gkd=true'
-            '&yetKod=${uri.queryParameters['yetKod']}'
-            '&drmKod=${uri.queryParameters['drmKod']}'
-            '&rizaNo=${uri.queryParameters['rizaNo']}';
+        return Uri(
+          path: '/${AppConstants.deepLinkHost}',
+          queryParameters: uri.queryParameters,
+        ).toString();
       }
-      return null;
+
+      // Oturum gerektiren ekranlara token olmadan girilemez.
+      if (!_protectedPaths.contains(uri.path)) return null;
+      return ref
+          .read(secureStorageProvider)
+          .getAccessToken()
+          .then((token) => token == null ? '/login' : null);
     },
   );
 });
+
+const _protectedPaths = {
+  '/home',
+  '/accounts',
+  '/chat',
+  '/connect-bank',
+  '/${AppConstants.deepLinkHost}',
+};

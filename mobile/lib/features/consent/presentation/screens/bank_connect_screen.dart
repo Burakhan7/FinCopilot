@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:fincopilot/core/api/api_exception.dart';
+import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/consent/data/consent_repository.dart';
 
 /// Banka seçim ve rıza oluşturma ekranı.
 /// Akış: Banka seç → izinleri onayla → POST /consents → HHS GKD sayfasına yönlendir
@@ -16,46 +21,81 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
   String? _selectedBankCode;
   bool _isLoading = false;
 
-  // Mock banka listesi — backend'den gelecek
-  static const _mockBanks = [
-    _Bank(code: 'BANK_A', name: 'Demo Banka A', icon: Icons.business),
-    _Bank(code: 'BANK_B', name: 'Demo Banka B', icon: Icons.account_balance),
-    _Bank(code: 'BANK_C', name: 'Demo Banka C', icon: Icons.corporate_fare),
-  ];
-
   Future<void> _startConsent() async {
     if (_selectedBankCode == null) return;
 
     setState(() => _isLoading = true);
 
     try {
-      // TODO: API çağrısı
-      // 1. POST /consents {hhsKod: _selectedBankCode}
-      // 2. Yanıttan hhsYonAdr al
-      // 3. url_launcher ile GKD sayfasına yönlendir
+      final repo = ref.read(consentRepositoryProvider);
 
-      // Geçici: başarılı bağlantı simülasyonu
-      await Future.delayed(const Duration(seconds: 1));
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Banka GKD sayfasına yönlendirilecek...')),
-        );
-        context.pop();
+      // ÖHVPS rızası kimlik ister: TCKN ilk banka bağlamada bir kez alınır.
+      if (!await repo.hasTckn()) {
+        final tckn = await _askTckn();
+        if (tckn == null) return;
+        await repo.setTckn(tckn);
       }
-    } catch (e) {
+
+      // 1. POST /consents → 2. dönüşte callback için rıza kimliğini sakla → 3. banka sayfasına git
+      final consent = await repo.create(_selectedBankCode!);
+      await ref
+          .read(secureStorageProvider)
+          .setPendingConsentId(consent.consentId);
+      await launchUrl(Uri.parse(consent.gkdUrl), webOnlyWindowName: '_self');
+    } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<String?> _askTckn() {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('T.C. Kimlik Numarası'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Banka, bağlantıyı onaylarken kimliğini doğrular. Numaran şifreli saklanır.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 11,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'TCKN'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => controller.text.length == 11
+                ? Navigator.pop(context, controller.text)
+                : null,
+            child: const Text('Devam'),
+          ),
+        ],
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final banks = ref.watch(banksProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -88,48 +128,58 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
 
             // Banka listesi
             Expanded(
-              child: ListView.separated(
-                itemCount: _mockBanks.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, i) {
-                  final bank = _mockBanks[i];
-                  final isSelected = _selectedBankCode == bank.code;
+              child: banks.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) =>
+                    Center(child: Text(ApiException.from(e).message)),
+                data: (banks) => ListView.separated(
+                  itemCount: banks.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final bank = banks[i];
+                    final isSelected = _selectedBankCode == bank.hhsKod;
 
-                  return Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: isSelected
-                            ? theme.colorScheme.primary
-                            : Colors.grey.shade200,
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            theme.colorScheme.primary.withOpacity(0.1),
-                        child: Icon(bank.icon, color: theme.colorScheme.primary),
-                      ),
-                      title: Text(
-                        bank.name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                    return Card(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : Colors.grey.shade200,
+                          width: isSelected ? 2 : 1,
                         ),
                       ),
-                      trailing: isSelected
-                          ? Icon(Icons.check_circle,
-                              color: theme.colorScheme.primary)
-                          : null,
-                      onTap: () =>
-                          setState(() => _selectedBankCode = bank.code),
-                    ),
-                  );
-                },
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primary
+                              .withOpacity(0.1),
+                          child: Icon(
+                            Icons.account_balance,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        title: Text(
+                          bank.name,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle,
+                                color: theme.colorScheme.primary,
+                              )
+                            : null,
+                        onTap: () =>
+                            setState(() => _selectedBankCode = bank.hhsKod),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
 
@@ -142,7 +192,11 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: AppColors.info, size: 20),
+                  const Icon(
+                    Icons.info_outline,
+                    color: AppColors.info,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -160,8 +214,9 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
 
             // Bağla butonu
             ElevatedButton(
-              onPressed:
-                  _selectedBankCode != null && !_isLoading ? _startConsent : null,
+              onPressed: _selectedBankCode != null && !_isLoading
+                  ? _startConsent
+                  : null,
               child: _isLoading
                   ? const SizedBox(
                       height: 20,
@@ -179,12 +234,4 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
       ),
     );
   }
-}
-
-class _Bank {
-  final String code;
-  final String name;
-  final IconData icon;
-
-  const _Bank({required this.code, required this.name, required this.icon});
 }

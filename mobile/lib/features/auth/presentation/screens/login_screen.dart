@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/data/auth_repository.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -36,17 +37,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       final phone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
-      // TODO: API çağrısı — POST /auth/register veya /auth/login
-      // final result = await ref.read(authRepositoryProvider).sendOtp(phone);
+      await ref.read(authRepositoryProvider).requestOtp(phone);
 
       if (mounted) {
         context.goNamed('otp', extra: phone);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Hata: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -89,7 +89,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d\s\-\+\(\)]')),
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'[\d\s\-\+\(\)]'),
+                    ),
                     LengthLimitingTextInputFormatter(15),
                   ],
                   validator: _validatePhone,

@@ -5,11 +5,22 @@ class ApiException implements Exception {
   final int? statusCode;
   final dynamic data;
 
+  /// Backend'in sabit hata anahtarı (ProblemDetails "code"), örn. `otp_invalid`.
+  final String? code;
+
   const ApiException({
     required this.message,
     this.statusCode,
     this.data,
+    this.code,
   });
+
+  /// Dio veya başka bir hatayı ApiException'a çevirir.
+  static ApiException from(Object error) => switch (error) {
+    ApiException e => e,
+    DioException e => ApiException.fromDioException(e),
+    _ => ApiException(message: error.toString()),
+  };
 
   factory ApiException.fromDioException(DioException e) {
     switch (e.type) {
@@ -24,7 +35,16 @@ class ApiException implements Exception {
         final data = e.response?.data;
         String message;
 
-        if (data is Map<String, dynamic> && data.containsKey('message')) {
+        if (data is Map<String, dynamic> && data['errors'] is Map) {
+          // Doğrulama hatası (ValidationProblemDetails): ilk alan mesajı
+          final first = (data['errors'] as Map).values.first;
+          message = first is List && first.isNotEmpty
+              ? first.first.toString()
+              : (data['title'] as String? ?? 'Geçersiz istek.');
+        } else if (data is Map<String, dynamic> && data['title'] is String) {
+          message = data['title'] as String; // ProblemDetails
+        } else if (data is Map<String, dynamic> &&
+            data.containsKey('message')) {
           message = data['message'] as String;
         } else {
           message = switch (statusCode) {
@@ -44,6 +64,7 @@ class ApiException implements Exception {
           message: message,
           statusCode: statusCode,
           data: data,
+          code: data is Map<String, dynamic> ? data['code'] as String? : null,
         );
       default:
         return ApiException(message: e.message ?? 'Bilinmeyen hata.');

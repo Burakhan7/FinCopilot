@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
+import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/data/auth_repository.dart';
 
 class PinScreen extends ConsumerStatefulWidget {
   /// true = ilk kez PIN oluşturma, false = kilit açma
@@ -56,7 +58,32 @@ class _PinScreenState extends ConsumerState<PinScreen> {
         return;
       }
 
-      // Kaydet
+      // Backend'de kayıt (veya kayıtlı telefonsa giriş): SMS kodu ve PIN birlikte doğrulanır.
+      try {
+        await ref.read(authRepositoryProvider).completeSignIn(pin);
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+        if (e.code == 'otp_invalid' || e.code == 'flow_incomplete') {
+          // Kod hatalı/süresi dolmuş: SMS adımına geri dön.
+          final phone = ref.read(pendingSignInProvider).phone;
+          phone == null
+              ? context.goNamed('login')
+              : context.goNamed('otp', extra: phone);
+          return;
+        }
+        setState(() {
+          _errorText = e.message;
+          _isConfirmStep = false;
+          _firstPin = null;
+        });
+        _pinController.clear();
+        return;
+      }
+
+      // Kilit ekranı için yerel kopya.
       // TODO: Hash'le — production'da bcrypt/argon2 kullan
       await storage.setPin(pin);
       if (mounted) context.goNamed('home');
@@ -138,7 +165,8 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                 child: PinCodeTextField(
                   appContext: context,
                   controller: _pinController,
-                  autoDisposeControllers: false, // controller'ı ekran dispose ediyor
+                  autoDisposeControllers:
+                      false, // controller'ı ekran dispose ediyor
                   length: AppConstants.pinLength,
                   keyboardType: TextInputType.number,
                   obscureText: true,
@@ -150,7 +178,9 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                     fieldWidth: 20,
                     activeFillColor: theme.colorScheme.primary,
                     inactiveFillColor: Colors.grey.shade300,
-                    selectedFillColor: theme.colorScheme.primary.withOpacity(0.5),
+                    selectedFillColor: theme.colorScheme.primary.withOpacity(
+                      0.5,
+                    ),
                     activeColor: Colors.transparent,
                     inactiveColor: Colors.transparent,
                     selectedColor: Colors.transparent,

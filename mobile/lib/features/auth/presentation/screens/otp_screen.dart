@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/data/auth_repository.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String phone;
@@ -58,17 +59,17 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // TODO: API çağrısı — POST /auth/verify-otp
-      // await ref.read(authRepositoryProvider).verifyOtp(widget.phone, code);
+      // Kod, PIN belirlendikten sonra kayıt/giriş isteğiyle birlikte doğrulanır (backend'de ayrı uç yok).
+      ref.read(pendingSignInProvider).code = code;
 
       if (mounted) {
         context.goNamed('pin', extra: true); // PIN oluşturma
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Doğrulama başarısız: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Doğrulama başarısız: $e')));
         _otpController.clear();
       }
     } finally {
@@ -77,12 +78,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _resendOtp() async {
-    // TODO: API çağrısı — tekrar OTP gönder
+    try {
+      await ref.read(authRepositoryProvider).requestOtp(widget.phone);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+      }
+      return;
+    }
     _startTimer();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Yeni kod gönderildi.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Yeni kod gönderildi.')));
     }
   }
 
@@ -120,7 +130,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               PinCodeTextField(
                 appContext: context,
                 controller: _otpController,
-                autoDisposeControllers: false, // controller'ı ekran dispose ediyor
+                autoDisposeControllers:
+                    false, // controller'ı ekran dispose ediyor
                 length: AppConstants.otpLength,
                 keyboardType: TextInputType.number,
                 animationType: AnimationType.fade,

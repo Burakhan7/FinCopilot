@@ -1,43 +1,41 @@
 abstract final class ApiConstants {
-  /// Core API base URL — Docker Compose'da "api" servis adı.
-  /// Gerçek cihazda .env veya --dart-define ile override edilir.
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
+  /// Core API adresi. Varsayılan: geliştirmede `http://localhost:8080` (web/masaüstü).
+  /// Android emülatörü için: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080`
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8080',
+  );
 
-  // Auth
+  // Auth (api/README.md → Kimlik uçları)
+  static const String otp = '/auth/otp';
   static const String register = '/auth/register';
-  static const String verifyOtp = '/auth/verify-otp';
   static const String login = '/auth/login';
   static const String refreshToken = '/auth/refresh';
+  static const String logout = '/auth/logout';
+  static const String me = '/me';
+  static const String tckn = '/me/tckn';
 
-  // Consent (banka bağlama)
+  // Banka bağlama
+  static const String banks = '/banks';
   static const String consents = '/consents';
+  static String consent(String id) => '/consents/$id';
   static String consentCallback(String id) => '/consents/$id/callback';
 
-  // Accounts
+  // Hesap ve kart verisi
   static const String accounts = '/accounts';
-  static const String balances = '/accounts/balances';
+  static const String cards = '/cards';
+  static const String overview = '/overview';
 
-  // Transactions
+  // Aşağıdakiler backend'de henüz yok (Faz 4+).
   static String transactions(String accountId) =>
       '/accounts/$accountId/transactions';
-
-  // Cards
-  static const String cards = '/cards';
   static String cardStatements(String cardId) => '/cards/$cardId/statements';
   static String cardTransactions(String cardId) =>
       '/cards/$cardId/transactions';
-
-  // Dashboard
   static const String financialOverview = '/dashboard/overview';
   static const String spendingBreakdown = '/dashboard/spending';
   static const String safeToSpend = '/dashboard/safe-to-spend';
-
-  // Chat
   static const String chat = '/chat';
-
-  // Subscriptions
   static const String subscriptions = '/subscriptions';
-
-  // Alerts
   static const String alerts = '/alerts';
 }

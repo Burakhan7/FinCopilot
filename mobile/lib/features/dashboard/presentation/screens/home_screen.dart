@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/dashboard/data/overview_repository.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -9,6 +11,16 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final overview = ref.watch(overviewProvider).value;
+
+    // Toplam bakiye: TL büyük; diğer para birimleri ayrı (kur dönüşümü backend'de henüz yok).
+    final tl = overview?.cash['TRY'];
+    final otherCurrencies = overview == null
+        ? ''
+        : overview.cash.entries
+              .where((e) => e.key != 'TRY')
+              .map((e) => formatMoney(e.value, e.key))
+              .join(' · ');
 
     return Scaffold(
       appBar: AppBar(
@@ -23,9 +35,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          // TODO: Dashboard verilerini yenile
-        },
+        onRefresh: () async => ref.invalidate(overviewProvider),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -41,7 +51,12 @@ class HomeScreen extends ConsumerWidget {
                     theme: theme,
                     icon: Icons.account_balance_wallet,
                     label: 'Toplam Bakiye',
-                    value: '₺ --',
+                    value: tl == null ? '₺ --' : formatMoney(tl, 'TRY'),
+                    footnote: [
+                      if (otherCurrencies.isNotEmpty) otherCurrencies,
+                      if ((overview?.kmhUsed ?? 0) > 0)
+                        'KMH: ${formatMoney(overview!.kmhUsed, 'TRY')}',
+                    ].join('\n'),
                     color: AppColors.primary,
                   ),
                 ),
@@ -51,7 +66,9 @@ class HomeScreen extends ConsumerWidget {
                     theme: theme,
                     icon: Icons.credit_card,
                     label: 'Kart Borcu',
-                    value: '₺ --',
+                    value: overview == null || overview.connectedBanks == 0
+                        ? '₺ --'
+                        : formatMoney(overview.cardDebt, 'TRY'),
                     color: AppColors.expense,
                   ),
                 ),
@@ -69,21 +86,76 @@ class HomeScreen extends ConsumerWidget {
             // En yakın son ödeme
             _SectionHeader(theme: theme, title: 'Yaklaşan Ödemeler'),
             const SizedBox(height: 8),
-            _EmptyStateCard(
-              theme: theme,
-              icon: Icons.event_note,
-              message: 'Banka bağladığında ödemelerin burada görünecek.',
-            ),
+            if (overview?.upcomingPayments.isNotEmpty ?? false)
+              for (final p in overview!.upcomingPayments)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.event_note),
+                    title: Text('${p.cardName} ••${p.sonNo}'),
+                    subtitle: Text(
+                      '${p.bankName} · son ödeme ${DateFormat('d MMMM', 'tr').format(p.dueDate)}\n'
+                      'Asgari: ${formatMoney(p.minPayment, 'TRY')}',
+                    ),
+                    isThreeLine: true,
+                    trailing: Text(
+                      formatMoney(p.periodDebt, 'TRY'),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                )
+            else
+              _EmptyStateCard(
+                theme: theme,
+                icon: Icons.event_note,
+                message: (overview?.connectedBanks ?? 0) > 0
+                    ? 'Yaklaşan kart ödemen yok.'
+                    : 'Banka bağladığında ödemelerin burada görünecek.',
+              ),
             const SizedBox(height: 24),
 
             // Son işlemler
             _SectionHeader(theme: theme, title: 'Son İşlemler'),
             const SizedBox(height: 8),
-            _EmptyStateCard(
-              theme: theme,
-              icon: Icons.receipt_long,
-              message: 'Henüz işlem yok.',
-            ),
+            if (overview?.recentTransactions.isNotEmpty ?? false)
+              Card(
+                child: Column(
+                  children: [
+                    for (final t in overview!.recentTransactions)
+                      ListTile(
+                        dense: true,
+                        leading: Icon(
+                          t.isCard
+                              ? Icons.credit_card
+                              : Icons.account_balance_outlined,
+                          color: AppColors.textSecondaryLight,
+                        ),
+                        title: Text(
+                          t.description,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${DateFormat('d MMM HH:mm', 'tr').format(t.occurredAt)} · ${t.sourceName}',
+                        ),
+                        trailing: Text(
+                          '${t.isIncome ? '+' : '-'}${formatMoney(t.amount, t.currency)}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: t.isIncome ? AppColors.income : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            else
+              _EmptyStateCard(
+                theme: theme,
+                icon: Icons.receipt_long,
+                message: 'Henüz işlem yok.',
+              ),
           ],
         ),
       ),
@@ -138,6 +210,7 @@ class _QuickStatCard extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
+  final String footnote;
 
   const _QuickStatCard({
     required this.theme,
@@ -145,6 +218,7 @@ class _QuickStatCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    this.footnote = '',
   });
 
   @override
@@ -170,6 +244,15 @@ class _QuickStatCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            if (footnote.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                footnote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -201,10 +284,7 @@ class _ConnectBankCard extends StatelessWidget {
                   color: AppColors.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.add_card,
-                  color: AppColors.primary,
-                ),
+                child: const Icon(Icons.add_card, color: AppColors.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -246,9 +326,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: theme.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-      ),
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
     );
   }
 }

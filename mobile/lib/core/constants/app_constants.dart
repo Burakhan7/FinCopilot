@@ -4,7 +4,8 @@ abstract final class AppConstants {
 
   // Deep link scheme — GKD dönüşü için
   static const String deepLinkScheme = 'fincopilot';
-  static const String deepLinkHost = 'callback';
+  static const String deepLinkHost =
+      'gkd-donus'; // backend Hhs:RedirectUri: fincopilot://gkd-donus
 
   // Onboarding
   static const int onboardingPageCount = 3;
