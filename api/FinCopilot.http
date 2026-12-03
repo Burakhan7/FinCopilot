@@ -1,0 +1,162 @@
+# FinCopilot — elle test istekleri
+# Önce: .\scripts\dev-baslat.ps1   (tekrar denemede temiz başlangıç: .\scripts\dev-baslat.ps1 -Sifirla)
+#
+# Visual Studio'da doğrudan, VS Code'da "REST Client" eklentisiyle çalışır: her isteğin üstündeki "Send Request".
+# Sırayla gönder; sonraki istekler öncekilerin yanıtını kullanır (# @name).
+#
+# Test kişisi Mehmet (Mock HHS personası): TCKN 10000000214 · bankalar 9001 Anadolu, 9003 Marmara
+# Bankada: şifre Test1234, SMS 123456 · Uygulamada: SMS kodu 123456, PIN 482915
+# Diğer personalar: Ayşe 10000000146 (9001, 9002) · Zeynep 10000000382 (9002, 9003) — bkz. {{hhs}}/_mock/info
+
+@api = http://localhost:8080
+@hhs = http://localhost:8090
+@telefon = 05321234567
+@tckn = 10000000214
+
+########################################################################
+# A) KAYIT VE GİRİŞ
+########################################################################
+
+### A1) SMS kodu iste (kod Api penceresinde "[SAHTE SMS]" satırında; Development'ta hep 123456)
+# @name otp
+POST {{api}}/auth/otp
+Content-Type: application/json
+
+{ "phone": "{{telefon}}" }
+
+### A2) Kayıt ol (sadece ilk seferde; sonra A3 yeterli)
+# @name kayit
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "phone": "{{telefon}}",
+  "challengeId": "{{otp.response.body.$.challengeId}}",
+  "code": "123456",
+  "fullName": "Mehmet Kaya",
+  "pin": "482915",
+  "deviceId": "elle-test",
+  "platform": "android"
+}
+
+### A3) Giriş (kayıtlı cihaz: sadece PIN). Aşağıdaki tüm istekler bu token'ı kullanır.
+# @name giris
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "phone": "{{telefon}}", "pin": "482915", "deviceId": "elle-test", "platform": "android" }
+
+### A4) Profil
+GET {{api}}/me
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### A5) Kimlik numarası (bir kez; ikinci seferde 409 tckn_already_set normal)
+PUT {{api}}/me/tckn
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "tckn": "{{tckn}}" }
+
+### Deneme: yanlış PIN (5 kez → 15 dk kilit, 423)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "phone": "{{telefon}}", "pin": "999999", "deviceId": "elle-test", "platform": "android" }
+
+########################################################################
+# B) BANKA BAĞLA — yönlendirmeli GKD (Anadolu Bank 9001)
+########################################################################
+
+### B1) Bankalar
+GET {{api}}/banks
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### B2) Rıza aç → yanıttaki "gkdUrl"yi tarayıcıda aç:
+###     TCKN 10000000214 · şifre Test1234 · SMS 123456 · hesap/kart seç · Onayla
+###     Dönüş sayfasında rizaNo / drmKod / yetKod görünür. rizaNo'yu aşağıdaki @rizaNo'ya yapıştır.
+# @name baglan
+POST {{api}}/consents
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "hhsKod": "9001" }
+
+###
+@rizaNo = BURAYA_RIZA_NO
+
+### B3) Bankanın dönüş parametreleri (mobilde deep link'ten gelir; burada Mock HHS'nin test sayfasından okunur)
+# @name donus
+GET {{hhs}}/_mock/callback/{{rizaNo}}
+
+### B4) Dönüşü backend'e ilet → token alınır, durum K, 12 aylık ilk yükleme Worker'da başlar
+POST {{api}}/consents/{{baglan.response.body.$.consentId}}/callback
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "rizaNo": "{{donus.response.body.$.rizaNo}}",
+  "drmKod": "{{donus.response.body.$.drmKod}}",
+  "yetKod": "{{donus.response.body.$.yetKod}}"
+}
+
+### B5) Durum: "lastSync" → backfill / succeeded olunca veriler hazır (birkaç saniye)
+GET {{api}}/consents/{{baglan.response.body.$.consentId}}
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### B6) Hesaplar (maskeli IBAN, son bakiye)
+GET {{api}}/accounts
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### B7) Kartlar (kredi kartında son ekstre)
+GET {{api}}/cards
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### B8) Tüm bağlantılar
+GET {{api}}/consents
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+########################################################################
+# C) OLAYLAR — maaş yattı → bakiye kendiliğinden güncellenir
+########################################################################
+
+### C1) Mock HHS taramasını başlat (olaydan önce bir kez)
+POST {{hhs}}/_mock/simulasyon/olay-tick
+
+### C2) Maaş yattı (Anadolu Bank maaş hesabı). Birkaç saniye sonra B6'yı tekrar gönder: bakiye +35.000
+POST {{hhs}}/_mock/simulasyon/islem
+Content-Type: application/json
+
+{ "tckn": "{{tckn}}", "hspRef": "A9001-MK-01", "tutar": "35000.00", "islAmc": "05", "aciklama": "EFT - DORUK YAZILIM - MAAS ODEMESI" }
+
+########################################################################
+# D) BANKA BAĞLA — ayrık GKD (Marmara Bank 9003): bankanın kendi uygulamasından onay
+########################################################################
+
+### D1) Rıza aç (gkdUrl yok). Sonra tarayıcıda banka uygulamasını aç:
+###     http://localhost:8090/banka-uygulamasi?hhsKod=9003  → TCKN 10000000214 · Test1234 → isteği Onayla
+###     Banka olay gönderir, bağlantı kendiliğinden kurulur (D2 ile izle).
+# @name ayrik
+POST {{api}}/consents
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "hhsKod": "9003", "gkdYontem": "A" }
+
+### D2) Durum (B → K, sonra lastSync backfill)
+GET {{api}}/consents/{{ayrik.response.body.$.consentId}}
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+########################################################################
+# E) İPTAL
+########################################################################
+
+### E1) Uygulamadan kaldır (bankada da iptal: kod 03; hesaplar pasifleşir)
+DELETE {{api}}/consents/{{baglan.response.body.$.consentId}}
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### E2) Ya da: kullanıcı bankanın kendi kanalından iptal etti → olay gelir → D2'de durum I / 02
+POST {{hhs}}/_mock/simulasyon/riza-iptal/{{rizaNo}}
+
+### E3) Çıkış (refresh token kapanır)
+POST {{api}}/auth/logout
+Authorization: Bearer {{giris.response.body.$.accessToken}}
