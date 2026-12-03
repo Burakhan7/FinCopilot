@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fincopilot/core/device/biometric_auth.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
+import 'package:fincopilot/features/auth/application/app_lock.dart';
 
 /// Başarılı kayıt/girişten sonra ana ekrana geçer. Cihazda biyometri varsa ve
 /// kullanıcıya daha önce sorulmadıysa, bir kez kilidi biyometriyle açmayı önerir.
 Future<void> enterApp(BuildContext context, WidgetRef ref) async {
+  ref.read(appUnlockedProvider.notifier).unlock();
   final storage = ref.read(secureStorageProvider);
   final biometric = ref.read(biometricAuthProvider);
 

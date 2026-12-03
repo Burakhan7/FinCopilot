@@ -2,9 +2,9 @@ abstract final class AppConstants {
   static const String appName = 'FinCopilot';
   static const String appTagline = 'Akıllı Finans Koçun';
 
-  // Deep link scheme — GKD dönüşü için
+  // GKD dönüşü: fincopilot://gkd-donus (backend Hhs:RedirectUri ile aynı olmalı)
   static const String deepLinkScheme = 'fincopilot';
-  static const String deepLinkHost = 'callback';
+  static const String deepLinkHost = 'gkd-donus';
 
   // Onboarding
   static const int onboardingPageCount = 3;

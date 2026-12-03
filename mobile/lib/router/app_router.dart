@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fincopilot/core/constants/app_constants.dart';
+import 'package:fincopilot/core/links/links.dart';
+import 'package:fincopilot/features/consent/presentation/screens/consent_progress_screen.dart';
+import 'package:fincopilot/features/consent/presentation/screens/gkd_return_screen.dart';
+import 'package:fincopilot/features/consent/presentation/screens/tckn_screen.dart';
 import 'package:fincopilot/features/splash/splash_screen.dart';
 import 'package:fincopilot/features/onboarding/onboarding_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
@@ -77,27 +80,37 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Banka bağlama (modal)
+      // Banka bağlama
       GoRoute(
         path: '/connect-bank',
         name: 'connectBank',
         builder: (context, state) => const BankConnectScreen(),
       ),
+      GoRoute(
+        path: '/tckn',
+        name: 'tckn',
+        builder: (context, state) => const TcknScreen(),
+      ),
+      GoRoute(
+        path: '/consents/:id',
+        name: 'consentProgress',
+        builder: (context, state) => ConsentProgressScreen(
+          consentId: state.pathParameters['id']!,
+          gkdUrl: state.extra as String?,
+        ),
+      ),
+      // Bankadan dönüş: fincopilot://gkd-donus?... (aşağıdaki redirect çevirir)
+      GoRoute(
+        path: GkdLinks.routePath,
+        name: 'gkdReturn',
+        builder: (context, state) =>
+            GkdReturnScreen(params: state.uri.queryParameters),
+      ),
     ],
 
-    // GKD deep link handler
-    redirect: (context, state) {
-      final uri = state.uri;
-      // fincopilot://callback?yetKod=...&drmKod=...&rizaNo=...
-      if (uri.scheme == AppConstants.deepLinkScheme &&
-          uri.host == AppConstants.deepLinkHost) {
-        // GKD callback'i — consent feature'ı handle eder
-        return '/accounts?gkd=true'
-            '&yetKod=${uri.queryParameters['yetKod']}'
-            '&drmKod=${uri.queryParameters['drmKod']}'
-            '&rizaNo=${uri.queryParameters['rizaNo']}';
-      }
-      return null;
-    },
+    // Platform deep link'i router'a da iletebilir (Flutter deep linking açıksa);
+    // app_links dinleyicisiyle aynı rotaya düşer, GkdReturnHandler tekrarı eler.
+    redirect: (context, state) =>
+        GkdLinks.matches(state.uri) ? GkdLinks.toLocation(state.uri) : null,
   );
 });

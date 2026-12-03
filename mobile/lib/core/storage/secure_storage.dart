@@ -19,6 +19,15 @@ class SecureStorageService {
   static const _keyPhone = 'phone';
   static const _keyOnboardingDone = 'onboarding_done';
   static const _keyBiometric = 'biometric_unlock'; // 'on' | 'off' | yok = sorulmadı
+  static const _keyPendingConsent = 'pending_consent_id';
+
+  /// Banka sayfasına (GKD) gidilen bağlantının id'si. Uygulama tarayıcıdayken
+  /// kapanabilir; deep link dönüşünde hangi rızaya ait olduğunu buradan biliriz.
+  Future<String?> getPendingConsent() =>
+      _storage.read(key: _keyPendingConsent);
+  Future<void> setPendingConsent(String? consentId) => consentId == null
+      ? _storage.delete(key: _keyPendingConsent)
+      : _storage.write(key: _keyPendingConsent, value: consentId);
 
   // Access Token
   Future<String?> getAccessToken() => _storage.read(key: _keyAccessToken);

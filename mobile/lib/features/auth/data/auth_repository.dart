@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincopilot/core/api/api_client.dart';
-import 'package:fincopilot/core/api/api_exception.dart';
+import 'package:fincopilot/core/api/api_call.dart';
 import 'package:fincopilot/core/api/auth_tokens.dart';
 import 'package:fincopilot/core/constants/api_constants.dart';
 import 'package:fincopilot/core/device/device_identity.dart';
@@ -37,7 +37,7 @@ class AuthRepository {
   final DeviceIdentity _device;
 
   /// [phone] E.164 (`+905…`).
-  Future<OtpChallenge> requestOtp(String phone) => _call(() async {
+  Future<OtpChallenge> requestOtp(String phone) => apiCall(() async {
         final res = await _api.post<Map<String, dynamic>>(
           ApiConstants.otp,
           data: {'phone': phone},
@@ -52,7 +52,7 @@ class AuthRepository {
     required String fullName,
     required String pin,
   }) =>
-      _call(() async {
+      apiCall(() async {
         final res = await _api.post<Map<String, dynamic>>(
           ApiConstants.register,
           data: {
@@ -76,7 +76,7 @@ class AuthRepository {
     String? challengeId,
     String? code,
   }) =>
-      _call(() async {
+      apiCall(() async {
         final res = await _api.post<Map<String, dynamic>>(
           ApiConstants.login,
           data: {
@@ -110,13 +110,5 @@ class AuthRepository {
       await _storage.setBiometricUnlock(null);
     }
     await _storage.setPhone(phone);
-  }
-
-  Future<T> _call<T>(Future<T> Function() body) async {
-    try {
-      return await body();
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
   }
 }

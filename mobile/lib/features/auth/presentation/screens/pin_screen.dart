@@ -8,6 +8,7 @@ import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/device/biometric_auth.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/application/app_lock.dart';
 import 'package:fincopilot/features/auth/application/auth_flow.dart';
 import 'package:fincopilot/features/auth/domain/auth_input.dart';
 import 'package:fincopilot/features/auth/presentation/enter_app.dart';
@@ -147,6 +148,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
     setState(() => _biometricReady = true);
     if (await biometric.authenticate('FinCopilot\'u açmak için doğrula') &&
         mounted) {
+      ref.read(appUnlockedProvider.notifier).unlock();
       context.goNamed('home');
     }
   }
