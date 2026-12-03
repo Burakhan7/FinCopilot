@@ -19,7 +19,8 @@ public sealed record ConsentDto(
     DateTimeOffset? ErisimIzniSonTrh,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    LastSyncDto? LastSync);
+    LastSyncDto? LastSync,
+    DateTimeOffset? SyncedUntil);
 
 /// <summary>Son senkron çalıştırması; mobil "veriler yükleniyor" durumunu buradan gösterir.</summary>
 /// <param name="Kind">backfill / scheduled</param>
@@ -136,13 +137,15 @@ public sealed class ConsentService(
     {
         var bankName = await db.Banks.Where(b => b.HhsKod == c.HhsKod).Select(b => b.Name).FirstAsync(ct);
         var lastSync = (await LastSyncsAsync(db, [c.Id], ct)).GetValueOrDefault(c.Id);
-        return ToDto(c, bankName, lastSync);
+        var syncedUntil = (await Sync.SyncService.SyncedUntilAsync(db, [c.Id], ct)).GetValueOrDefault(c.Id);
+        return ToDto(c, bankName, lastSync, syncedUntil == default ? null : syncedUntil);
     }
 
-    public static ConsentDto ToDto(Consent c, string bankName, LastSyncDto? lastSync) => new(
+    /// <param name="syncedUntil">Verinin eksiksiz olduğu son an (bkz. SyncService.SyncedUntilAsync).</param>
+    public static ConsentDto ToDto(Consent c, string bankName, LastSyncDto? lastSync, DateTimeOffset? syncedUntil) => new(
         c.Id, c.HhsKod, bankName, c.RizaDrm, RizaDurumu.Aciklama(c.RizaDrm), c.GkdYontem,
         c.RizaIptDtyKod, c.RizaIptDtyKod is null ? null : RizaIptalKodu.Aciklama(c.RizaIptDtyKod),
-        c.IzinTurleri, c.ErisimIzniSonTrh, c.CreatedAt, c.UpdatedAt, lastSync);
+        c.IzinTurleri, c.ErisimIzniSonTrh, c.CreatedAt, c.UpdatedAt, lastSync, syncedUntil);
 
     public static async Task<Dictionary<Guid, LastSyncDto>> LastSyncsAsync(IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct)
     {

@@ -155,6 +155,11 @@ public static class SyncKind
     public const string Scheduled = "scheduled";
     /// <summary>BAKIYE olayı: tek hesabın bakiyesi (PSU-Initiated=H, kendi kotası).</summary>
     public const string Event = "event";
+    /// <summary>
+    /// Kullanıcı yeniledi (uygulamayı açtı / aşağı çekti): PSU-Initiated=E, son başarılı senkrondan bugüne.
+    /// Sistem tetikli sorgunun 24 saat sınırını aşan boşlukları (Worker kapalıyken) bu kapatır.
+    /// </summary>
+    public const string UserRefresh = "user_refresh";
 }
 
 public static class SyncStatus

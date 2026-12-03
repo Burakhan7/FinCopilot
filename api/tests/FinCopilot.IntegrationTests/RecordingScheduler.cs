@@ -9,8 +9,10 @@ public sealed class RecordingScheduler : ISyncJobScheduler
     public ConcurrentQueue<Guid> Backfills { get; } = new();
     public ConcurrentQueue<Guid> ScheduledSyncs { get; } = new();
     public ConcurrentQueue<Guid> Events { get; } = new();
+    public ConcurrentQueue<Guid> UserRefreshes { get; } = new();
 
     public void EnqueueBackfill(Guid consentId) => Backfills.Enqueue(consentId);
     public void EnqueueScheduledSync(Guid consentId) => ScheduledSyncs.Enqueue(consentId);
+    public void EnqueueUserRefresh(Guid consentId) => UserRefreshes.Enqueue(consentId);
     public void EnqueueEventProcessing(Guid inboxId) => Events.Enqueue(inboxId);
 }

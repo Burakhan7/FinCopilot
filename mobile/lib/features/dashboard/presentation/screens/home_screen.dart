@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/dashboard/data/overview_repository.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -12,6 +13,18 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final overview = ref.watch(overviewProvider).value;
+
+    // Açılışta bankalar kullanıcı tetikli yenilenir (Worker kapalıyken oluşan boşluklar dahil);
+    // bitince ekrandaki veriler tazelenir.
+    final refreshing = ref.watch(bankRefreshProvider).isLoading;
+    ref.listen(bankRefreshProvider, (_, next) {
+      if ((next.value ?? 0) > 0) {
+        ref
+          ..invalidate(overviewProvider)
+          ..invalidate(accountsProvider)
+          ..invalidate(cardsProvider);
+      }
+    });
 
     // Toplam bakiye: TL büyük; diğer para birimleri ayrı (kur dönüşümü backend'de henüz yok).
     final tl = overview?.cash['TRY'];
@@ -25,6 +38,12 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('FinCopilot'),
+        bottom: refreshing
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(2),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            : null,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
@@ -35,7 +54,16 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(overviewProvider),
+        onRefresh: () async {
+          // Aşağı çekme: bankalardan yeni veri iste, sonra özeti yeniden oku.
+          ref.invalidate(bankRefreshProvider);
+          try {
+            await ref.read(bankRefreshProvider.future);
+          } catch (_) {
+            // Yenileme hatası özeti göstermeye engel değil.
+          }
+          ref.invalidate(overviewProvider);
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [

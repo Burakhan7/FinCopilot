@@ -8,10 +8,13 @@ using Microsoft.Extensions.Logging;
 namespace FinCopilot.Application.Sync;
 
 /// <summary>
-/// Bankadan veri çekme. İki tür çalıştırma:
+/// Bankadan veri çekme. Çalıştırma türleri:
 /// <list type="bullet">
 /// <item>İlk yükleme (backfill): bağlanınca, PSU-Initiated=E, rızanın izin verdiği geçmiş (≤12 ay), 30 günlük pencereler.</item>
 /// <item>Zamanlı (scheduled): günde 4 kez, PSU-Initiated=H, son 24 saat; rıza başına günde en fazla 4 (TR günü).</item>
+/// <item>Kullanıcı yenilemesi (user_refresh): kullanıcı uygulamadayken, PSU-Initiated=E, son başarılı senkrondan bugüne;
+/// Worker kapalıyken oluşan, 24 saati aşan boşlukları kapatır.</item>
+/// <item>Olay (event): BAKIYE olayında tek hesabın bakiyesi.</item>
 /// </list>
 /// Hata sınıflandırması: kota/iptal/4xx → kaydedilir, tekrar denenmez; ağ ve 5xx → kaydedilir ve fırlatılır (Hangfire yeniden dener).
 /// </summary>
@@ -33,6 +36,64 @@ public sealed class SyncService(
 
     public Task<string> ScheduledSyncAsync(Guid consentId, CancellationToken ct) =>
         RunAsync(consentId, SyncKind.Scheduled, (s, start, end) => FetchAsync(s, start, end, ct), ct);
+
+    /// <summary>Kullanıcı tetikli yenileme: son başarılı senkronun ulaştığı andan bugüne (PSU-Initiated=E).</summary>
+    public Task<string> UserRefreshAsync(Guid consentId, CancellationToken ct) =>
+        RunAsync(consentId, SyncKind.UserRefresh, (s, start, end) => FetchAsync(s, start, end, ct), ct);
+
+    /// <summary>Yenileme penceresi, boşluk kaçmasın diye bu kadar geriden başlar (tekrar gelen işlemler tekilleşir).</summary>
+    public static readonly TimeSpan RefreshOverlap = TimeSpan.FromHours(1);
+
+    /// <summary>İşlem verisini taşıyan senkron türleri (olay senkronu sadece bakiye çeker, sayılmaz).</summary>
+    private static readonly string[] DataSyncKinds = [SyncKind.Backfill, SyncKind.Scheduled, SyncKind.UserRefresh];
+
+    /// <summary>
+    /// Bu rızanın verisi hangi ana kadar <b>kesintisiz</b> eksiksiz. Başarılı veri senkronlarının pencereleri, rızanın
+    /// başından (ilk yükleme veya kullanıcı yenilemesi) başlayarak birbirine değdiği sürece zincirlenir; ilk boşlukta durur.
+    /// Pencere sonlarının en büyüğü yeterli değildir: boşluktan sonraki bir zamanlı senkron (son 24 saat) boşluğu gizlerdi.
+    /// Başarısız/yarım kalan çalıştırmalar sayılmaz. Kapsama hiç başlamadıysa null.
+    /// </summary>
+    public async Task<DateTimeOffset?> SyncedUntilAsync(Guid consentId, CancellationToken ct) =>
+        (await SyncedUntilAsync(db, [consentId], ct)).TryGetValue(consentId, out var until) ? until : null;
+
+    public static async Task<Dictionary<Guid, DateTimeOffset>> SyncedUntilAsync(
+        IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct)
+    {
+        var windows = await db.SyncJobs.AsNoTracking()
+            .Where(j => consentIds.Contains(j.ConsentId) && j.Status == SyncStatus.Succeeded
+                        && DataSyncKinds.Contains(j.Resource) && j.WindowStart != null && j.WindowEnd != null)
+            .Select(j => new SyncWindow(j.ConsentId, j.Resource, j.WindowStart!.Value, j.WindowEnd!.Value))
+            .ToListAsync(ct);
+
+        var result = new Dictionary<Guid, DateTimeOffset>();
+        foreach (var g in windows.GroupBy(w => w.ConsentId))
+            if (ContiguousEnd(g) is { } end)
+                result[g.Key] = end;
+        return result;
+    }
+
+    public sealed record SyncWindow(Guid ConsentId, string Kind, DateTimeOffset Start, DateTimeOffset End);
+
+    /// <summary>Kesintisiz kapsamanın sonu. Kapsama, rızanın başından çeken bir kullanıcı tetikli senkronla başlamalı.</summary>
+    public static DateTimeOffset? ContiguousEnd(IEnumerable<SyncWindow> windows)
+    {
+        DateTimeOffset? until = null;
+        foreach (var w in windows.OrderBy(w => w.Start))
+        {
+            if (until is null)
+            {
+                // Zamanlı senkron (son 24 saat) geçmişi kapsamaz; zincir ancak ilk yükleme/yenilemeyle başlar.
+                if (w.Kind is SyncKind.Backfill or SyncKind.UserRefresh)
+                    until = w.End;
+                continue;
+            }
+            if (w.Start > until)
+                break; // boşluk: sonrası kesintisiz sayılmaz
+            if (w.End > until)
+                until = w.End;
+        }
+        return until;
+    }
 
     /// <summary>
     /// BAKIYE olayı: sadece o hesabın bakiyesi (GET /hesaplar/{hspRef}/bakiye). Zamanlı senkronun kullandığı
@@ -75,9 +136,10 @@ public sealed class SyncService(
             return SyncStatus.Revoked;
         }
 
-        var psu = kind == SyncKind.Backfill;
+        var psu = kind is SyncKind.Backfill or SyncKind.UserRefresh;
         var now = clock.GetUtcNow();
-        var (start, end) = Window(consent, psu, now);
+        var resumeFrom = kind == SyncKind.UserRefresh ? await SyncedUntilAsync(consent.Id, ct) - RefreshOverlap : null;
+        var (start, end) = Window(consent, kind, now, resumeFrom);
         var job = new SyncJob
         {
             Id = Guid.NewGuid(),
@@ -139,12 +201,19 @@ public sealed class SyncService(
         return job.Status;
     }
 
-    private static (DateTimeOffset Start, DateTimeOffset End) Window(Consent consent, bool psu, DateTimeOffset now)
+    private static (DateTimeOffset Start, DateTimeOffset End) Window(
+        Consent consent, string kind, DateTimeOffset now, DateTimeOffset? resumeFrom)
     {
         var end = consent.HesapIslBtsZmn is { } bts && bts < now ? bts : now;
         // Rıza aralığının başı dahil; saniye altı yuvarlama farklarına karşı 1 dk içeriden başla.
         var consentStart = (consent.HesapIslBslZmn ?? now.AddDays(-365)).AddMinutes(1);
-        var start = psu ? consentStart : now - SystemWindow;
+        var start = kind switch
+        {
+            SyncKind.Backfill => consentStart,
+            // Hiç başarılı senkron yoksa (ilk yükleme başarısız olduysa) rızanın başından.
+            SyncKind.UserRefresh => resumeFrom ?? consentStart,
+            _ => now - SystemWindow,
+        };
         return (start < consentStart ? consentStart : start, end);
     }
 

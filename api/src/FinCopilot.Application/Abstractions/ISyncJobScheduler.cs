@@ -5,6 +5,8 @@ public interface ISyncJobScheduler
 {
     void EnqueueBackfill(Guid consentId);
     void EnqueueScheduledSync(Guid consentId);
+    /// <summary>Kullanıcı yenilemesi (PSU-Initiated=E, son başarılı senkrondan bugüne).</summary>
+    void EnqueueUserRefresh(Guid consentId);
     /// <summary>event_inbox kaydını işler (POST /olay-dinleme 202 döndükten sonra).</summary>
     void EnqueueEventProcessing(Guid inboxId);
 }

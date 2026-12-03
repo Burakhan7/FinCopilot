@@ -56,6 +56,10 @@ class Consent {
   bool get initialLoadFinished =>
       lastSyncKind == 'backfill' &&
       (lastSyncStatus == 'succeeded' || lastSyncStatus == 'failed');
+
+  /// Kullanıcı yenilemesi (POST /sync) bitti mi (sonucu ne olursa olsun).
+  bool get refreshFinished =>
+      lastSyncKind == 'user_refresh' && lastSyncStatus != 'running';
 }
 
 class Account {
@@ -134,6 +138,16 @@ final cardsProvider = FutureProvider.autoDispose<List<BankCard>>(
   (ref) => ref.read(consentRepositoryProvider).cards(),
 );
 
+/// Ana sayfa açılınca / aşağı çekilince: bankaları kullanıcı tetikli yeniler, bitince ekran verilerini tazeler.
+/// Kaç bankanın yenilendiğini döndürür. Worker kapalıyken oluşan veri boşluklarını da bu kapatır (backend: POST /sync).
+final bankRefreshProvider = FutureProvider.autoDispose<int>((ref) async {
+  final repo = ref.read(consentRepositoryProvider);
+  final queued = await repo.requestRefresh();
+  if (queued.isEmpty) return 0;
+  await repo.waitForRefresh(queued);
+  return queued.length;
+});
+
 class ConsentRepository {
   ConsentRepository(this._api);
 
@@ -199,6 +213,32 @@ class ConsentRepository {
       )).data!,
     ),
   );
+
+  /// Kullanıcı yenilemesi (POST /sync): bağlı bankalar son senkrondan bugüne arka planda güncellenir.
+  /// Kuyruğa atılan bağlantıların kimliklerini döndürür (yakın zamanda yenilenmiş olanlar atlanır).
+  Future<List<String>> requestRefresh() => _call(() async {
+    final data = (await _api.post<Map<String, dynamic>>(
+      ApiConstants.sync,
+    )).data!;
+    return (data['queued'] as List).cast<String>();
+  });
+
+  /// Kuyruğa atılan yenilemeler bitene kadar bekler (en fazla [timeout]); bitmese de döner, veri sonra gelir.
+  Future<void> waitForRefresh(
+    List<String> consentIds, {
+    Duration timeout = const Duration(seconds: 45),
+    Duration interval = const Duration(seconds: 2),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    final pending = {...consentIds};
+    while (pending.isNotEmpty && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(interval);
+      for (final id in [...pending]) {
+        final c = await get(id);
+        if (!c.isConnected || c.refreshFinished) pending.remove(id);
+      }
+    }
+  }
 
   Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) map) =>
       _call(

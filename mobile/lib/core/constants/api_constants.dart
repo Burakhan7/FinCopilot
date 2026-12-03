@@ -21,6 +21,9 @@ abstract final class ApiConstants {
   static String consent(String id) => '/consents/$id';
   static String consentCallback(String id) => '/consents/$id/callback';
 
+  /// Kullanıcı yenilemesi: bağlı bankalar son senkrondan bugüne güncellenir.
+  static const String sync = '/sync';
+
   // Hesap ve kart verisi
   static const String accounts = '/accounts';
   static const String cards = '/cards';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/dashboard/data/overview_repository.dart';
 import 'package:fincopilot/features/dashboard/presentation/screens/home_screen.dart';
 import 'package:fincopilot/main.dart';
@@ -52,7 +53,11 @@ final _sample = Overview.fromJson({
 Future<void> pumpHome(WidgetTester tester, Overview overview) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [overviewProvider.overrideWith((ref) async => overview)],
+      overrides: [
+        overviewProvider.overrideWith((ref) async => overview),
+        // Bu testlerde yenilenecek banka yok.
+        bankRefreshProvider.overrideWith((ref) async => 0),
+      ],
       child: const MaterialApp(home: HomeScreen()),
     ),
   );
@@ -62,6 +67,38 @@ Future<void> pumpHome(WidgetTester tester, Overview overview) async {
 void main() {
   // Uygulama açılışındaki gibi (main.dart).
   setUpAll(initLocale);
+
+  testWidgets('Açılıştaki banka yenilemesi bitince özet yeniden okunur', (
+    tester,
+  ) async {
+    var overviewReads = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          overviewProvider.overrideWith((ref) async {
+            overviewReads++;
+            return _sample;
+          }),
+          // 1 banka yenilendi, biraz sürdü.
+          bankRefreshProvider.overrideWith((ref) async {
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+            return 1;
+          }),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(overviewReads, 1);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(overviewReads, 2);
+  });
 
   testWidgets('Ana sayfa backend özetini gösterir', (tester) async {
     await pumpHome(tester, _sample);
@@ -92,7 +129,13 @@ void main() {
       }),
     );
 
-    expect(find.text('₺ --'), findsNWidgets(3)); // günlük limit, bakiye, kart borcu
-    expect(find.text('Banka bağladığında ödemelerin burada görünecek.'), findsOneWidget);
+    expect(
+      find.text('₺ --'),
+      findsNWidgets(3),
+    ); // günlük limit, bakiye, kart borcu
+    expect(
+      find.text('Banka bağladığında ödemelerin burada görünecek.'),
+      findsOneWidget,
+    );
   });
 }

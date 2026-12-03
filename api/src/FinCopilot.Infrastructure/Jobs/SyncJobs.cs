@@ -23,6 +23,8 @@ public sealed class SyncJobs(SyncService sync, ISyncJobScheduler scheduler)
 
     public Task ScheduledSyncAsync(Guid consentId, CancellationToken ct) => sync.ScheduledSyncAsync(consentId, ct);
 
+    public Task UserRefreshAsync(Guid consentId, CancellationToken ct) => sync.UserRefreshAsync(consentId, ct);
+
     /// <summary>Her bağlı rıza için ayrı iş: biri başarısız olursa diğerlerini etkilemez.</summary>
     public async Task ScheduleAllAsync(CancellationToken ct)
     {
@@ -38,6 +40,9 @@ internal sealed class HangfireSyncJobScheduler(IBackgroundJobClient jobs) : ISyn
 
     public void EnqueueScheduledSync(Guid consentId) =>
         jobs.Enqueue<SyncJobs>(j => j.ScheduledSyncAsync(consentId, CancellationToken.None));
+
+    public void EnqueueUserRefresh(Guid consentId) =>
+        jobs.Enqueue<SyncJobs>(j => j.UserRefreshAsync(consentId, CancellationToken.None));
 
     public void EnqueueEventProcessing(Guid inboxId) =>
         jobs.Enqueue<EventJobs>(j => j.ProcessAsync(inboxId, CancellationToken.None));
