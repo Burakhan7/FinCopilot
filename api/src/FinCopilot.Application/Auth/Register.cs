@@ -11,7 +11,7 @@ public sealed record RegisterCommand(
     string Phone,
     Guid ChallengeId,
     string Code,
-    string FullName,
+    string? FullName,
     string Pin,
     string DeviceId,
     string Platform) : IRequest<AuthTokens>;
@@ -23,7 +23,8 @@ public sealed class RegisterValidator : AbstractValidator<RegisterCommand>
         RuleFor(x => x.Phone).ValidPhone();
         RuleFor(x => x.ChallengeId).NotEmpty();
         RuleFor(x => x.Code).ValidOtpCode();
-        RuleFor(x => x.FullName).NotEmpty().MinimumLength(2).MaximumLength(200);
+        // Ad soyad isteğe bağlı (mobil kayıt akışında alan yok); verilirse geçerli olmalı.
+        RuleFor(x => x.FullName!).MinimumLength(2).MaximumLength(200).When(x => !string.IsNullOrWhiteSpace(x.FullName));
         RuleFor(x => x.Pin).ValidPin();
         RuleFor(x => x.DeviceId).ValidDeviceId();
         RuleFor(x => x.Platform).ValidPlatform();
@@ -52,7 +53,7 @@ public sealed class RegisterHandler(
         {
             Id = Guid.NewGuid(),
             Phone = phone,
-            FullName = request.FullName.Trim(),
+            FullName = string.IsNullOrWhiteSpace(request.FullName) ? null : request.FullName.Trim(),
             PinHash = pinHasher.Hash(request.Pin),
             CreatedAt = now,
             Settings = new UserSettings(),

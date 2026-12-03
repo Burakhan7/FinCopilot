@@ -11,6 +11,14 @@ public sealed class HhsOptions
     /// <summary>GKD sonrası bankanın kullanıcıyı döndüreceği adres (mobil deep link).</summary>
     public string RedirectUri { get; set; } = "fincopilot://gkd-donus";
 
+    /// <summary>
+    /// İstemcinin isteyebileceği diğer dönüş adresleri (örn. web uygulaması). Liste dışı adres reddedilir:
+    /// aksi halde yetKod saldırganın adresine yönlendirilebilir.
+    /// </summary>
+    public List<string> AllowedRedirectUris { get; set; } = [];
+
+    public bool IsAllowedRedirectUri(string uri) => uri == RedirectUri || AllowedRedirectUris.Contains(uri);
+
     /// <summary>Bireysel rıza en fazla 6 ay.</summary>
     public int ConsentDurationDays { get; set; } = 180;
 

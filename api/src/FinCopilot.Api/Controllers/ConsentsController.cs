@@ -22,7 +22,8 @@ public sealed class BanksController(ISender mediator) : ControllerBase
 public sealed class ConsentsController(ISender mediator) : ControllerBase
 {
     /// <param name="GkdYontem">Y: banka sayfasına yönlendirme (varsayılan), A: bankanın kendi uygulamasından onay.</param>
-    public sealed record CreateConsentRequest(string HhsKod, string? GkdYontem);
+    /// <param name="RedirectUri">Web istemcisi kendi adresini verir (izin listesinde olmalı); mobil boş bırakır.</param>
+    public sealed record CreateConsentRequest(string HhsKod, string? GkdYontem, string? RedirectUri);
 
     /// <summary>Bankanın deep link ile döndürdüğü parametreler (yetKod sadece onayda gelir).</summary>
     public sealed record GkdCallbackRequest(string RizaNo, string DrmKod, string? YetKod);
@@ -38,7 +39,7 @@ public sealed class ConsentsController(ISender mediator) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CreateConsentResult>> Create(CreateConsentRequest request, CancellationToken ct)
     {
-        var result = await mediator.Send(new CreateConsentCommand(User.GetUserId(), request.HhsKod, request.GkdYontem ?? "Y"), ct);
+        var result = await mediator.Send(new CreateConsentCommand(User.GetUserId(), request.HhsKod, request.GkdYontem ?? "Y", request.RedirectUri), ct);
         return CreatedAtAction(nameof(Get), new { id = result.ConsentId }, result);
     }
 

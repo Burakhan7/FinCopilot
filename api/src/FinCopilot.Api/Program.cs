@@ -24,6 +24,14 @@ builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<AppProblemExceptionHandler>();
 builder.Services.AddExceptionHandler<HhsExceptionHandler>();
 builder.Services.AddOpenApi();
+
+// Flutter web (flutter run -d chrome) farklı portta çalışır: sadece geliştirmede, sadece localhost kökenlerine izin.
+const string DevCorsPolicy = "dev-localhost";
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddCors(o => o.AddPolicy(DevCorsPolicy, p => p
+        .SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var u) && u.IsLoopback)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
 var app = builder.Build();
@@ -39,6 +47,9 @@ if (app.Environment.IsDevelopment())
     // İş kuyruğunu izlemek için; varsayılan yetki kuralı sadece yerel isteklere izin verir.
     app.UseHangfireDashboard("/hangfire");
 }
+
+if (app.Environment.IsDevelopment())
+    app.UseCors(DevCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();

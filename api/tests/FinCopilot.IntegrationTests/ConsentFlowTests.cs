@@ -297,6 +297,31 @@ public class ConsentFlowTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Web_client_can_use_an_allowed_redirect_uri()
+    {
+        var client = await factory.RegisteredClientWithTcknAsync();
+
+        var res = await client.PostAsJsonAsync("/consents", new { hhsKod = ApiFactory.TestBankCode, redirectUri = ApiFactory.WebRedirectUri });
+
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var created = (await res.Content.ReadFromJsonAsync<CreateConsentResult>())!;
+        var rizaNo = new Uri(created.GkdUrl!).AbsolutePath.Split('/').Last();
+        Assert.Equal(ApiFactory.WebRedirectUri, factory.Hhs.Consents[rizaNo].Request.YonAdr);
+    }
+
+    [Fact]
+    public async Task Unknown_redirect_uri_is_rejected()
+    {
+        // Liste dışı adres kabul edilseydi banka yetKod'u saldırganın sitesine gönderirdi.
+        var client = await factory.RegisteredClientWithTcknAsync();
+
+        var res = await client.PostAsJsonAsync("/consents", new { hhsKod = ApiFactory.TestBankCode, redirectUri = "https://saldirgan.example/al" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("redirect_uri_not_allowed", await ProblemCodeAsync(res));
+    }
+
+    [Fact]
     public async Task Consent_endpoints_require_login()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/consents")).StatusCode);

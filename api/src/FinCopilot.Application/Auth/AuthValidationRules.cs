@@ -20,7 +20,7 @@ public static class AuthValidationRules
         rule.NotEmpty().MaximumLength(128);
 
     public static IRuleBuilderOptions<T, string> ValidPlatform<T>(this IRuleBuilder<T, string> rule) =>
-        rule.Must(p => p is "android" or "ios").WithMessage("Platform 'android' veya 'ios' olmalı.");
+        rule.Must(p => p is "android" or "ios" or "web").WithMessage("Platform 'android', 'ios' veya 'web' olmalı.");
 
     /// <summary>111111, 123456, 654321 gibi PIN'ler.</summary>
     public static bool IsWeakPin(string pin)

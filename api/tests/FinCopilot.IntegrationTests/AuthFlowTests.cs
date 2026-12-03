@@ -66,6 +66,22 @@ public class AuthFlowTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Web_client_registers_without_full_name()
+    {
+        var phone = NewPhone();
+        var challengeId = await RequestOtpAsync(phone);
+
+        var res = await _client.PostAsJsonAsync("/auth/register", new
+        {
+            phone, challengeId, code = ApiFactory.OtpCode, pin = Pin, deviceId = "tarayici", platform = "web",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var me = await (await GetMeAsync((await res.Content.ReadFromJsonAsync<AuthTokens>())!.AccessToken)).Content.ReadFromJsonAsync<MeDto>();
+        Assert.Null(me!.FullName);
+    }
+
+    [Fact]
     public async Task Me_requires_token()
     {
         var res = await _client.GetAsync("/me");

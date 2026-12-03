@@ -14,6 +14,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string TestBankCode = "9001";
     public const string OtpCode = "123456";
+    public const string WebRedirectUri = "http://localhost:5555/#/gkd-donus";
 
     private readonly MsSqlContainer _db = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
@@ -30,6 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Security:TcknHashKey", "entegrasyon-testi-icin-tckn-hmac-anahtari-32b");
         builder.UseSetting("Auth:OtpFixedCode", OtpCode);
         builder.UseSetting("Auth:OtpResendCooldown", "00:00:00");
+        builder.UseSetting("Hhs:AllowedRedirectUris:0", WebRedirectUri);
 
         string[][] banks = [["9001", "Anadolu Bank"], ["9002", "Ege Bank"], ["9003", "Marmara Bank"]];
         for (var i = 0; i < banks.Length; i++)

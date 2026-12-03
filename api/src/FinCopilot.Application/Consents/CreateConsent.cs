@@ -19,7 +19,8 @@ namespace FinCopilot.Application.Consents;
 /// <item>A (ayrık): kullanıcı bankanın kendi uygulamasında onaylar; sonuç olayla (veya GET /consents/{id} ile) gelir.</item>
 /// </list>
 /// </summary>
-public sealed record CreateConsentCommand(Guid UserId, string HhsKod, string GkdYontem = "Y") : IRequest<CreateConsentResult>;
+/// <param name="RedirectUri">Banka dönüş adresi; boşsa Hhs:RedirectUri. Sadece Hhs:AllowedRedirectUris listesindekiler kabul edilir.</param>
+public sealed record CreateConsentCommand(Guid UserId, string HhsKod, string GkdYontem = "Y", string? RedirectUri = null) : IRequest<CreateConsentResult>;
 
 /// <param name="GkdUrl">Sadece Y: mobil bu adresi açar; adres tek kullanımlık drmKod'u içerir.</param>
 public sealed record CreateConsentResult(Guid ConsentId, string GkdYontem, string? GkdUrl);
@@ -52,6 +53,10 @@ public sealed class CreateConsentHandler(
         var bank = await db.Banks.AsNoTracking().FirstOrDefaultAsync(b => b.HhsKod == request.HhsKod && b.IsActive, ct)
             ?? throw new AppProblemException(404, "bank_not_found", "Banka bulunamadı.");
 
+        var redirectUri = request.RedirectUri ?? _o.RedirectUri;
+        if (!_o.IsAllowedRedirectUri(redirectUri))
+            throw AppProblemException.BadRequest("redirect_uri_not_allowed", "Bu dönüş adresine izin verilmiyor.");
+
         var decoupled = request.GkdYontem == "A";
         if (decoupled && !bank.SupportsDecoupled)
             throw AppProblemException.BadRequest("decoupled_not_supported", "Bu banka uygulamasından onay (ayrık GKD) desteklemiyor.");
@@ -75,7 +80,7 @@ public sealed class CreateConsentHandler(
             son,
             now.AddDays(-_o.TransactionHistoryDays),
             son,
-            _o.RedirectUri,
+            redirectUri,
             decoupled), ct);
 
         // Yarım kalmış eski talepler: HHS yeni talebi açınca eskisini 01 ile iptal eder; yerelde de kapat.
