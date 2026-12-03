@@ -42,7 +42,7 @@ Hatalar ProblemDetails; istemci `code` alanına göre dallanır (`otp_invalid`, 
 |---|---|
 | `GET /banks` | Bağlanabilir bankalar (`Hhs:Banks` yapılandırmasından) |
 | `PUT /me/tckn` `{tckn}` | Bir kez; checksum kontrolü, şifreli saklama, HMAC ile tekillik |
-| `POST /consents` `{hhsKod}` | HHS'de rıza açar → `201 {consentId, gkdUrl}`. Mobil `gkdUrl`'yi açar (tek kullanımlık `drmKod` içinde) |
+| `POST /consents` `{hhsKod, gkdYontem?, redirectUri?}` | HHS'de rıza açar → `201 {consentId, gkdUrl}`. Mobil `gkdUrl`'yi açar (tek kullanımlık `drmKod` içinde). `redirectUri` boşsa `Hhs:RedirectUri`; verilirse `Hhs:AllowedRedirectUris` listesinde olmalı (değilse `400 redirect_uri_not_allowed`): web istemcisi kendi `/#/gkd-donus` adresini verir |
 | `POST /consents/{id}/callback` | `{rizaNo, drmKod, yetKod?}`: bankanın deep link ile döndürdüğü parametreler. yetKod → token → durum `K` |
 | `GET /consents` | Bağlantılar (yerel veri) |
 | `GET /consents/{id}` | Tek bağlantı; aktifse durum HHS'den tazelenir (bankadan iptal, süre aşımı) |
@@ -64,6 +64,7 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 |---|---|
 | `GET /accounts` | Aktif hesaplar, maskeli IBAN ve son bakiye |
 | `GET /cards` | Aktif kartlar; kredi kartında son ekstre |
+| `GET /overview` | Ana sayfa özeti: para birimi bazında net nakit (döviz TL'ye çevrilmez), KMH kullanımı, kart borcu (kullanılan limit), yaklaşan kart ödemeleri (son ödeme tarihi geçmemiş ekstreler), son 10 hesap + kredi kartı hareketi. `get_financial_overview`'ın ilk alt kümesi |
 
 ## Olaylar ve ayrık GKD
 | Uç (anonim, HHS çağırır) | Açıklama |
@@ -81,6 +82,8 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 Mock HHS'nin olayları Api'ye göndermesi için: `$env:MOCK_HHS_YOS_EVENT_URL="http://localhost:8080/olay-dinleme"` ile başlat.
 
 ## Yapılandırma
+Development'ta CORS sadece `localhost` kökenlerine açık (Flutter web). Web dönüş adresi izin listesinde: `http://localhost:5555/#/gkd-donus` → mobil web `--web-port 5555` ile çalışmalı.
+
 Worker da `Hhs` bölümüne (YÖS kodu + banka adresleri) ihtiyaç duyar; Api ile aynı olmalı (`src/FinCopilot.Worker/appsettings.Development.json`).
 
 Üretimde zorunlu ortam değişkenleri: `Jwt__SigningKey`, `Security__TcknHashKey` (ikisi de ≥32 bayt). `Auth:OtpFixedCode` Development/Testing dışında verilirse Api açılmaz. Banka listesi ve YÖS kodu: `Hhs` bölümü (bkz. `appsettings.Development.json`).

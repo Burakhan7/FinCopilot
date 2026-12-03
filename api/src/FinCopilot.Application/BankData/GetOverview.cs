@@ -1,0 +1,114 @@
+using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.Sync;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace FinCopilot.Application.BankData;
+
+/// <param name="Total">Hesapların son bakiyelerinin toplamı (KMH'deki eksi bakiyeler dahil, net).</param>
+public sealed record CashTotalDto(string ParaBirimi, decimal Total);
+
+public sealed record UpcomingPaymentDto(
+    string BankName,
+    string CardName,
+    string? SonNo,
+    DateOnly DueDate,
+    decimal PeriodDebt,
+    decimal MinPayment);
+
+/// <param name="Direction">B: çıkış/harcama, A: giriş/iade.</param>
+/// <param name="Source">"account" veya "card".</param>
+public sealed record RecentTransactionDto(
+    DateTimeOffset OccurredAt,
+    string Description,
+    decimal Amount,
+    string Currency,
+    string Direction,
+    string Source,
+    string BankName,
+    string SourceName);
+
+/// <param name="Cash">Para birimi bazında (döviz kuru kaynağı henüz yok; TL'ye çevrilmez).</param>
+/// <param name="CardDebt">Kredi kartlarının güncel kullanılan limiti (son ekstre bilgisinden).</param>
+public sealed record OverviewDto(
+    int ConnectedBanks,
+    IReadOnlyList<CashTotalDto> Cash,
+    decimal KmhUsed,
+    decimal CardDebt,
+    IReadOnlyList<UpcomingPaymentDto> UpcomingPayments,
+    IReadOnlyList<RecentTransactionDto> RecentTransactions);
+
+/// <summary>
+/// Ana sayfa özeti; docs/backend-fonksiyon-listesi.md get_financial_overview'ın ilk alt kümesi
+/// (net varlık, kullanılabilir limit ve kur dönüşümü Faz 4'te).
+/// </summary>
+public sealed record GetOverviewQuery(Guid UserId, int RecentCount = 10) : IRequest<OverviewDto>;
+
+public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : IRequestHandler<GetOverviewQuery, OverviewDto>
+{
+    public async Task<OverviewDto> Handle(GetOverviewQuery request, CancellationToken ct)
+    {
+        var accounts = db.Accounts.AsNoTracking().Where(a => a.UserId == request.UserId && a.IsActive);
+        var creditCards = db.Cards.AsNoTracking().Where(c => c.UserId == request.UserId && c.IsActive && c.KartTipi == "K");
+
+        var connectedBanks = await accounts.Select(a => a.ConsentId)
+            .Union(db.Cards.Where(c => c.UserId == request.UserId && c.IsActive).Select(c => c.ConsentId))
+            .CountAsync(ct);
+
+        var balances = await accounts
+            .Select(a => db.BalanceSnapshots.Where(s => s.AccountId == a.Id).OrderByDescending(s => s.BkyZmn).FirstOrDefault())
+            .Where(s => s != null)
+            .Select(s => new { s!.ParaBirimi, s.BkyTtr, s.KulKrdTtr })
+            .ToListAsync(ct);
+
+        var statements = await (
+            from c in creditCards
+            join b in db.Banks on c.HhsKod equals b.HhsKod
+            let s = db.CardStatements.Where(x => x.CardId == c.Id).OrderByDescending(x => x.StatementDate).FirstOrDefault()
+            where s != null
+            select new { BankName = b.Name, c.UrunAdi, c.SonNo, s!.DueDate, s.PeriodDebt, s.MinPayment, s.UsedLimit })
+            .ToListAsync(ct);
+
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TurkeyTime.Offset).DateTime);
+
+        return new OverviewDto(
+            connectedBanks,
+            balances.GroupBy(b => b.ParaBirimi)
+                .Select(g => new CashTotalDto(g.Key, g.Sum(b => b.BkyTtr)))
+                .OrderBy(c => c.ParaBirimi == "TRY" ? 0 : 1).ThenBy(c => c.ParaBirimi)
+                .ToList(),
+            balances.Sum(b => b.KulKrdTtr ?? 0),
+            statements.Sum(s => s.UsedLimit ?? s.PeriodDebt),
+            statements.Where(s => s.DueDate >= today && s.PeriodDebt > 0)
+                .OrderBy(s => s.DueDate)
+                .Select(s => new UpcomingPaymentDto(s.BankName, s.UrunAdi ?? "Kredi kartı", s.SonNo, s.DueDate, s.PeriodDebt, s.MinPayment))
+                .ToList(),
+            await RecentAsync(request.UserId, request.RecentCount, ct));
+    }
+
+    /// <summary>Hesap ve kredi kartı hareketleri birlikte, en yeniden eskiye (banka kartı harcamaları hesap hareketinde).</summary>
+    private async Task<IReadOnlyList<RecentTransactionDto>> RecentAsync(Guid userId, int count, CancellationToken ct)
+    {
+        var fromAccounts = await (
+            from t in db.Transactions.AsNoTracking()
+            join a in db.Accounts on t.AccountId equals a.Id
+            join b in db.Banks on a.HhsKod equals b.HhsKod
+            where a.UserId == userId && a.IsActive
+            orderby t.OccurredAt descending
+            select new RecentTransactionDto(t.OccurredAt, t.DescriptionRaw ?? t.IslTur ?? "İşlem", t.Amount, t.Currency, t.Direction,
+                "account", b.Name, a.KisaAd ?? a.UrunAdi ?? "Hesap"))
+            .Take(count).ToListAsync(ct);
+
+        var fromCards = await (
+            from m in db.CardTransactions.AsNoTracking()
+            join c in db.Cards on m.CardId equals c.Id
+            join b in db.Banks on c.HhsKod equals b.HhsKod
+            where c.UserId == userId && c.IsActive
+            orderby m.OccurredAt descending
+            select new RecentTransactionDto(m.OccurredAt, m.MerchantRaw ?? m.DescriptionRaw ?? "Kart harcaması", m.Amount, m.Currency, m.Direction,
+                "card", b.Name, c.UrunAdi ?? "Kart"))
+            .Take(count).ToListAsync(ct);
+
+        return fromAccounts.Concat(fromCards).OrderByDescending(t => t.OccurredAt).Take(count).ToList();
+    }
+}
