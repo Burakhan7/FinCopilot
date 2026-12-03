@@ -8,6 +8,7 @@ import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
 import 'package:fincopilot/features/auth/application/auth_flow.dart';
 import 'package:fincopilot/features/auth/domain/auth_input.dart';
+import 'package:fincopilot/features/auth/presentation/enter_app.dart';
 
 /// SMS kodu. Kayıtta kod saklanıp ad ekranına geçilir (backend kodu
 /// `register` sırasında doğrular); yeni cihaz doğrulamasında doğrudan `login`.
@@ -72,7 +73,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     });
     try {
       await flow.verifyDevice(code);
-      if (mounted) context.goNamed('home');
+      if (mounted) await enterApp(context, ref);
     } catch (e) {
       if (mounted) {
         setState(() => _errorText = userMessageOf(e));

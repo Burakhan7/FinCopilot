@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
+import 'package:fincopilot/core/device/biometric_auth.dart';
+import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
 import 'package:fincopilot/features/auth/application/auth_flow.dart';
 import 'package:fincopilot/features/auth/domain/auth_input.dart';
+import 'package:fincopilot/features/auth/presentation/enter_app.dart';
 
 enum PinMode {
   /// Kayıt: PIN iki kez girilir → `/auth/register`.
@@ -16,8 +19,8 @@ enum PinMode {
   /// Telefonla giriş: PIN → `/auth/login`.
   login,
 
-  /// Uygulama açılışı: kayıtlı telefon + PIN → `/auth/login`.
-  /// (Biyometrik kilit Hafta 1'in ayrı görevi.)
+  /// Uygulama açılışı: biyometri açıksa önce o (login'siz), yoksa / başarısızsa
+  /// kayıtlı telefon + PIN → `/auth/login`.
   unlock,
 }
 
@@ -37,6 +40,15 @@ class _PinScreenState extends ConsumerState<PinScreen> {
   String? _firstPin; // create modunda ilk giriş
   String? _errorText;
   bool _isLoading = false;
+  bool _biometricReady = false; // kilit ekranında biyometri butonu gösterilsin mi
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.mode == PinMode.unlock) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometricUnlock());
+    }
+  }
 
   @override
   void didUpdateWidget(PinScreen oldWidget) {
@@ -93,7 +105,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
 
     await _run(() async {
       await ref.read(authFlowProvider.notifier).register(pin);
-      if (mounted) context.goNamed('home');
+      if (mounted) await enterApp(context, ref);
     }, onError: (e) {
       final code = e is ApiException ? e.code : null;
       if (code == 'phone_already_registered') {
@@ -117,9 +129,26 @@ class _PinScreenState extends ConsumerState<PinScreen> {
         _snack('Bu cihazdan ilk kez giriş yapıyorsun; SMS kodunu gir.');
         context.goNamed('otp');
       } else {
-        context.goNamed('home');
+        await enterApp(context, ref);
       }
     }, onError: (e) => _fail(userMessageOf(e)));
+  }
+
+  /// Kilit ekranı: biyometri açıksa önce onu dene. Başarılıysa login YAPILMAZ —
+  /// cihazdaki oturum (refresh token) sürer, sunucuda yeni oturum açılmaz.
+  Future<void> _tryBiometricUnlock() async {
+    final storage = ref.read(secureStorageProvider);
+    final biometric = ref.read(biometricAuthProvider);
+    if (await storage.getBiometricUnlock() != true ||
+        !await biometric.isAvailable()) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _biometricReady = true);
+    if (await biometric.authenticate('FinCopilot\'u açmak için doğrula') &&
+        mounted) {
+      context.goNamed('home');
+    }
   }
 
   Future<void> _run(
@@ -253,6 +282,16 @@ class _PinScreenState extends ConsumerState<PinScreen> {
               if (_isLoading) ...[
                 const SizedBox(height: 24),
                 const CircularProgressIndicator(),
+              ],
+              if (_mode == PinMode.unlock && _biometricReady && !_isLoading) ...[
+                const SizedBox(height: 24),
+                IconButton.filledTonal(
+                  key: const Key('biometricButton'),
+                  iconSize: 32,
+                  tooltip: 'Biyometriyle aç',
+                  onPressed: _tryBiometricUnlock,
+                  icon: const Icon(Icons.fingerprint),
+                ),
               ],
               if (_mode == PinMode.unlock) ...[
                 const Spacer(),

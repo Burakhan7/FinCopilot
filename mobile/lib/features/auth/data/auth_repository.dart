@@ -105,6 +105,10 @@ class AuthRepository {
 
   Future<void> _saveSession(String phone, Map<String, dynamic> json) async {
     await _storage.saveTokens(AuthTokens.fromJson(json));
+    if (await _storage.getPhone() != phone) {
+      // Başka hesap: önceki kullanıcının biyometrik tercihi taşınmasın.
+      await _storage.setBiometricUnlock(null);
+    }
     await _storage.setPhone(phone);
   }
 

@@ -18,6 +18,7 @@ class SecureStorageService {
   static const _keyDeviceId = 'device_id';
   static const _keyPhone = 'phone';
   static const _keyOnboardingDone = 'onboarding_done';
+  static const _keyBiometric = 'biometric_unlock'; // 'on' | 'off' | yok = sorulmadı
 
   // Access Token
   Future<String?> getAccessToken() => _storage.read(key: _keyAccessToken);
@@ -38,6 +39,17 @@ class SecureStorageService {
   Future<String?> getDeviceId() => _storage.read(key: _keyDeviceId);
   Future<void> setDeviceId(String id) =>
       _storage.write(key: _keyDeviceId, value: id);
+
+  // Biyometrik kilit tercihi. null = kullanıcıya henüz sorulmadı.
+  Future<bool?> getBiometricUnlock() async =>
+      switch (await _storage.read(key: _keyBiometric)) {
+        'on' => true,
+        'off' => false,
+        _ => null,
+      };
+  Future<void> setBiometricUnlock(bool? enabled) => enabled == null
+      ? _storage.delete(key: _keyBiometric)
+      : _storage.write(key: _keyBiometric, value: enabled ? 'on' : 'off');
 
   // Son giriş yapılan telefon (E.164) — kilit ekranında PIN ile login için.
   Future<String?> getPhone() => _storage.read(key: _keyPhone);

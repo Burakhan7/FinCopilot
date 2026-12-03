@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:fincopilot/core/api/api_client.dart';
 import 'package:fincopilot/core/constants/api_constants.dart';
+import 'package:fincopilot/core/device/biometric_auth.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/otp_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
@@ -22,6 +23,14 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+class _NoBiometric implements BiometricAuth {
+  @override
+  Future<bool> isAvailable() async => false;
+
+  @override
+  Future<bool> authenticate(String reason) async => false;
+}
+
 void main() {
   late FakeAuthBackend backend;
 
@@ -29,7 +38,11 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'http://test'))
       ..httpClientAdapter = backend;
     await tester.pumpWidget(ProviderScope(
-      overrides: [apiClientProvider.overrideWithValue(ApiClient(dio))],
+      overrides: [
+        apiClientProvider.overrideWithValue(ApiClient(dio)),
+        // Platform kanalına gitme; biyometri senaryoları ayrı dosyada.
+        biometricAuthProvider.overrideWithValue(_NoBiometric()),
+      ],
       child: const FinCopilotApp(),
     ));
     await tester.pump(const Duration(milliseconds: 1600)); // splash
