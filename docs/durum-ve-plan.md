@@ -167,7 +167,7 @@ PDF'deki numaralarla:
 | Faz 0 – Dokümanlar | ✅ | |
 | Faz 1 – Mock HHS | ✅ | 36 test |
 | Faz 2 – .NET backend | ✅ | Auth, rıza, senkron, olaylar, E2E, CI |
-| Faz 2 – Mobil | 🟡 | Kimlik akışı + biyometrik kilit bitti (45 test, CI'da); Android/iOS platform klasörleri ve banka bağlama kaldı |
+| Faz 2 – Mobil | 🟡 | Kimlik, biyometrik kilit ve banka bağlama bitti (60 test, CI'da); Android/iOS platform klasörleri (deep link, biyometri ayarı) kaldı |
 | Faz 3 – Zenginleştirme (ai-service) | ⬜ | Başlanmadı |
 | Faz 4 – Analitik + kural motoru | ⬜ | Tablolar migration'da hazır, kod yok |
 | Faz 5 – LLM | ⏸ | 5 Ocak kararı |
@@ -183,9 +183,10 @@ PDF'deki numaralarla:
 - [x] `pin_screen.dart`: PIN cihazda düz metin saklanıyor ve kilit açma lokal karşılaştırma. **Yanlış** — PIN backend'e gider (`register`/`login`), cihazda PIN tutulmaz. Cihazda sadece refresh token + `deviceId`; uygulama kilidi için biyometrik (`local_auth`) veya PIN ile `login`.
 - [ ] Kilit ekranında her PIN girişi yeni bir `login` = yeni sunucu oturumu; eski oturum 30 gün açık kalıyor. Biyometriyle açılışta `login` yapılmıyor (mevcut oturum sürüyor), sorun sadece PIN yolunda kaldı. Çözüm seçenekleri: backend'e oturumu değiştirmeyen PIN doğrulama ucu ya da `login`'de aynı cihazın eski oturumunu kapatmak — ⚖ Burakhan.
 - [ ] Kayıtta SMS kodu ancak `register` anında doğrulanıyor (ayrı doğrulama ucu yok); kod yanlışsa kullanıcı ad + PIN girdikten sonra öğreniyor ve OTP ekranına dönüyor. İstenirse backend'e `POST /auth/otp/verify` eklenebilir (⚖ Burakhan).
-- [ ] Ekranlarda mock veri: `bank_connect_screen.dart` (`_mockBanks`), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar). Kimlik ekranlarındaki TODO'lar kapandı; kalanlar banka/ana ekran/sohbet.
+- [ ] Ekranlarda mock veri: ~~`bank_connect_screen.dart` (`_mockBanks`)~~ (backend'e bağlandı), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar).
 - [x] `deviceId` üretimi ve saklama yok (ilk açılışta UUID, secure storage).
-- [ ] Deep link `fincopilot://gkd-donus` Android intent-filter / iOS URL scheme tanımı yok (platform klasörleri gelince).
+- [ ] Deep link `fincopilot://gkd-donus` Android intent-filter / iOS URL scheme tanımı yok (platform klasörleri gelince). Dart tarafı hazır (`app_links` + router); eksik olan sadece manifest/Info.plist kaydı.
+- [ ] Uygulama banka dönüşüyle soğuk açılırsa (tarayıcıdayken kapanmışsa) callback gönderilir ama ilerleme ekranı yerine kilit ekranına gidilir; sonuç Hesaplar sekmesinde görünür. Kilidi atlamamak için bilinçli.
 - [x] CI'da Flutter adımı yok.
 
 **Backend (`api/`)**
@@ -213,9 +214,9 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 - [ ] **B** Kategorizasyon katman 1–3: islAmc/islTur → regex temizliği → merchant sözlüğü + fuzzy match → keyword kuralları; senkron sonrası işlemlere `category_id`/`merchant_id` yazılması
 
 ### Hafta 2 · 9–15 Aralık
-- [ ] **M** Banka bağlama: `GET /banks` → (gerekirse) TCKN ekranı `PUT /me/tckn` → `POST /consents` → `gkdUrl`'yi tarayıcıda aç → `app_links` ile `fincopilot://gkd-donus?...` yakala → `POST /consents/{id}/callback`
-- [ ] **M** Ayrık GKD seçeneği + bekleme ekranı (`GET /consents/{id}` poll, `lastSync` ilerlemesi)
-- [ ] **M** Bağlantılar ekranı: `GET /consents`, bağlantı kaldırma (`DELETE`)
+- [x] **M** Banka bağlama: `GET /banks` → (gerekirse) TCKN ekranı `PUT /me/tckn` → `POST /consents` → `gkdUrl`'yi tarayıcıda aç → `app_links` ile `fincopilot://gkd-donus?...` yakala → `POST /consents/{id}/callback` — TCKN `tckn_required` gelince soruluyor; dönüş hem `app_links` hem router'dan gelebildiği için `drmKod` başına tek callback. Sahte backend'le testli; **cihazda denenmedi** (deep link platform kaydı ⚖ org adını bekliyor)
+- [x] **M** Ayrık GKD seçeneği + bekleme ekranı (`GET /consents/{id}` poll, `lastSync` ilerlemesi) — 3 sn'de bir; aşamalar: onay bekleniyor → veriler geliyor → hazır / gecikmeli / kurulamadı (iptal nedeniyle)
+- [x] **M** Bağlantılar ekranı: `GET /consents`, bağlantı kaldırma (`DELETE`) — şimdilik Hesaplar sekmesinde; hesap/kart listesi Hafta 3'te üstüne eklenecek
 - [ ] **B** ML katmanı: TF-IDF + LogisticRegression; 500–1.000 elle etiketli işlem açıklamasından test seti; doğruluk/F1 raporu (ara rapor metriği)
 - [ ] **B** `detect_recurring_items` (abonelik, kira, aidat, maaş) → `recurring_items`
 - [ ] **B** `extract_installments` → `installments`
@@ -259,7 +260,7 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 Format: `METOT /yol` — sorgu parametreleri — yanıt JSON örneği — sorumlu — durum.
 Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı olmalı. Tutarlar string değil **decimal/number** mı olacak ⚖ (ÖHVPS'te string; kendi API'mizde karar verilmeli).
 
-_(henüz boş)_
+**Öneri (⚖ Burakhan) — `GET /banks` yanıtına `supportsDecoupled` eklensin.** `BankDto` şu an `{hhsKod, name, logoUrl}`; `banks.supports_decoupled` sütunu var ama dönmüyor. Mobil "Banka uygulaması (ayrık GKD)" seçeneğini her bankada gösteriyor; desteklemeyen bankada `decoupled_not_supported` hatası mesajla gösteriliyor. Alan eklenirse seçenek sadece destekleyen bankalarda çıkar.
 
 ## 13. Bekleyen kararlar (⚖)
 
@@ -281,3 +282,4 @@ _(henüz boş)_
 | 02.12.2026 | Memo (Claude) | Mobil: kayıt/giriş akışı backend'e bağlandı (`AuthRepository`, `AuthFlow`, ad ekranı, PIN modları create/login/unlock), `deviceId`, lokal PIN kaldırıldı, hata kodu → Türkçe mesaj. `pin_code_fields` çift dispose ve hata mesajının anında silinmesi düzeltildi. 35 test geçiyor; gerçek backend'le denenmedi (makinede Docker yok) |
 | 02.12.2026 | Memo (Claude) | Burakhan'ın 21.10 commit'i (`b83a0d5`, Flutter 3.35 paket sürümleri) üzerine rebase. Tek fark: `intl: 0.20.2` → `^0.20.2` — Flutter 3.47 `flutter_localizations` 0.20.3 istiyor, sabit sürümle `pub get` çözülmüyordu; 3.35'te yine 0.20.2 seçilir. Toplam 38 test geçiyor |
 | 03.12.2026 | Memo (Claude) | Hafta 1 mobil kapanışı: biyometrik kilit (`BiometricAuth`, `enterApp`), CI'a Flutter işi (3.35.x + stable), `dart fix` ile analiz temizliği, kökteki eski doküman kopyaları silindi. 45 test geçiyor. Hafta 1'de M için sadece platform klasörleri (⚖ org adı) kaldı |
+| 03.12.2026 | Memo (Claude) | Hafta 2 mobil: banka bağlama (banka listesi, TCKN, Y/A yöntemi, GKD dönüşü `fincopilot://gkd-donus`, ilerleme ekranı, bağlantı listesi + kaldırma). Deep link sabiti `callback` → `gkd-donus` düzeltildi. 60 test geçiyor; cihazda denenmedi. §12'ye `supportsDecoupled` önerisi |
