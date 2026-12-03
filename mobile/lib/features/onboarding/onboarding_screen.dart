@@ -99,7 +99,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   dotHeight: 8,
                   dotWidth: 8,
                   activeDotColor: theme.colorScheme.primary,
-                  dotColor: theme.colorScheme.primary.withOpacity(0.2),
+                  dotColor: theme.colorScheme.primary.withValues(alpha: 0.2),
                 ),
               ),
               const SizedBox(height: 32),
@@ -129,11 +129,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             color: theme.colorScheme.primaryContainer,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            page.icon,
-            size: 56,
-            color: theme.colorScheme.primary,
-          ),
+          child: Icon(page.icon, size: 56, color: theme.colorScheme.primary),
         ),
         const SizedBox(height: 40),
         Text(
@@ -158,13 +154,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _OnboardingPage {
-  final IconData icon;
-  final String title;
-  final String description;
-
   const _OnboardingPage({
     required this.icon,
     required this.title,
     required this.description,
   });
+  final IconData icon;
+  final String title;
+  final String description;
 }

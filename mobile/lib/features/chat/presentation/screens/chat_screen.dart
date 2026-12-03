@@ -40,19 +40,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       // Geçici mock cevap
       await Future.delayed(const Duration(seconds: 1));
       setState(() {
-        _messages.add(const _ChatMessage(
-          text: 'Henüz banka bağlanmadığı için verilerine erişemiyorum. '
-              'Önce bir banka bağlamayı dener misin?',
-          isUser: false,
-        ));
+        _messages.add(
+          const _ChatMessage(
+            text:
+                'Henüz banka bağlanmadığı için verilerine erişemiyorum. '
+                'Önce bir banka bağlamayı dener misin?',
+            isUser: false,
+          ),
+        );
       });
       _scrollToBottom();
     } catch (e) {
       setState(() {
-        _messages.add(_ChatMessage(
-          text: 'Bir hata oluştu: $e',
-          isUser: false,
-        ));
+        _messages.add(_ChatMessage(text: 'Bir hata oluştu: $e', isUser: false));
       });
     } finally {
       setState(() => _isSending = false);
@@ -76,9 +76,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('AI Finans Koçu'),
-      ),
+      appBar: AppBar(title: const Text('AI Finans Koçu')),
       body: Column(
         children: [
           // Mesajlar
@@ -124,9 +122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              border: Border(
-                top: BorderSide(color: Colors.grey.shade200),
-              ),
+              border: Border(top: BorderSide(color: Colors.grey.shade200)),
             ),
             child: SafeArea(
               top: false,
@@ -170,9 +166,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 }
 
 class _EmptyChat extends StatelessWidget {
-  final ThemeData theme;
-
   const _EmptyChat({required this.theme});
+  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +177,11 @@ class _EmptyChat extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey.shade400),
+            Icon(
+              Icons.chat_bubble_outline,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
             const SizedBox(height: 16),
             Text(
               'AI Finans Koçuna Sor',
@@ -209,24 +208,24 @@ class _EmptyChat extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.message, required this.theme});
   final _ChatMessage message;
   final ThemeData theme;
-
-  const _MessageBubble({required this.message, required this.theme});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        mainAxisAlignment:
-            message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: message.isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!message.isUser) ...[
             CircleAvatar(
               radius: 16,
-              backgroundColor: AppColors.primary.withOpacity(0.1),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
               child: const Icon(
                 Icons.smart_toy,
                 size: 18,
@@ -245,10 +244,8 @@ class _MessageBubble extends StatelessWidget {
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
-                  bottomLeft:
-                      Radius.circular(message.isUser ? 16 : 4),
-                  bottomRight:
-                      Radius.circular(message.isUser ? 4 : 16),
+                  bottomLeft: Radius.circular(message.isUser ? 16 : 4),
+                  bottomRight: Radius.circular(message.isUser ? 4 : 16),
                 ),
               ),
               child: Text(
@@ -268,8 +265,7 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _ChatMessage {
+  const _ChatMessage({required this.text, required this.isUser});
   final String text;
   final bool isUser;
-
-  const _ChatMessage({required this.text, required this.isUser});
 }

@@ -6,31 +6,30 @@ sealed class Result<T> {
   bool get isFailure => this is Failure<T>;
 
   T? get dataOrNull => switch (this) {
-        Success(data: final d) => d,
-        Failure() => null,
-      };
+    Success(data: final d) => d,
+    Failure() => null,
+  };
 
   String? get errorOrNull => switch (this) {
-        Success() => null,
-        Failure(message: final m) => m,
-      };
+    Success() => null,
+    Failure(message: final m) => m,
+  };
 
   R when<R>({
     required R Function(T data) success,
     required R Function(String message) failure,
-  }) =>
-      switch (this) {
-        Success(data: final d) => success(d),
-        Failure(message: final m) => failure(m),
-      };
+  }) => switch (this) {
+    Success(data: final d) => success(d),
+    Failure(message: final m) => failure(m),
+  };
 }
 
 class Success<T> extends Result<T> {
-  final T data;
   const Success(this.data);
+  final T data;
 }
 
 class Failure<T> extends Result<T> {
-  final String message;
   const Failure(this.message);
+  final String message;
 }

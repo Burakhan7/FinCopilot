@@ -92,9 +92,8 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _SafeToSpendCard extends StatelessWidget {
-  final ThemeData theme;
-
   const _SafeToSpendCard({required this.theme});
+  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
@@ -133,12 +132,6 @@ class _SafeToSpendCard extends StatelessWidget {
 }
 
 class _QuickStatCard extends StatelessWidget {
-  final ThemeData theme;
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
   const _QuickStatCard({
     required this.theme,
     required this.icon,
@@ -146,6 +139,11 @@ class _QuickStatCard extends StatelessWidget {
     required this.value,
     required this.color,
   });
+  final ThemeData theme;
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -178,15 +176,14 @@ class _QuickStatCard extends StatelessWidget {
 }
 
 class _ConnectBankCard extends StatelessWidget {
+  const _ConnectBankCard({required this.theme, required this.onTap});
   final ThemeData theme;
   final VoidCallback onTap;
-
-  const _ConnectBankCard({required this.theme, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.primary.withOpacity(0.05),
+      color: AppColors.primary.withValues(alpha: 0.05),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -198,13 +195,10 @@ class _ConnectBankCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.add_card,
-                  color: AppColors.primary,
-                ),
+                child: const Icon(Icons.add_card, color: AppColors.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -237,32 +231,28 @@ class _ConnectBankCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.theme, required this.title});
   final ThemeData theme;
   final String title;
-
-  const _SectionHeader({required this.theme, required this.title});
 
   @override
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: theme.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-      ),
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
     );
   }
 }
 
 class _EmptyStateCard extends StatelessWidget {
-  final ThemeData theme;
-  final IconData icon;
-  final String message;
-
   const _EmptyStateCard({
     required this.theme,
     required this.icon,
     required this.message,
   });
+  final ThemeData theme;
+  final IconData icon;
+  final String message;
 
   @override
   Widget build(BuildContext context) {

@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class ShellScreen extends StatelessWidget {
-  final Widget child;
-
   const ShellScreen({super.key, required this.child});
+  final Widget child;
 
   int _currentIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;

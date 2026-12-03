@@ -39,15 +39,17 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Banka GKD sayfasına yönlendirilecek...')),
+          const SnackBar(
+            content: Text('Banka GKD sayfasına yönlendirilecek...'),
+          ),
         );
         context.pop();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Hata: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -90,7 +92,7 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
             Expanded(
               child: ListView.separated(
                 itemCount: _mockBanks.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
                   final bank = _mockBanks[i];
                   final isSelected = _selectedBankCode == bank.code;
@@ -111,9 +113,13 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
                         vertical: 8,
                       ),
                       leading: CircleAvatar(
-                        backgroundColor:
-                            theme.colorScheme.primary.withOpacity(0.1),
-                        child: Icon(bank.icon, color: theme.colorScheme.primary),
+                        backgroundColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.1,
+                        ),
+                        child: Icon(
+                          bank.icon,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                       title: Text(
                         bank.name,
@@ -122,8 +128,10 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
                         ),
                       ),
                       trailing: isSelected
-                          ? Icon(Icons.check_circle,
-                              color: theme.colorScheme.primary)
+                          ? Icon(
+                              Icons.check_circle,
+                              color: theme.colorScheme.primary,
+                            )
                           : null,
                       onTap: () =>
                           setState(() => _selectedBankCode = bank.code),
@@ -137,12 +145,16 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.info.withOpacity(0.08),
+                color: AppColors.info.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: AppColors.info, size: 20),
+                  const Icon(
+                    Icons.info_outline,
+                    color: AppColors.info,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -160,8 +172,9 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
 
             // Bağla butonu
             ElevatedButton(
-              onPressed:
-                  _selectedBankCode != null && !_isLoading ? _startConsent : null,
+              onPressed: _selectedBankCode != null && !_isLoading
+                  ? _startConsent
+                  : null,
               child: _isLoading
                   ? const SizedBox(
                       height: 20,
@@ -182,9 +195,8 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
 }
 
 class _Bank {
+  const _Bank({required this.code, required this.name, required this.icon});
   final String code;
   final String name;
   final IconData icon;
-
-  const _Bank({required this.code, required this.name, required this.icon});
 }
