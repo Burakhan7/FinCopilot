@@ -5,48 +5,29 @@ import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
 import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/consent/domain/consent_models.dart';
+import 'package:fincopilot/features/accounts/data/bank_data_repository.dart';
 
-/// Bağlı bankalar (`GET /consents`) ve bağlantı kaldırma (`DELETE /consents/{id}`).
-/// Hiç bağlantı yoksa "Banka bağla" boş durumu.
-class ConnectionsList extends ConsumerWidget {
-  const ConnectionsList({super.key});
+/// Banka bağlantıları (`GET /consents`) ve kaldırma (`DELETE /consents/{id}`).
+/// Süresi dolmuş / iptal olanlar en altta.
+class ConnectionTiles extends StatelessWidget {
+  const ConnectionTiles({super.key, required this.consents});
+
+  final List<Consent> consents;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final consents = ref.watch(consentsProvider);
-
-    return consents.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(userMessageOf(e), textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => ref.invalidate(consentsProvider),
-              child: const Text('Tekrar dene'),
-            ),
-          ],
-        ),
-      ),
-      data: (list) {
-        // Süresi dolmuş / iptal olanlar en altta.
-        final visible = [
-          ...list.where((c) => c.phase != ConsentPhase.ended),
-          ...list.where((c) => c.phase == ConsentPhase.ended),
-        ];
-        if (visible.isEmpty) return const _EmptyState();
-        return RefreshIndicator(
-          onRefresh: () => ref.refresh(consentsProvider.future),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: visible.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) => _ConsentTile(consent: visible[i]),
+  Widget build(BuildContext context) {
+    final ordered = [
+      ...consents.where((c) => c.phase != ConsentPhase.ended),
+      ...consents.where((c) => c.phase == ConsentPhase.ended),
+    ];
+    return Column(
+      children: [
+        for (final c in ordered)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ConsentTile(consent: c),
           ),
-        );
-      },
+      ],
     );
   }
 }
@@ -82,7 +63,11 @@ class _ConsentTile extends ConsumerWidget {
 
     try {
       await ref.read(consentRepositoryProvider).revoke(consent.id);
-      ref.invalidate(consentsProvider);
+      ref
+        ..invalidate(consentsProvider)
+        // Kaldırılan bankanın hesap ve kartları artık listelenmez.
+        ..invalidate(accountsProvider)
+        ..invalidate(cardsProvider);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -153,8 +138,9 @@ class _ConsentTile extends ConsumerWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+/// Hiç banka bağlanmamışken.
+class ConnectionsEmptyState extends StatelessWidget {
+  const ConnectionsEmptyState({super.key});
 
   @override
   Widget build(BuildContext context) {

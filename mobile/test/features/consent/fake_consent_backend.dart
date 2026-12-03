@@ -3,13 +3,18 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-/// `/banks`, `/me/tckn`, `/consents*` davranışının küçük taklidi
-/// (CreateConsent.cs, CompleteGkd.cs, ConsentQueries.cs).
+/// `/banks`, `/me/tckn`, `/consents*`, `/accounts`, `/cards` davranışının küçük
+/// taklidi (CreateConsent.cs, CompleteGkd.cs, ConsentQueries.cs, BankDataQueries.cs).
 class FakeConsentBackend implements HttpClientAdapter {
   bool hasTckn = false;
 
   /// Ayrık GKD (A): bu kadar GET'ten sonra kullanıcı bankada onaylamış olur.
   int decoupledApprovesAfterPolls = 1;
+
+  /// `GET /accounts` / `GET /cards` yanıtları (AccountDto / CardDto JSON'u).
+  List<Map<String, dynamic>> accounts = [];
+  List<Map<String, dynamic>> cards = [];
+  bool accountsError = false;
 
   final consents = <String, Map<String, dynamic>>{};
   final drmKods = <String, String>{}; // consentId → drmKod
@@ -28,6 +33,13 @@ class FakeConsentBackend implements HttpClientAdapter {
     final parts = o.path.split('/').where((p) => p.isNotEmpty).toList();
 
     switch ((o.method, parts)) {
+      case ('GET', ['accounts']):
+        if (accountsError) return _problem(502, 'bank_error');
+        return _json(200, accounts);
+
+      case ('GET', ['cards']):
+        return _json(200, cards);
+
       case ('GET', ['banks']):
         return _json(200, [
           {'hhsKod': '9001', 'name': 'Anadolu Bank', 'logoUrl': null},

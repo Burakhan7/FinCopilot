@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/links/links.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/accounts/data/bank_data_repository.dart';
 import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/consent/domain/consent_models.dart';
 
@@ -75,7 +76,10 @@ class _ConsentProgressScreenState extends ConsumerState<ConsentProgressScreen> {
       phase == ConsentPhase.awaitingBank || phase == ConsentPhase.loadingData;
 
   void _goAccounts() {
-    ref.invalidate(consentsProvider);
+    ref
+      ..invalidate(consentsProvider)
+      ..invalidate(accountsProvider)
+      ..invalidate(cardsProvider);
     context.goNamed('accounts');
   }
 
