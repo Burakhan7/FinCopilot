@@ -183,7 +183,7 @@ PDF'deki numaralarla:
 - [x] `pin_screen.dart`: PIN cihazda düz metin saklanıyor ve kilit açma lokal karşılaştırma. **Yanlış** — PIN backend'e gider (`register`/`login`), cihazda PIN tutulmaz. Cihazda sadece refresh token + `deviceId`; uygulama kilidi için biyometrik (`local_auth`) veya PIN ile `login`.
 - [ ] Kilit ekranında her PIN girişi yeni bir `login` = yeni sunucu oturumu; eski oturum 30 gün açık kalıyor. Biyometriyle açılışta `login` yapılmıyor (mevcut oturum sürüyor), sorun sadece PIN yolunda kaldı. Çözüm seçenekleri: backend'e oturumu değiştirmeyen PIN doğrulama ucu ya da `login`'de aynı cihazın eski oturumunu kapatmak — ⚖ Burakhan.
 - [ ] Kayıtta SMS kodu ancak `register` anında doğrulanıyor (ayrı doğrulama ucu yok); kod yanlışsa kullanıcı ad + PIN girdikten sonra öğreniyor ve OTP ekranına dönüyor. İstenirse backend'e `POST /auth/otp/verify` eklenebilir (⚖ Burakhan).
-- [ ] Ekranlarda mock veri: ~~`bank_connect_screen.dart` (`_mockBanks`)~~ (backend'e bağlandı), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar).
+- [ ] Ekranlarda mock veri: ~~`bank_connect_screen.dart` (`_mockBanks`)~~ (backend'e bağlandı), `chat_screen.dart` (sahte cevap), ~~`home_screen.dart` (sabit kartlar)~~ (§12 taslağına bağlandı; günlük limit #8 ve ödeme takvimi #2 Hafta 4).
 - [x] `deviceId` üretimi ve saklama yok (ilk açılışta UUID, secure storage).
 - [ ] Deep link `fincopilot://gkd-donus` Android intent-filter / iOS URL scheme tanımı yok (platform klasörleri gelince). Dart tarafı hazır (`app_links` + router); eksik olan sadece manifest/Info.plist kaydı.
 - [ ] Uygulama banka dönüşüyle soğuk açılırsa (tarayıcıdayken kapanmışsa) callback gönderilir ama ilerleme ekranı yerine kilit ekranına gidilir; sonuç Hesaplar sekmesinde görünür. Kilidi atlamamak için bilinçli.
@@ -227,18 +227,18 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 - [ ] **B** #2 `get_future_obligations`, `get_installment_schedule`
 - [ ] **B** #3 `get_spending_breakdown`, `get_spending`, `compare_periods`
 - [x] **M** Hesaplar/kartlar ekranı (`GET /accounts`, `GET /cards`, son senkron zamanı) — Hesaplar sekmesi: hesaplar (bakiye, bakiye zamanı, kullanılabilir KMH, eksi bakiye kırmızı), kartlar (kredi kartında dönem borcu, asgari, son ödeme + kalan gün, limit doluluğu), banka bağlantıları (son güncelleme). Toplam/özet hesaplanmıyor — #1 `get_financial_overview`'den gelecek. Sahte backend'le testli
-- [ ] **M** İşlem listesi (sonsuz kaydırma, filtre, kategori düzeltme)
-- [ ] **M** Ana ekran iskeleti: mali tablo kartı (#1)
+- [x] **M** İşlem listesi (sonsuz kaydırma, filtre, kategori düzeltme) — **§12 TASLAK sözleşmeye göre**, sahte backend'le testli. Yeni "İşlemler" sekmesi: arama (400 ms gecikmeli), dönem/kategori/hesap-kart filtresi, güne göre gruplama, cursor ile sayfalama, ayrıntı + kategori düzeltme ("bu işyerinin hepsine uygula"). Hesap/karta dokununca o kaynağın işlemleri açılır. Backend ucu yokken "yakında" gösterir
+- [x] **M** Ana ekran iskeleti: mali tablo kartı (#1) — **§12 TASLAK** `GET /dashboard/overview`: net durum, toplam nakit, kart borcu, KMH, kullanılabilir limit; altında son 5 işlem. Banka yoksa sadece "Banka bağla". Sabit "₺ --" kartları kaldırıldı
 
 ### Hafta 4 · 23–29 Aralık
 - [ ] **B** #5 `get_card_cycles`, `recommend_card` · #6 `plan_card_payment`
 - [ ] **B** #7 `forecast_cashflow` (çekirdek motor — birim testleri kapsamlı olmalı) · #8 `get_safe_to_spend`
-- [ ] **M** Dashboard: harcama dağılımı grafiği (#3, `fl_chart` ⚖), ödeme takvimi (#2), günlük limit (#8), kart döngüleri (#5/#6)
+- [x] **M** Dashboard: harcama dağılımı grafiği (#3, `fl_chart` ⚖), ödeme takvimi (#2), günlük limit (#8), kart döngüleri (#5/#6) — hepsi **§12 taslak** uçlara göre, uç yokken "yakında". Ana ekran: #8 günlük limit, araç kısayolları, #1 mali tablo, #2 önümüzdeki 30 günün ödemeleri, #3 bu ayın dağılımı, son işlemler. #3 **paketsiz yatay çubuklarla** (dokununca o kategorinin bu ayki işlemleri); grafik paketi seçilirse halka grafiğe çevrilir. #5/#6 "Kart Ödemeleri" ekranı: son ödeme sayacı, borç/asgari/kalan limit, ödeme planı (tarih, tutar, kaynak hesap, bakiye yetmezliği, "sadece asgari" faizi)
 
 ### Hafta 5 · 30 Aralık – 5 Ocak
 - [ ] **B** #4 `list_subscriptions` · #9 `simulate_new_expense` · #10 `detect_kmh_usage` · #11 `get_bank_fees`
 - [ ] **B** `evaluate_alert_rules` + `alerts` uçları + FCM gönderimi (⚖ Firebase projesi kimde)
-- [ ] **M** Abonelik ekranı (onay/ret), kart önerisi ekranı, simülasyon formu, bildirim listesi + FCM token kaydı
+- [ ] **M** Abonelik ekranı (onay/ret), kart önerisi ekranı, simülasyon formu, bildirim listesi + FCM token kaydı — **FCM token kaydı hariç hepsi bitti** (§12 taslaklarına göre, uç yokken "yakında"): abonelikler (onay bekleyen/onaylı, aylık toplam, fiyat artışı), "Hangi kartla ödesem?" (#5), masraf simülasyonu formu (#9: tek sefer/aylık/taksitli), bildirim listesi + zilde okunmamış rozeti. FCM ⚖ #5 Firebase projesini bekliyor
 - [ ] **B+M** ⚖ **LLM kararı** (bkz. §7)
 
 ### Hafta 6 · 6–12 Ocak
@@ -264,6 +264,126 @@ Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı ol
 
 **Öneri (⚖ Burakhan) — `GET /cards` `lastStatement` içine `currency` eklensin.** `card_statements.currency` sütunu var ama `StatementDto` döndürmüyor; mobil ekstre tutarlarını şimdilik TL gösteriyor. Döviz kartı/ekstresi gelirse yanlış sembol çıkar.
 
+### TASLAK — Burakhan onayı bekliyor (mobil bu şekle göre sahte veriyle hazır)
+
+Memo (Claude) tarafından şemaya (`transactions`, `card_transactions`, `categories`) ve fonksiyon listesine göre önerildi. Alan adı / yapı değişirse mobilde sadece `features/transactions/domain` ve `data` dosyaları değişir. Backend'de uç yokken mobil 404'ü "yakında" olarak gösterir.
+
+**`GET /transactions`** — hesap ve kart hareketleri tek listede, en yeni önce — B (Hafta 2) — ⬜
+- Sorgu: `source` (`account`|`card`, ops.), `sourceId` (guid, ops.; `source` ile birlikte), `from`, `to` (`yyyy-MM-dd`, ops., kapalı aralık), `categoryId` (int, ops.), `q` (açıklama/işyeri araması, ops.), `cursor` (ops.), `limit` (vars. 50, en çok 100)
+- Sayfalama **cursor** ile (keyset: `occurredAt desc, id desc`): senkron yeni işlem ekledikçe sayfa numarası kayar, tekrar/atlama olur. Mobil `cursor`'ı opak kabul eder.
+```json
+{
+  "items": [{
+    "id": "guid", "source": "card", "sourceId": "guid",
+    "bankName": "Anadolu Bank", "sourceName": "Bonus Kart •••• 4321",
+    "occurredAt": "2026-12-01T14:05:00+03:00",
+    "amount": 125.40, "currency": "TRY",
+    "direction": "out",
+    "description": "MIGROS 4521 KADIKOY", "merchantName": "Migros",
+    "category": { "id": 1, "slug": "market", "name": "Market" },
+    "categorySource": "rule",
+    "installmentCount": 3
+  }],
+  "nextCursor": "opak-dize-veya-null"
+}
+```
+- `amount` her zaman pozitif; yön `direction`: `out` (hesapta B borç / kartta B harcama) · `in` (A). `category` henüz atanmadıysa `null`. `categorySource`: `rule` | `ml` | `user` | `null`. `installmentCount` sadece kartta ve >1 ise.
+
+**`GET /categories`** — B — ⬜ · `[{ "id": 1, "slug": "market", "name": "Market", "isIncome": false }]` (seed sırasıyla)
+
+**`PUT /transactions/{id}/category`** — kullanıcı düzeltmesi — B — ⬜
+- Gövde: `{ "categoryId": 2, "applyToMerchant": true }` → güncel işlem (yukarıdaki öğe şekli), `categorySource: "user"`. `applyToMerchant`: aynı işyerinin geçmiş + gelecek işlemleri de bu kategoriye (ML için etiket).
+- Hatalar: `transaction_not_found` (404), `category_not_found` (400).
+
+**`GET /dashboard/overview`** — #1 `get_financial_overview` — B (Hafta 3) — ⬜
+```json
+{
+  "asOf": "2026-12-03T09:30:00+03:00", "currency": "TRY",
+  "totalCash": 12345.67, "cardDebt": 8420.50, "overdraftUsed": 250.00,
+  "availableCredit": 11580.00, "netWorth": 3675.17,
+  "excludedCurrencies": ["USD"]
+}
+```
+- `netWorth = totalCash − cardDebt − overdraftUsed` (backend hesaplar). Döviz hesapları ⚖: kurla çevrilsin mi, hariç mi? Taslakta hariç ve `excludedCurrencies` ile bildiriliyor.
+
+**`GET /dashboard/safe-to-spend`** — #8 `get_safe_to_spend` (`forecast_cashflow` çıktısından) — B (Hafta 4) — ⬜
+```json
+{
+  "date": "2026-12-03", "currency": "TRY",
+  "dailyLimit": 450.00, "spentToday": 120.50, "remainingToday": 329.50,
+  "until": "2026-12-15", "untilReason": "payday", "daysLeft": 12,
+  "status": "ok",
+  "projectedNegativeDate": null
+}
+```
+- `until`: bir sonraki maaş günü (`recurring_items` gelir / `user_settings`); bilinmiyorsa ay sonu ve `untilReason: "month_end"`.
+- `remainingToday = dailyLimit − spentToday` (aşılmışsa negatif). `spentToday`: bugünkü `out` işlemler (transfer hariç ⚖).
+- `status`: `ok` | `tight` (limit düşük/aşılıyor) | `negative` (maaş gününe kadar bakiye yetmiyor; `dailyLimit` 0, `projectedNegativeDate` dolu). Eşikler backend'de (kural motoru).
+
+**`GET /dashboard/obligations?days=30`** — #2 `get_future_obligations` — B (Hafta 3) — ⬜
+```json
+{ "currency": "TRY", "days": 30, "total": 9070.49,
+  "items": [
+    { "date": "2026-12-05", "type": "card_payment", "title": "Bonus Kart son ödeme", "amount": 8420.50 },
+    { "date": "2026-12-12", "type": "subscription", "title": "Netflix", "amount": 229.99 },
+    { "date": "2026-12-15", "type": "installment", "title": "Bonus Kart · Telefon 3/12", "amount": 420.00 } ] }
+```
+- `type`: `card_payment` | `installment` | `subscription` | `rent` | `bill` | `loan` | `other`. Tarihe göre artan. Kart ödemesinde tutar dönem borcu (asgari değil).
+
+**`GET /dashboard/spending?period=this_month`** — #3 `get_spending_breakdown` (group_by=category) — B (Hafta 3) — ⬜
+```json
+{ "currency": "TRY", "from": "2026-12-01", "to": "2026-12-31", "total": 9876.50,
+  "groups": [
+    { "categoryId": 1, "slug": "market", "name": "Market", "amount": 3200.10, "percent": 32.4, "count": 18 },
+    { "categoryId": null, "slug": null, "name": "Kategorisiz", "amount": 120.00, "percent": 1.2, "count": 2 } ] }
+```
+- `period`: `this_month` | `last_month`. Sadece `out` işlemler; tutara göre azalan. Transferler hariç ⚖.
+
+**`GET /cards/cycles`** — #5 `get_card_cycles` + #6 `plan_card_payment` — B (Hafta 4) — ⬜
+```json
+[{ "cardId": "guid", "cardName": "Bonus Kart", "bankName": "Anadolu Bank", "lastDigits": "4321",
+   "statementDate": "2026-11-25", "dueDate": "2026-12-05", "daysLeft": 2,
+   "nextStatementDate": "2026-12-25", "periodDebt": 8420.50, "minPayment": 2526.15, "availableLimit": 11580.00,
+   "paymentPlan": { "payOn": "2026-12-04", "amount": 8420.50, "fromAccountName": "Maaş Hesabı",
+                    "minimumOnlyInterest": 312.40, "sufficientBalance": true } }]
+```
+- Sadece kredi kartları, `daysLeft`'e göre artan. `paymentPlan` borç yoksa `null`. `minimumOnlyInterest`: sadece asgari ödenirse tahmini faiz (TCMB azami akdi faiz, `user_settings` ile değişebilir).
+
+**`GET /cards/recommendation?amount=1500`** — #5 `recommend_card` (bugünkü harcama) — B (Hafta 4) — ⬜
+```json
+{ "currency": "TRY",
+  "best": { "cardId": "guid", "cardName": "Bonus Kart", "bankName": "Anadolu Bank", "lastDigits": "4321",
+            "interestFreeDays": 41, "paymentDate": "2027-01-14", "limitSufficient": true },
+  "reason": "Kesim 25 Aralık'ta; bugünkü harcamanın ödemesi 14 Ocak'ta.",
+  "alternatives": [ { "...": "aynı kart şekli" } ] }
+```
+- Limiti yetmeyen kart `best` olamaz; hiçbiri yetmiyorsa `best: null`. `reason` şablon metin (LLM değil).
+
+**`GET /subscriptions`** · **`PUT /subscriptions/{id}`** — #4 `list_subscriptions` — B (Hafta 5) — ⬜
+```json
+{ "currency": "TRY", "monthlyTotal": 649.97,
+  "items": [{ "id": "guid", "name": "Netflix", "amount": 229.99, "periodDays": 30,
+              "nextChargeDate": "2026-12-12", "status": "suggested",
+              "priceIncrease": { "from": 189.99, "to": 229.99 } }] }
+```
+- `status`: `suggested` (tespit edildi, onay bekliyor) | `confirmed` | `rejected` (listede dönmez). `monthlyTotal` sadece `confirmed`. PUT gövdesi `{ "status": "confirmed" | "rejected" }` → güncel öğe.
+
+**`POST /simulations/expense`** — #9 `simulate_new_expense` (form tabanlı) — B (Hafta 5) — ⬜
+- Gövde: `{ "amount": 6000, "frequency": "installment", "installments": 6, "startDate": "2026-12-10" }`; `frequency`: `once` | `monthly` | `installment`.
+```json
+{ "currency": "TRY", "monthlyImpact": 1000.00,
+  "currentDailyLimit": 450.00, "newDailyLimit": 380.00,
+  "goesNegative": false, "negativeDate": null, "riskyMonths": ["2027-01"] }
+```
+
+**`GET /alerts`** · **`POST /alerts/{id}/read`** — `evaluate_alert_rules` çıktısı — B (Hafta 5) — ⬜
+```json
+{ "unreadCount": 2,
+  "items": [{ "id": "guid", "type": "card_due", "severity": "warning", "title": "Bonus Kart son ödeme 2 gün sonra",
+              "body": "Dönem borcu 8.420,50 ₺", "createdAt": "2026-12-03T08:00:00+03:00", "readAt": null }] }
+```
+- En yeni 50; `severity`: `info` | `warning` | `critical`. FCM token kaydı ucu Firebase kararına (⚖ #5) bağlı, taslakta yok.
+
 ## 13. Bekleyen kararlar (⚖)
 
 | # | Konu | Seçenekler | Kim |
@@ -286,3 +406,6 @@ Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı ol
 | 03.12.2026 | Memo (Claude) | Hafta 1 mobil kapanışı: biyometrik kilit (`BiometricAuth`, `enterApp`), CI'a Flutter işi (3.35.x + stable), `dart fix` ile analiz temizliği, kökteki eski doküman kopyaları silindi. 45 test geçiyor. Hafta 1'de M için sadece platform klasörleri (⚖ org adı) kaldı |
 | 03.12.2026 | Memo (Claude) | Hafta 2 mobil: banka bağlama (banka listesi, TCKN, Y/A yöntemi, GKD dönüşü `fincopilot://gkd-donus`, ilerleme ekranı, bağlantı listesi + kaldırma). Deep link sabiti `callback` → `gkd-donus` düzeltildi. 60 test geçiyor; cihazda denenmedi. §12'ye `supportsDecoupled` önerisi |
 | 03.12.2026 | Memo (Claude) | Hafta 3 mobil: Hesaplar sekmesi — hesaplar (bakiye, KMH), kartlar (son ekstre, son ödeme), bağlantılar. 68 test geçiyor. §12'ye `StatementDto.currency` önerisi |
+| 03.12.2026 | Memo (Claude) | Hafta 3 mobil tamam: işlem listesi + kategori düzeltme ve ana ekran mali tablo kartı, §12'deki **taslak** sözleşmeye göre (`/transactions`, `/categories`, `PUT /transactions/{id}/category`, `/dashboard/overview` — ⚖ Burakhan onayı). Uçlar yokken uygulama "yakında" gösterir. 81 test geçiyor |
+| 03.12.2026 | Memo (Claude) | Hafta 4 mobil: #8 günlük harcama limiti kartı (ana ekran), §12'ye `GET /dashboard/safe-to-spend` taslağı. 86 test geçiyor |
+| 03.12.2026 | Memo (Claude) | Hafta 4–5 mobil: #2 ödemeler, #3 harcama dağılımı (paketsiz çubuk), #5/#6 kart ödemeleri + plan, #5 kart önerisi, #4 abonelikler, #9 simülasyon, bildirimler — hepsi §12 **taslak** uçlara göre, uç yokken "yakında". 97 test geçiyor. Kalan mobil işler karara bağlı: platform klasörleri (⚖ #2), FCM (⚖ #5), sohbet (§7 LLM kararı) |
