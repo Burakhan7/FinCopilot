@@ -56,3 +56,28 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  mobile:
+    name: Mobil (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.35: pubspec'teki alt sınır · stable: ekipte kullanılan güncel sürüm
+        flutter: ["3.35.x", "stable"]
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          cache: true
+      - run: flutter pub get
+      - name: Kod üretimi (freezed / json_serializable / riverpod)
+        run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze
+      - run: flutter test
