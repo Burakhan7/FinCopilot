@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fincopilot/core/links/links.dart';
+import 'package:fincopilot/features/alerts/alerts.dart';
+import 'package:fincopilot/features/cards/presentation/card_cycles_screen.dart';
+import 'package:fincopilot/features/cards/presentation/card_recommend_screen.dart';
+import 'package:fincopilot/features/simulation/expense_simulation.dart';
+import 'package:fincopilot/features/subscriptions/subscriptions.dart';
 import 'package:fincopilot/features/consent/presentation/screens/consent_progress_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/gkd_return_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/tckn_screen.dart';
+import 'package:fincopilot/features/transactions/domain/transaction_models.dart';
+import 'package:fincopilot/features/transactions/presentation/screens/transactions_screen.dart';
 import 'package:fincopilot/features/splash/splash_screen.dart';
 import 'package:fincopilot/features/onboarding/onboarding_screen.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
@@ -73,6 +80,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const AccountsScreen(),
           ),
           GoRoute(
+            path: '/transactions',
+            name: 'transactions',
+            builder: (context, state) => TransactionsScreen(
+              initialFilter: state.extra as TransactionFilter?,
+            ),
+          ),
+          GoRoute(
             path: '/chat',
             name: 'chat',
             builder: (context, state) => const ChatScreen(),
@@ -85,6 +99,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/connect-bank',
         name: 'connectBank',
         builder: (context, state) => const BankConnectScreen(),
+      ),
+      // Araçlar ve bildirimler (§12 taslak uçlar)
+      GoRoute(
+        path: '/card-cycles',
+        name: 'cardCycles',
+        builder: (context, state) => const CardCyclesScreen(),
+      ),
+      GoRoute(
+        path: '/card-recommend',
+        name: 'cardRecommend',
+        builder: (context, state) => const CardRecommendScreen(),
+      ),
+      GoRoute(
+        path: '/subscriptions',
+        name: 'subscriptions',
+        builder: (context, state) => const SubscriptionsScreen(),
+      ),
+      GoRoute(
+        path: '/simulate',
+        name: 'simulate',
+        builder: (context, state) => const ExpenseSimulationScreen(),
+      ),
+      GoRoute(
+        path: '/alerts',
+        name: 'alerts',
+        builder: (context, state) => const AlertsScreen(),
       ),
       GoRoute(
         path: '/tckn',

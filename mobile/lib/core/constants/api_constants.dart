@@ -31,4 +31,20 @@ abstract final class ApiConstants {
   // Veri
   static const String accounts = '/accounts';
   static const String cards = '/cards';
+
+  // TASLAK (durum-ve-plan.md §12, backend'de henüz yok → 404 "yakında")
+  static const String transactions = '/transactions';
+  static String transactionCategory(String id) => '/transactions/$id/category';
+  static const String categories = '/categories';
+  static const String dashboardOverview = '/dashboard/overview';
+  static const String dashboardSafeToSpend = '/dashboard/safe-to-spend';
+  static const String dashboardObligations = '/dashboard/obligations';
+  static const String dashboardSpending = '/dashboard/spending';
+  static const String cardCycles = '/cards/cycles';
+  static const String cardRecommendation = '/cards/recommendation';
+  static const String subscriptions = '/subscriptions';
+  static String subscription(String id) => '/subscriptions/$id';
+  static const String expenseSimulation = '/simulations/expense';
+  static const String alerts = '/alerts';
+  static String alertRead(String id) => '/alerts/$id/read';
 }

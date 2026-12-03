@@ -85,7 +85,7 @@ void main() {
 
     expect(biometric.prompts, 1);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(backend.calls, isEmpty, reason: 'sunucuda yeni oturum açılmamalı');
+    expect(backend.authCalls, isEmpty, reason: 'sunucuda yeni oturum açılmamalı');
   });
 
   testWidgets('biyometri başarısız: PIN ile giriş yapılabilir, tekrar dene butonu var',
@@ -100,7 +100,7 @@ void main() {
     await typePin(tester, '482915');
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(backend.calls, [ApiConstants.login]);
+    expect(backend.authCalls, [ApiConstants.login]);
     expect(find.text('Biyometrik kilit'), findsNothing,
         reason: 'tercih zaten verilmiş, tekrar sorulmaz');
   });

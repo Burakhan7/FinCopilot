@@ -3,10 +3,25 @@ import 'package:fincopilot/core/format/formatters.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
 import 'package:fincopilot/features/accounts/domain/bank_data_models.dart';
 
+/// Dokununca (ör. o hesabın işlemleri) dalga efekti olan kart.
+class _TappableCard extends StatelessWidget {
+  const _TappableCard({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: onTap, child: child),
+  );
+}
+
 class AccountTile extends StatelessWidget {
-  const AccountTile({super.key, required this.account});
+  const AccountTile({super.key, required this.account, this.onTap});
 
   final Account account;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +29,8 @@ class AccountTile extends StatelessWidget {
     final balance = account.balance;
     final negative = (balance?.amount ?? 0) < 0;
 
-    return Card(
+    return _TappableCard(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(
@@ -92,9 +108,10 @@ class AccountTile extends StatelessWidget {
 }
 
 class CardTile extends StatelessWidget {
-  const CardTile({super.key, required this.card, this.today});
+  const CardTile({super.key, required this.card, this.today, this.onTap});
 
   final PaymentCard card;
+  final VoidCallback? onTap;
 
   /// Test için; null = bugün.
   final DateTime? today;
@@ -104,7 +121,8 @@ class CardTile extends StatelessWidget {
     final theme = Theme.of(context);
     final statement = card.lastStatement;
 
-    return Card(
+    return _TappableCard(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(

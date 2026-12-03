@@ -8,6 +8,7 @@ import 'package:fincopilot/features/accounts/presentation/widgets/bank_data_tile
 import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/consent/domain/consent_models.dart';
 import 'package:fincopilot/features/consent/presentation/widgets/connections_list.dart';
+import 'package:fincopilot/features/transactions/domain/transaction_models.dart';
 
 /// Hesaplar (`GET /accounts`), kartlar (`GET /cards`) ve banka bağlantıları
 /// (`GET /consents`). Hiç bağlantı yoksa "Banka bağla" boş durumu.
@@ -106,7 +107,17 @@ class _AccountsSection extends ConsumerWidget {
                     for (final a in accounts)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: AccountTile(account: a),
+                        child: AccountTile(
+                          account: a,
+                          onTap: () => context.goNamed(
+                            'transactions',
+                            extra: TransactionFilter(
+                              source: TransactionSource.account,
+                              sourceId: a.id,
+                              sourceLabel: a.name ?? a.bankName,
+                            ),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -140,7 +151,17 @@ class _CardsSection extends ConsumerWidget {
                     for (final c in cards)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: CardTile(card: c),
+                        child: CardTile(
+                          card: c,
+                          onTap: () => context.goNamed(
+                            'transactions',
+                            extra: TransactionFilter(
+                              source: TransactionSource.card,
+                              sourceId: c.id,
+                              sourceLabel: c.name ?? c.type.label,
+                            ),
+                          ),
+                        ),
                       ),
                   ],
                 ),

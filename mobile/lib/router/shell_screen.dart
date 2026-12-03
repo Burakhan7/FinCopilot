@@ -5,10 +5,13 @@ class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key, required this.child});
   final Widget child;
 
+  static const _routes = ['home', 'accounts', 'transactions', 'chat'];
+
   int _currentIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
     if (location.startsWith('/accounts')) return 1;
-    if (location.startsWith('/chat')) return 2;
+    if (location.startsWith('/transactions')) return 2;
+    if (location.startsWith('/chat')) return 3;
     return 0;
   }
 
@@ -18,16 +21,7 @@ class ShellScreen extends StatelessWidget {
       body: child,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex(context),
-        onDestinationSelected: (index) {
-          switch (index) {
-            case 0:
-              context.goNamed('home');
-            case 1:
-              context.goNamed('accounts');
-            case 2:
-              context.goNamed('chat');
-          }
-        },
+        onDestinationSelected: (index) => context.goNamed(_routes[index]),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
@@ -38,6 +32,11 @@ class ShellScreen extends StatelessWidget {
             icon: Icon(Icons.account_balance_outlined),
             selectedIcon: Icon(Icons.account_balance),
             label: 'Hesaplar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'İşlemler',
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),

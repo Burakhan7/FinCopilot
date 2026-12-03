@@ -20,6 +20,10 @@ class FakeAuthBackend implements HttpClientAdapter {
   final challenges = <String, String>{}; // challengeId → telefon
   final consumed = <String>{};
   final calls = <String>[];
+
+  /// Sadece `/auth/*` çağrıları (ana ekran açılınca `/consents` vb. de gider).
+  List<String> get authCalls =>
+      calls.where((c) => c.startsWith('/auth/')).toList();
   final bodies = <Map<String, dynamic>>[];
   int _seq = 0;
 

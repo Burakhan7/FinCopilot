@@ -89,9 +89,11 @@ void main() {
     await typeCode(tester, PinScreen, '482915');
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(backend.calls, [ApiConstants.otp, ApiConstants.register]);
-    expect(backend.bodies.last['phone'], '+905321234567');
-    expect(backend.bodies.last['fullName'], 'Ayşe Yılmaz');
+    expect(backend.authCalls, [ApiConstants.otp, ApiConstants.register]);
+    final register =
+        backend.bodies[backend.calls.indexOf(ApiConstants.register)];
+    expect(register['phone'], '+905321234567');
+    expect(register['fullName'], 'Ayşe Yılmaz');
   });
 
   testWidgets('yeni cihazda giriş: PIN → SMS kodu → ana ekran', (tester) async {
@@ -111,7 +113,7 @@ void main() {
 
     await typeCode(tester, OtpScreen, '123456');
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(backend.calls, [
+    expect(backend.authCalls, [
       ApiConstants.login,
       ApiConstants.login,
       ApiConstants.otp,
@@ -134,6 +136,6 @@ void main() {
     await typeCode(tester, PinScreen, '482915');
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(backend.calls, [ApiConstants.login]);
+    expect(backend.authCalls, [ApiConstants.login]);
   });
 }
