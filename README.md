@@ -48,6 +48,10 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **Ayrık GKD'de yetKod'un iletimi:** Mock HHS, onaydan sonra yetKod'u rıza sorgusunda (`gkd.yetKod`) döndürüyor. Spesifikasyondaki yöntem doğrulanmalı.
 - **Olay gövdesi ve imza:** `POST /olay-dinleme` gövdesi Mock HHS'nin gönderdiği alanlara göre (`olayNo, olayAbonelikNo, olayTipi, kaynakTipi, kaynakNo, olayZamani, katilimciBlg`). `POST /sistem-olay-dinleme` gövdesi bilinmiyor (sadece saklanıyor). Gerçek ortamda `X-JWS-Signature` doğrulaması eklenmeli.
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
+- **Faiz oranları (analitik):** Kredi kartı akdi faizi ve KMH faizinin güncel TCMB azami oranları doğrulanmadı; `Analytics:CardInterestAnnualRate` / `KmhInterestAnnualRate` varsayılanı **boş**. Boşken ve kullanıcı kendi oranını (`user_settings`) girmediyse "sadece asgari öde" faiz tahmini 0 döner. Hesap basit aylık faiz; BSMV/KKDF dahil değil.
+- **Kart döngüsü:** Sonraki kesim = son kesim + 1 ay; faizsiz süre = son ekstredeki kesim → son ödeme aralığı (aylık döngü varsayımı; bankaların kesim takvimi API'de yok).
+- **Taksitin düştüğü ay:** Harcama günü ≤ kartın kesim günü ise aynı ayın ekstresine, değilse sonraki aya varsayılıyor (`InstallmentExtractor`).
+- **islTur ile iç hareketler:** `KK_ODEMESI`, `YATIRIM_HESABINA/HESABINDAN_AKTARIM`, `DOVIZ_ALIM/SATIM` harcama ve tekrarlayan ödeme sayılmıyor (`InternalMovements`). Kendi hesaplar arası HAVALE/EFT/FAST ayırt edilemiyor; harcama sayılıyor.
 
 ## Not
 

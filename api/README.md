@@ -80,7 +80,28 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 
 Mock HHS'nin olayları Api'ye göndermesi için: `$env:MOCK_HHS_YOS_EVENT_URL="http://localhost:8080/olay-dinleme"` ile başlat.
 
+## İşlemler ve analitik (JWT, salt-okuma)
+Sözleşmeler: [docs/durum-ve-plan.md §12](../docs/durum-ve-plan.md). Hesaplar `Application/Analytics` ve `Application/Enrichment` altında; deterministik kısımlar (`FinanceMath`, `CashflowMath`, `RecurringPatterns`) birim testli.
+
+| Uç | Fonksiyon |
+|---|---|
+| `GET /transactions` | Hesap + kredi/ön ödemeli kart hareketleri, en yeni önce, cursor sayfalı; `source, sourceId, from, to, categoryId, q, cursor, limit`. Banka kartı hareketleri listelenmez (hesap hareketinde var) |
+| `GET /categories` · `PUT /transactions/{id}/category` | Kategori düzeltme (`categorySource: user`), `applyToMerchant` aynı işyerinin geçmiş işlemlerine uygular |
+| `GET /dashboard/overview` | #1 mali tablo (TL; döviz `excludedCurrencies`) |
+| `GET /dashboard/safe-to-spend` | #8 günlük limit: maaş gününe (ayar → tespit edilen 05 maaş → ay sonu) kadar bilinen ödemeler düşülür |
+| `GET /dashboard/obligations?days=30` | #2 kart son ödemeleri, ekstreye girmemiş taksitler, hesaptan ödenen tekrarlayan kalemler |
+| `GET /dashboard/spending?period=this_month` | #3 kategori dağılımı |
+| `GET /dashboard/cashflow?days=60` | #7 günlük bakiye projeksiyonu |
+| `GET /cards/cycles` · `GET /cards/recommendation?amount=` | #5/#6 kart döngüsü + ödeme planı, bugünkü harcama için kart önerisi |
+| `POST /simulations/expense` | #9 tek sefer / aylık / taksitli masrafın etkisi (6 ay) |
+| `GET /subscriptions` · `PUT /subscriptions/{id}` | #4 abonelikler, onay/ret |
+| `GET /alerts` · `POST /alerts/{id}/read` | Uyarılar (en yeni 50, okunmamış sayısı) |
+
+Senkron başarıyla bitince (`SyncService` → `EnrichmentRunner`): taksit çıkarma (`installments`) → tekrarlayan ödeme tespiti (`recurring_items`; reddedilen tekrar önerilmez) → uyarı kuralları (`card_due`, `kmh_usage`, `negative_forecast`, `subscription_suggested`, `subscription_price_increase`; `dedupe_key` ile tekil). Bu adım hata verirse senkron başarılı sayılır, hata loglanır. Kategorizasyon henüz yok (⚖ .NET mi ai-service mi).
+
 ## Yapılandırma
+`Analytics` bölümü: `CardInterestAnnualRate`, `KmhInterestAnnualRate` (yıllık oran; **varsayılan boş**, bkz. kök README "Doğrulanması gerekenler"), `SafeToSpendTightRatio` (0.2).
+
 Worker da `Hhs` bölümüne (YÖS kodu + banka adresleri) ihtiyaç duyar; Api ile aynı olmalı (`src/FinCopilot.Worker/appsettings.Development.json`).
 
 Üretimde zorunlu ortam değişkenleri: `Jwt__SigningKey`, `Security__TcknHashKey` (ikisi de ≥32 bayt). `Auth:OtpFixedCode` Development/Testing dışında verilirse Api açılmaz. Banka listesi ve YÖS kodu: `Hhs` bölümü (bkz. `appsettings.Development.json`).

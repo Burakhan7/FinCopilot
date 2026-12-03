@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton<ITcknHasher, HmacTcknHasher>();
 
         services.AddOptions<HhsOptions>().Bind(configuration.GetSection(HhsOptions.SectionName));
+        services.AddOptions<Application.Analytics.AnalyticsOptions>().Bind(configuration.GetSection(Application.Analytics.AnalyticsOptions.SectionName));
         services.AddHttpClient<IHhsClient, MockHhsClient>(MockHhsClient.HttpClientName)
             .AddStandardResilienceHandler(o =>
             {

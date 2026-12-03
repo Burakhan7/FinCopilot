@@ -1,5 +1,6 @@
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Consents;
+using FinCopilot.Application.Enrichment;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Consents;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ public sealed class SyncService(
     IHhsClient hhs,
     ConsentService consents,
     BankDataWriter writer,
+    EnrichmentRunner enrichment,
     TimeProvider clock,
     ILogger<SyncService> logger)
 {
@@ -136,7 +138,26 @@ public sealed class SyncService(
 
         job.FinishedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
+
+        if (job.Status == SyncStatus.Succeeded)
+            await EnrichAsync(consent.UserId, ct);
         return job.Status;
+    }
+
+    /// <summary>
+    /// Taksit çıkarma + tekrarlayan ödeme tespiti. Senkronu bozmaz: hata loglanır, bir sonraki
+    /// senkronda yeniden denenir (ikisi de idempotent).
+    /// </summary>
+    private async Task EnrichAsync(Guid userId, CancellationToken ct)
+    {
+        try
+        {
+            await enrichment.RunAsync(userId, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogError(e, "Senkron sonrası zenginleştirme başarısız: kullanıcı {UserId}", userId);
+        }
     }
 
     private static (DateTimeOffset Start, DateTimeOffset End) Window(Consent consent, bool psu, DateTimeOffset now)

@@ -35,7 +35,7 @@ public class BalanceSnapshot
     public required string Source { get; set; }
 }
 
-public class Transaction
+public class Transaction : ICategorizable
 {
     public Guid Id { get; set; }
     public Guid AccountId { get; set; }
@@ -95,7 +95,7 @@ public class CardStatement
     public DateTimeOffset FetchedAt { get; set; }
 }
 
-public class CardTransaction
+public class CardTransaction : ICategorizable
 {
     public Guid Id { get; set; }
     public Guid CardId { get; set; }
@@ -128,4 +128,13 @@ public class Installment
     public decimal Amount { get; set; }
     /// <summary>Taksitin düştüğü ay (ayın 1'i).</summary>
     public DateOnly DueMonth { get; set; }
+}
+
+/// <summary>Kategorize edilen hareketler (hesap ve kart) için ortak alanlar.</summary>
+public interface ICategorizable
+{
+    Guid? MerchantId { get; set; }
+    int? CategoryId { get; set; }
+    string? CategorySource { get; set; }
+    decimal? CategoryConfidence { get; set; }
 }

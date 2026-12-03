@@ -29,6 +29,12 @@ public static class DependencyInjection
         services.AddScoped<SubscriptionService>();
         services.AddScoped<EventProcessor>();
         services.AddScoped<ConsentMaintenance>();
+        services.AddScoped<Analytics.FinancialPosition>();
+        services.AddScoped<Enrichment.InstallmentExtractor>();
+        services.AddScoped<Enrichment.RecurringDetector>();
+        services.AddScoped<Enrichment.EnrichmentRunner>();
+        services.AddScoped<Analytics.CashflowPlanner>();
+        services.AddScoped<Alerts.AlertRules>();
 
         return services;
     }
