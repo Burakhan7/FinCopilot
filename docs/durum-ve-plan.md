@@ -5,7 +5,33 @@
 > ilgili kutuyu `[x]` yap, "Durum özeti" tablosunu ve en alttaki "Güncelleme günlüğü"nü güncelle.
 > Tasarım ayrıntıları `docs/` altındaki dokümanlarda; bu dosya onların yerine geçmez, onlara yönlendirir.
 
-Son güncelleme: **2 Aralık 2026**
+Son güncelleme: **3 Aralık 2026**
+
+---
+
+## 0. Burakhan için özet (3 Aralık) — önce burayı oku
+
+Memo (Claude Code ile) 2–3 Aralık'ta mobilin **karara bağlı olmayan tüm işlerini** bitirdi ve **backend'in Hafta 2–5 analitik işlerini** yazdı.
+
+**Mobil — `main`'de, 97 test geçiyor, CI'da:** kimlik akışı + biyometrik kilit, banka bağlama (Y/A, GKD dönüşü), hesaplar/kartlar, işlemler (filtre, sayfalama, kategori düzeltme), ana ekran (günlük limit, mali tablo, yaklaşan ödemeler, harcama dağılımı), kart ödemeleri/önerisi, abonelikler, simülasyon, bildirimler. Backend ucu olmayan yerlerde "yakında" gösterir; uçlar gelince kendiliğinden bağlanır (§12 şekli).
+
+**Backend — henüz commit edilmedi (Memo'nun makinesinde):** §12'deki tüm uçlar + senkron sonrası motorlar yazıldı; derleniyor, **120 birim testi geçiyor**, 18 yeni entegrasyon testi yazıldı ama **Docker sorunu yüzünden henüz koşmadı**. Testler geçince `main`'e girecek. Ayrıntı: `api/README.md` → "İşlemler ve analitik".
+
+**Senin kodunda değişenler (gözden geçir):**
+- `SyncService`: başarılı senkronun sonunda `EnrichmentRunner` çağrılıyor (taksit çıkarma → tekrarlayan ödeme tespiti → uyarı kuralları). Hata verirse senkron başarılı kalır, sadece loglanır.
+- Domain: `Transaction` ve `CardTransaction` ortak `ICategorizable` arayüzünü uyguluyor (alan değişikliği yok).
+- Yeni: `Application/Transactions`, `Application/Analytics`, `Application/Enrichment`, `Application/Alerts`, `Application/Common/LocalCalendar`; `Api/Controllers/TransactionsController`, `AnalyticsController`; `Analytics` ayar bölümü.
+- **Migration yok** — mevcut tablolar (`installments`, `recurring_items`, `alerts`, `user_settings`) kullanıldı.
+
+**Senden karar beklenenler** (ayrıntı §13; parantez içi şu anki varsayılan):
+1. **§12 sözleşmeleri** — backend artık bu şekle göre; değişiklik istersen ikisini birlikte değiştiririz.
+2. **Mobil paket adı / org** (⚖ #2) — Android/iOS klasörleri, deep link, biyometri ayarı ve emülatörde ilk uçtan uca deneme buna bağlı.
+3. **Firebase projesi** (⚖ #5) — push bildirimi (şimdilik sadece uygulama içi liste).
+4. **Kategorizasyon nerede** (⚖ #3: .NET mi ai-service mi) — şu an hiçbir işlem kategorize edilmiyor; harcama dağılımında her şey "Kategorisiz".
+5. **Faiz oranları** (boş → faiz tahmini 0), **döviz hesapları** (toplama katılmıyor), **kendi hesaplar arası transfer** (harcama sayılıyor), **taksitli alışveriş harcamada** (alındığı ay tam tutar), **günlük limit "dar" eşiği** (%20).
+6. Küçük backend önerileri: `GET /banks`'e `supportsDecoupled`, ekstreye `currency`, kilit ekranında PIN girişinin her seferinde yeni oturum açması, SMS kodunu kayıttan önce doğrulama ucu.
+
+**Ortam notu:** Memo'nun makinesine .NET 10 SDK ve Docker Desktop yeni kuruldu; Docker motoru ilk açılışta "Resource Saver" küçültmesinde çöktü, yeniden başlatılması bekleniyor.
 
 ---
 
@@ -71,11 +97,11 @@ docs/
   yol-plani.md             Orijinal 8 fazlı plan (Haziran teslimine göre) + karar tablosu
   durum-ve-plan.md         ← BU DOSYA (sıkıştırılmış Ocak planı + takip)
 mock-hhs/                  Sahte banka — BİTTİ (36 test)
-api/                       .NET backend — Faz 2 BİTTİ (89 birim + 67 integration + 4 E2E)
+api/                       .NET backend — Faz 2 BİTTİ (89 birim + 67 integration + 4 E2E); analitik/motorlar yazıldı, commit bekliyor (120 birim test)
   src/FinCopilot.Domain | Application | Infrastructure | Api | Worker
   tests/FinCopilot.UnitTests | IntegrationTests | E2ETests
 ai-service/                Sadece README — BAŞLANMADI
-mobile/                    Flutter — kimlik akışı backend'e bağlı; banka/veri ekranları hâlâ mock
+mobile/                    Flutter — Hafta 1–5 ekranları bitti (97 test); §12 uçlarına bağlı, uç yoksa "yakında"
 ```
 
 ## 5. Ortamı çalıştırma (PowerShell, repo kökünden)
@@ -167,9 +193,9 @@ PDF'deki numaralarla:
 | Faz 0 – Dokümanlar | ✅ | |
 | Faz 1 – Mock HHS | ✅ | 36 test |
 | Faz 2 – .NET backend | ✅ | Auth, rıza, senkron, olaylar, E2E, CI |
-| Faz 2 – Mobil | 🟡 | Kimlik, biyometrik kilit ve banka bağlama bitti (60 test, CI'da); Android/iOS platform klasörleri (deep link, biyometri ayarı) kaldı |
+| Faz 2 – Mobil | 🟡 | Hafta 1–5'in karara bağlı olmayan tüm ekranları bitti (97 test, CI'da). Kalan: Android/iOS platform klasörleri (⚖ #2), FCM (⚖ #5), sohbet (§7) |
 | Faz 3 – Zenginleştirme (ai-service) | ⬜ | Başlanmadı |
-| Faz 4 – Analitik + kural motoru | ⬜ | Tablolar migration'da hazır, kod yok |
+| Faz 4 – Analitik + kural motoru | 🟡 | §12 uçları + taksit/tekrarlayan ödeme/uyarı motorları yazıldı (120 birim test geçiyor); entegrasyon testleri Docker bekliyor, commit yok. Kategorizasyon yok (⚖ #3) |
 | Faz 5 – LLM | ⏸ | 5 Ocak kararı |
 | Faz 6 – Bildirimler | ⬜ | |
 | Ara demo + rapor | ⬜ | Hedef: Ocak ortası |
@@ -201,7 +227,7 @@ PDF'deki numaralarla:
 
 ## 11. Haftalık plan ve görev takibi
 
-Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç sözleşmesi (yol + JSON şekli) iki taraf arasında yazılı olarak (bu dosyada §12'ye) netleşir; mobil, backend hazır olana kadar aynı şekilde mock'la çalışır.
+Sahip: **B** = Burakhan, **M** = Memo. İşaretler: `[x]` bitti ve testli · `[~]` kodu yazıldı, entegrasyon testi/commit bekliyor · `[ ]` yapılmadı. Bir görev başlamadan önce gereken uç sözleşmesi (yol + JSON şekli) iki taraf arasında yazılı olarak (bu dosyada §12'ye) netleşir; mobil, backend hazır olana kadar aynı şekilde mock'la çalışır.
 
 ### Hafta 1 · 2–8 Aralık
 - [ ] **M** Android/iOS platform klasörleri (⚖ org adı), cleartext debug izni, `fincopilot://gkd-donus` deep link tanımı
@@ -218,26 +244,26 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 - [x] **M** Ayrık GKD seçeneği + bekleme ekranı (`GET /consents/{id}` poll, `lastSync` ilerlemesi) — 3 sn'de bir; aşamalar: onay bekleniyor → veriler geliyor → hazır / gecikmeli / kurulamadı (iptal nedeniyle)
 - [x] **M** Bağlantılar ekranı: `GET /consents`, bağlantı kaldırma (`DELETE`) — şimdilik Hesaplar sekmesinde; hesap/kart listesi Hafta 3'te üstüne eklenecek
 - [ ] **B** ML katmanı: TF-IDF + LogisticRegression; 500–1.000 elle etiketli işlem açıklamasından test seti; doğruluk/F1 raporu (ara rapor metriği)
-- [ ] **B** `detect_recurring_items` (abonelik, kira, aidat, maaş) → `recurring_items`
-- [ ] **B** `extract_installments` → `installments`
-- [ ] **B** İşlem listesi ucu (sayfalı, filtreli: hesap/kart, tarih, kategori) + kategori düzeltme ucu (kullanıcı geri bildirimi)
+- [~] **B** `detect_recurring_items` (abonelik, kira, aidat, maaş) → `recurring_items` — Memo yazdı (kural katmanı: islAmc + periyot/tutar örüntüsü), entegrasyon testi bekliyor
+- [~] **B** `extract_installments` → `installments` — Memo yazdı, entegrasyon testi bekliyor
+- [~] **B** İşlem listesi ucu (sayfalı, filtreli: hesap/kart, tarih, kategori) + kategori düzeltme ucu (kullanıcı geri bildirimi) — Memo yazdı (cursor sayfalama), entegrasyon testi bekliyor
 
 ### Hafta 3 · 16–22 Aralık
-- [ ] **B** #1 `get_financial_overview`, `get_account_balances`, `get_debt_summary`
-- [ ] **B** #2 `get_future_obligations`, `get_installment_schedule`
-- [ ] **B** #3 `get_spending_breakdown`, `get_spending`, `compare_periods`
+- [~] **B** #1 `get_financial_overview`, `get_account_balances`, `get_debt_summary` — `overview` Memo yazdı; `get_account_balances` = mevcut `GET /accounts`; `get_debt_summary` ayrı uç yok
+- [~] **B** #2 `get_future_obligations`, `get_installment_schedule` — `obligations` Memo yazdı; 12 aylık taksit takvimi ucu yok
+- [~] **B** #3 `get_spending_breakdown`, `get_spending`, `compare_periods` — `spending` (kategori) Memo yazdı; diğer ikisi yok
 - [x] **M** Hesaplar/kartlar ekranı (`GET /accounts`, `GET /cards`, son senkron zamanı) — Hesaplar sekmesi: hesaplar (bakiye, bakiye zamanı, kullanılabilir KMH, eksi bakiye kırmızı), kartlar (kredi kartında dönem borcu, asgari, son ödeme + kalan gün, limit doluluğu), banka bağlantıları (son güncelleme). Toplam/özet hesaplanmıyor — #1 `get_financial_overview`'den gelecek. Sahte backend'le testli
 - [x] **M** İşlem listesi (sonsuz kaydırma, filtre, kategori düzeltme) — **§12 TASLAK sözleşmeye göre**, sahte backend'le testli. Yeni "İşlemler" sekmesi: arama (400 ms gecikmeli), dönem/kategori/hesap-kart filtresi, güne göre gruplama, cursor ile sayfalama, ayrıntı + kategori düzeltme ("bu işyerinin hepsine uygula"). Hesap/karta dokununca o kaynağın işlemleri açılır. Backend ucu yokken "yakında" gösterir
 - [x] **M** Ana ekran iskeleti: mali tablo kartı (#1) — **§12 TASLAK** `GET /dashboard/overview`: net durum, toplam nakit, kart borcu, KMH, kullanılabilir limit; altında son 5 işlem. Banka yoksa sadece "Banka bağla". Sabit "₺ --" kartları kaldırıldı
 
 ### Hafta 4 · 23–29 Aralık
-- [ ] **B** #5 `get_card_cycles`, `recommend_card` · #6 `plan_card_payment`
-- [ ] **B** #7 `forecast_cashflow` (çekirdek motor — birim testleri kapsamlı olmalı) · #8 `get_safe_to_spend`
+- [~] **B** #5 `get_card_cycles`, `recommend_card` · #6 `plan_card_payment` — Memo yazdı, entegrasyon testi bekliyor
+- [~] **B** #7 `forecast_cashflow` (çekirdek motor — birim testleri kapsamlı olmalı) · #8 `get_safe_to_spend` — Memo yazdı (`CashflowMath` birim testli), entegrasyon testi bekliyor
 - [x] **M** Dashboard: harcama dağılımı grafiği (#3, `fl_chart` ⚖), ödeme takvimi (#2), günlük limit (#8), kart döngüleri (#5/#6) — hepsi **§12 taslak** uçlara göre, uç yokken "yakında". Ana ekran: #8 günlük limit, araç kısayolları, #1 mali tablo, #2 önümüzdeki 30 günün ödemeleri, #3 bu ayın dağılımı, son işlemler. #3 **paketsiz yatay çubuklarla** (dokununca o kategorinin bu ayki işlemleri); grafik paketi seçilirse halka grafiğe çevrilir. #5/#6 "Kart Ödemeleri" ekranı: son ödeme sayacı, borç/asgari/kalan limit, ödeme planı (tarih, tutar, kaynak hesap, bakiye yetmezliği, "sadece asgari" faizi)
 
 ### Hafta 5 · 30 Aralık – 5 Ocak
-- [ ] **B** #4 `list_subscriptions` · #9 `simulate_new_expense` · #10 `detect_kmh_usage` · #11 `get_bank_fees`
-- [ ] **B** `evaluate_alert_rules` + `alerts` uçları + FCM gönderimi (⚖ Firebase projesi kimde)
+- [~] **B** #4 `list_subscriptions` · #9 `simulate_new_expense` · #10 `detect_kmh_usage` · #11 `get_bank_fees` — #4, #9 Memo yazdı; #10 sadece KMH uyarısı (faiz hesabı yok); #11 yok
+- [~] **B** `evaluate_alert_rules` + `alerts` uçları + FCM gönderimi (⚖ Firebase projesi kimde) — kurallar + uçlar Memo yazdı; FCM ⚖ #5
 - [ ] **M** Abonelik ekranı (onay/ret), kart önerisi ekranı, simülasyon formu, bildirim listesi + FCM token kaydı — **FCM token kaydı hariç hepsi bitti** (§12 taslaklarına göre, uç yokken "yakında"): abonelikler (onay bekleyen/onaylı, aylık toplam, fiyat artışı), "Hangi kartla ödesem?" (#5), masraf simülasyonu formu (#9: tek sefer/aylık/taksitli), bildirim listesi + zilde okunmamış rozeti. FCM ⚖ #5 Firebase projesini bekliyor
 - [ ] **B+M** ⚖ **LLM kararı** (bkz. §7)
 
@@ -264,7 +290,7 @@ Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı ol
 
 **Öneri (⚖ Burakhan) — `GET /cards` `lastStatement` içine `currency` eklensin.** `card_statements.currency` sütunu var ama `StatementDto` döndürmüyor; mobil ekstre tutarlarını şimdilik TL gösteriyor. Döviz kartı/ekstresi gelirse yanlış sembol çıkar.
 
-### TASLAK — Burakhan onayı bekliyor (mobil bu şekle göre sahte veriyle hazır)
+### TASLAK — Burakhan onayı bekliyor (mobil bu şekle göre hazır; backend bu şekilde yazıldı, commit bekliyor)
 
 Memo (Claude) tarafından şemaya (`transactions`, `card_transactions`, `categories`) ve fonksiyon listesine göre önerildi. Alan adı / yapı değişirse mobilde sadece `features/transactions/domain` ve `data` dosyaları değişir. Backend'de uç yokken mobil 404'ü "yakında" olarak gösterir.
 
@@ -393,7 +419,13 @@ Memo (Claude) tarafından şemaya (`transactions`, `card_transactions`, `categor
 | 3 | .NET ↔ ai-service | Senkron HTTP / Worker'dan toplu iş / kuyruk | Burakhan |
 | 4 | Grafik paketi | `fl_chart` / `syncfusion_flutter_charts` (lisans) | Burakhan |
 | 5 | Firebase projesi | Kimin hesabında, `google-services.json` repoya girecek mi | Burakhan |
-| 6 | API'de tutar tipi | number / string | Burakhan |
+| 6 | API'de tutar tipi | number / string (şu an: number) | Burakhan |
+| 7 | §12 sözleşmeleri | Olduğu gibi / değişiklik | Burakhan |
+| 8 | Faiz oranları kaynağı | Config'te TCMB azami (kim doğrular) / sadece kullanıcı girer (şu an: ikisi de boş → faiz tahmini 0) | Burakhan |
+| 9 | Döviz hesapları | Kurla TL'ye çevir / hariç tut (şu an: hariç, `excludedCurrencies`) | Burakhan |
+| 10 | Kendi hesaplar arası transfer | IBAN eşleştirerek ayıkla / harcama say (şu an: sayılıyor) | Burakhan |
+| 11 | Taksitli alışveriş harcamada | Alındığı ay tam tutar / ay ay taksit (şu an: tam tutar) | Burakhan |
+| 12 | Günlük limit "dar" eşiği | Oran (şu an %20) | Burakhan |
 
 ## 14. Güncelleme günlüğü
 
@@ -409,3 +441,4 @@ Memo (Claude) tarafından şemaya (`transactions`, `card_transactions`, `categor
 | 03.12.2026 | Memo (Claude) | Hafta 3 mobil tamam: işlem listesi + kategori düzeltme ve ana ekran mali tablo kartı, §12'deki **taslak** sözleşmeye göre (`/transactions`, `/categories`, `PUT /transactions/{id}/category`, `/dashboard/overview` — ⚖ Burakhan onayı). Uçlar yokken uygulama "yakında" gösterir. 81 test geçiyor |
 | 03.12.2026 | Memo (Claude) | Hafta 4 mobil: #8 günlük harcama limiti kartı (ana ekran), §12'ye `GET /dashboard/safe-to-spend` taslağı. 86 test geçiyor |
 | 03.12.2026 | Memo (Claude) | Hafta 4–5 mobil: #2 ödemeler, #3 harcama dağılımı (paketsiz çubuk), #5/#6 kart ödemeleri + plan, #5 kart önerisi, #4 abonelikler, #9 simülasyon, bildirimler — hepsi §12 **taslak** uçlara göre, uç yokken "yakında". 97 test geçiyor. Kalan mobil işler karara bağlı: platform klasörleri (⚖ #2), FCM (⚖ #5), sohbet (§7 LLM kararı) |
+| 03.12.2026 | Memo (Claude) | Backend: §12'deki tüm uçlar (işlemler, kategoriler, mali tablo, günlük limit, ödemeler, harcama dağılımı, nakit akışı, kart döngüsü/önerisi, simülasyon, abonelikler, uyarılar) + senkron sonrası motorlar (taksit, tekrarlayan ödeme, uyarı kuralları). 120 birim test geçiyor; 18 entegrasyon testi Docker bekliyor; **commit yok**. Başa "Burakhan için özet" (§0), §13'e 6 yeni karar |
