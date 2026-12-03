@@ -226,7 +226,7 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 - [ ] **B** #1 `get_financial_overview`, `get_account_balances`, `get_debt_summary`
 - [ ] **B** #2 `get_future_obligations`, `get_installment_schedule`
 - [ ] **B** #3 `get_spending_breakdown`, `get_spending`, `compare_periods`
-- [ ] **M** Hesaplar/kartlar ekranı (`GET /accounts`, `GET /cards`, son senkron zamanı)
+- [x] **M** Hesaplar/kartlar ekranı (`GET /accounts`, `GET /cards`, son senkron zamanı) — Hesaplar sekmesi: hesaplar (bakiye, bakiye zamanı, kullanılabilir KMH, eksi bakiye kırmızı), kartlar (kredi kartında dönem borcu, asgari, son ödeme + kalan gün, limit doluluğu), banka bağlantıları (son güncelleme). Toplam/özet hesaplanmıyor — #1 `get_financial_overview`'den gelecek. Sahte backend'le testli
 - [ ] **M** İşlem listesi (sonsuz kaydırma, filtre, kategori düzeltme)
 - [ ] **M** Ana ekran iskeleti: mali tablo kartı (#1)
 
@@ -262,6 +262,8 @@ Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı ol
 
 **Öneri (⚖ Burakhan) — `GET /banks` yanıtına `supportsDecoupled` eklensin.** `BankDto` şu an `{hhsKod, name, logoUrl}`; `banks.supports_decoupled` sütunu var ama dönmüyor. Mobil "Banka uygulaması (ayrık GKD)" seçeneğini her bankada gösteriyor; desteklemeyen bankada `decoupled_not_supported` hatası mesajla gösteriliyor. Alan eklenirse seçenek sadece destekleyen bankalarda çıkar.
 
+**Öneri (⚖ Burakhan) — `GET /cards` `lastStatement` içine `currency` eklensin.** `card_statements.currency` sütunu var ama `StatementDto` döndürmüyor; mobil ekstre tutarlarını şimdilik TL gösteriyor. Döviz kartı/ekstresi gelirse yanlış sembol çıkar.
+
 ## 13. Bekleyen kararlar (⚖)
 
 | # | Konu | Seçenekler | Kim |
@@ -283,3 +285,4 @@ Fonksiyon adları ve alanlar `docs/backend-fonksiyon-listesi.md` ile tutarlı ol
 | 02.12.2026 | Memo (Claude) | Burakhan'ın 21.10 commit'i (`b83a0d5`, Flutter 3.35 paket sürümleri) üzerine rebase. Tek fark: `intl: 0.20.2` → `^0.20.2` — Flutter 3.47 `flutter_localizations` 0.20.3 istiyor, sabit sürümle `pub get` çözülmüyordu; 3.35'te yine 0.20.2 seçilir. Toplam 38 test geçiyor |
 | 03.12.2026 | Memo (Claude) | Hafta 1 mobil kapanışı: biyometrik kilit (`BiometricAuth`, `enterApp`), CI'a Flutter işi (3.35.x + stable), `dart fix` ile analiz temizliği, kökteki eski doküman kopyaları silindi. 45 test geçiyor. Hafta 1'de M için sadece platform klasörleri (⚖ org adı) kaldı |
 | 03.12.2026 | Memo (Claude) | Hafta 2 mobil: banka bağlama (banka listesi, TCKN, Y/A yöntemi, GKD dönüşü `fincopilot://gkd-donus`, ilerleme ekranı, bağlantı listesi + kaldırma). Deep link sabiti `callback` → `gkd-donus` düzeltildi. 60 test geçiyor; cihazda denenmedi. §12'ye `supportsDecoupled` önerisi |
+| 03.12.2026 | Memo (Claude) | Hafta 3 mobil: Hesaplar sekmesi — hesaplar (bakiye, KMH), kartlar (son ekstre, son ödeme), bağlantılar. 68 test geçiyor. §12'ye `StatementDto.currency` önerisi |
