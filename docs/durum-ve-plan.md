@@ -60,7 +60,7 @@ Kimlik: kendi sistemimiz — telefon + SMS kodu + PIN + JWT (HS256, access 15 dk
 CLAUDE.md                  Claude Code ana bağlamı (kararlar, kurallar, Faz 1–2 ayrıntıları)
 README.md                  Genel bakış + "Doğrulanması gerekenler" listesi
 docker-compose.yml         Şimdilik sadece sqlserver (fincopilot-sql, 1433)
-.github/workflows/ci.yml   CI (Flutter yok — eklenecek)
+.github/workflows/ci.yml   CI: Mock HHS + .NET + mobil (Flutter 3.35.x ve stable)
 docs/
   mimari.md                Mimari
   veritabani.md            ER diyagramı + tüm tablolar + seed kategorileri
@@ -75,8 +75,7 @@ api/                       .NET backend — Faz 2 BİTTİ (89 birim + 67 integra
   src/FinCopilot.Domain | Application | Infrastructure | Api | Worker
   tests/FinCopilot.UnitTests | IntegrationTests | E2ETests
 ai-service/                Sadece README — BAŞLANMADI
-mobile/                    Flutter iskeleti — 9 ekran, backend'e BAĞLI DEĞİL
-mimari.md, veritabani.md, yol-plani.md   (kökte) docs/ altındakilerin ESKİ kopyaları → silinecek
+mobile/                    Flutter — kimlik akışı backend'e bağlı; banka/veri ekranları hâlâ mock
 ```
 
 ## 5. Ortamı çalıştırma (PowerShell, repo kökünden)
@@ -168,7 +167,7 @@ PDF'deki numaralarla:
 | Faz 0 – Dokümanlar | ✅ | |
 | Faz 1 – Mock HHS | ✅ | 36 test |
 | Faz 2 – .NET backend | ✅ | Auth, rıza, senkron, olaylar, E2E, CI |
-| Faz 2 – Mobil | 🟡 | İskelet var, backend'e bağlı değil, Android/iOS platform klasörleri yok |
+| Faz 2 – Mobil | 🟡 | Kimlik akışı + biyometrik kilit bitti (45 test, CI'da); Android/iOS platform klasörleri ve banka bağlama kaldı |
 | Faz 3 – Zenginleştirme (ai-service) | ⬜ | Başlanmadı |
 | Faz 4 – Analitik + kural motoru | ⬜ | Tablolar migration'da hazır, kod yok |
 | Faz 5 – LLM | ⏸ | 5 Ocak kararı |
@@ -178,16 +177,16 @@ PDF'deki numaralarla:
 ## 10. Bilinen sorunlar ve borçlar
 
 **Mobil (`mobile/`)**
-- [ ] **Android/iOS platform klasörleri yok** (sadece `web/`). `flutter create --platforms=android,ios --org <org> .` ile oluşturulmalı. ⚖ Karar gerekli: paket adı / org (ör. `com.fincopilot`).
+- [ ] **Android/iOS platform klasörleri yok** (sadece `web/`). `flutter create --platforms=android,ios --org <org> .` ile oluşturulmalı. ⚖ Karar gerekli: paket adı / org (ör. `com.fincopilot`). Oluşturulunca biyometri için: Android `MainActivity` → `FlutterFragmentActivity` + `USE_BIOMETRIC` izni; iOS `Info.plist` → `NSFaceIDUsageDescription`. (Bunlar yoksa biyometri sessizce "yok" sayılır, PIN'e düşülür.)
 - [x] `lib/core/constants/api_constants.dart` backend'le uyuşmuyor: `baseUrl` `http://10.0.2.2:5000/api` → `http://localhost:8080` (adb reverse ile) ve `--dart-define=API_BASE_URL=...` ile değiştirilebilir olmalı; `/auth/verify-otp` diye uç yok (doğrusu `/auth/otp` + `register`/`login`); var olmayan uçlar (bkz. §6) kaldırılmalı veya ilgili özellik yazılınca eklenmeli.
-- [ ] `flutter analyze` 25 info veriyor (`withOpacity` deprecated, `sort_constructors_first`); CI'a eklemeden önce temizlenmeli ya da `--no-fatal-infos` kullanılmalı.
+- [x] `flutter analyze` 25 info veriyor (`withOpacity` deprecated, `sort_constructors_first`); CI'a eklemeden önce temizlenmeli ya da `--no-fatal-infos` kullanılmalı. — `dart fix` ile temizlendi, "No issues found".
 - [x] `pin_screen.dart`: PIN cihazda düz metin saklanıyor ve kilit açma lokal karşılaştırma. **Yanlış** — PIN backend'e gider (`register`/`login`), cihazda PIN tutulmaz. Cihazda sadece refresh token + `deviceId`; uygulama kilidi için biyometrik (`local_auth`) veya PIN ile `login`.
-- [ ] Kilit ekranında her PIN girişi yeni bir `login` = yeni sunucu oturumu; eski oturum 30 gün açık kalıyor. Biyometrik görevinde ele alınmalı (ör. kilitte login yerine eski oturumu kapatmak ya da backend'e PIN doğrulama ucu — ⚖ Burakhan).
+- [ ] Kilit ekranında her PIN girişi yeni bir `login` = yeni sunucu oturumu; eski oturum 30 gün açık kalıyor. Biyometriyle açılışta `login` yapılmıyor (mevcut oturum sürüyor), sorun sadece PIN yolunda kaldı. Çözüm seçenekleri: backend'e oturumu değiştirmeyen PIN doğrulama ucu ya da `login`'de aynı cihazın eski oturumunu kapatmak — ⚖ Burakhan.
 - [ ] Kayıtta SMS kodu ancak `register` anında doğrulanıyor (ayrı doğrulama ucu yok); kod yanlışsa kullanıcı ad + PIN girdikten sonra öğreniyor ve OTP ekranına dönüyor. İstenirse backend'e `POST /auth/otp/verify` eklenebilir (⚖ Burakhan).
-- [ ] Ekranlarda mock veri: `bank_connect_screen.dart` (`_mockBanks`), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar). TODO'lar: `otp_screen.dart:61,80`, `login_screen.dart:39`, `bank_connect_screen.dart:32`, `home_screen.dart:20,27`, `api_client.dart:27`.
-- [ ] `deviceId` üretimi ve saklama yok (ilk açılışta UUID, secure storage).
+- [ ] Ekranlarda mock veri: `bank_connect_screen.dart` (`_mockBanks`), `chat_screen.dart` (sahte cevap), `home_screen.dart` (sabit kartlar). Kimlik ekranlarındaki TODO'lar kapandı; kalanlar banka/ana ekran/sohbet.
+- [x] `deviceId` üretimi ve saklama yok (ilk açılışta UUID, secure storage).
 - [ ] Deep link `fincopilot://gkd-donus` Android intent-filter / iOS URL scheme tanımı yok (platform klasörleri gelince).
-- [ ] CI'da Flutter adımı yok.
+- [x] CI'da Flutter adımı yok.
 
 **Backend (`api/`)**
 - [ ] `installments` tablosu senkronda doldurulmuyor; `card_transactions.installment_count` var. `extract_installments` yazılmalı (#2 ve #7 buna bağlı).
@@ -196,7 +195,7 @@ PDF'deki numaralarla:
 - [ ] Açık konular (CLAUDE.md): Data Protection anahtarlarının üretimde ayrıca şifrelenmesi, gerçek SMS sağlayıcısı (şimdi `LoggingSmsSender`), logout sonrası access token 15 dk geçerli.
 
 **Repo**
-- [ ] Kökteki `mimari.md`, `veritabani.md`, `yol-plani.md` eski kopyalar (biri ".NET 8" diyor) → silinmeli; tek kaynak `docs/`.
+- [x] Kökteki `mimari.md`, `veritabani.md`, `yol-plani.md` eski kopyalar (biri ".NET 8" diyor) → silinmeli; tek kaynak `docs/`.
 - [ ] ÖHVPS doğrulanacaklar: kök `README.md` §"Doğrulanması gerekenler" ve `mock-hhs/README.md` sonu (08/09 alan adları, `isller`, sayfalama başlıkları, kota kapsamı, ayrık GKD yetKod, olay gövdesi, v2.0.1 farkları).
 
 ## 11. Haftalık plan ve görev takibi
@@ -207,9 +206,9 @@ Sahip: **B** = Burakhan, **M** = Memo. Bir görev başlamadan önce gereken uç 
 - [ ] **M** Android/iOS platform klasörleri (⚖ org adı), cleartext debug izni, `fincopilot://gkd-donus` deep link tanımı
 - [x] **M** `api_constants` düzeltmesi + `--dart-define` base URL; Dio `AuthInterceptor`: access token ekleme, 401'de `/auth/refresh` + tek tekrar, refresh başarısızsa çıkış — paralel 401'ler tek refresh paylaşır; `ApiException.code` ProblemDetails'ten okunur; 7 birim testi (`test/core/api/auth_interceptor_test.dart`)
 - [x] **M** `deviceId` üretimi; onboarding akışı: telefon → `POST /auth/otp` → kod → (yeni kullanıcı) ad + PIN → `register` / (kayıtlı) `login`; `device_verification_required` dalı; ProblemDetails `code` → kullanıcı mesajı eşlemesi — backend kayıtlı/kayıtsız ayrımını sızdırmadığı için girişte "Giriş Yap" / "Hesap Oluştur" seçimi var; kayıtlı cihazda giriş SMS'siz (sadece PIN). Sahte backend'le birim + widget testleri var; **gerçek backend'le henüz denenmedi**
-- [ ] **M** Lokal PIN saklamayı kaldır; kilit ekranı = biyometrik veya PIN ile `login` — lokal PIN kaldırıldı, kilit ekranı kayıtlı telefon + PIN ile `login` yapıyor; **biyometrik kaldı**
-- [ ] **M** CI'a Flutter işi: `flutter pub get`, `dart run build_runner build`, `flutter analyze`, `flutter test`
-- [ ] **M** Kökteki eski doküman kopyalarını sil
+- [x] **M** Lokal PIN saklamayı kaldır; kilit ekranı = biyometrik veya PIN ile `login` — girişten sonra biyometri bir kez öneriliyor; açıksa kilit ekranı önce biyometri (login'siz), başarısızsa PIN ile `login`; hesap değişince tercih sıfırlanıyor. Cihazda denenmedi (platform klasörü + Android/iOS ayarı gerekiyor, bkz. §10)
+- [x] **M** CI'a Flutter işi: `flutter pub get`, `dart run build_runner build`, `flutter analyze`, `flutter test` — matris: Flutter 3.35.x (pubspec alt sınırı) ve stable
+- [x] **M** Kökteki eski doküman kopyalarını sil
 - [ ] **B** `ai-service` iskeleti (FastAPI, Dockerfile, pytest, CI'a ekle); .NET ↔ ai-service iletişimi ⚖ (HTTP çağrısı mı, Worker'dan toplu iş mi)
 - [ ] **B** Kategorizasyon katman 1–3: islAmc/islTur → regex temizliği → merchant sözlüğü + fuzzy match → keyword kuralları; senkron sonrası işlemlere `category_id`/`merchant_id` yazılması
 
@@ -281,3 +280,4 @@ _(henüz boş)_
 | 02.12.2026 | Memo (Claude) | Mobil: `api_constants` backend'e hizalandı (`API_BASE_URL` dart-define), `AuthInterceptor` yeniden yazıldı (tek refresh, tek tekrar, oturum bitince girişe dönüş), `ApiException.code`; 8 test geçiyor |
 | 02.12.2026 | Memo (Claude) | Mobil: kayıt/giriş akışı backend'e bağlandı (`AuthRepository`, `AuthFlow`, ad ekranı, PIN modları create/login/unlock), `deviceId`, lokal PIN kaldırıldı, hata kodu → Türkçe mesaj. `pin_code_fields` çift dispose ve hata mesajının anında silinmesi düzeltildi. 35 test geçiyor; gerçek backend'le denenmedi (makinede Docker yok) |
 | 02.12.2026 | Memo (Claude) | Burakhan'ın 21.10 commit'i (`b83a0d5`, Flutter 3.35 paket sürümleri) üzerine rebase. Tek fark: `intl: 0.20.2` → `^0.20.2` — Flutter 3.47 `flutter_localizations` 0.20.3 istiyor, sabit sürümle `pub get` çözülmüyordu; 3.35'te yine 0.20.2 seçilir. Toplam 38 test geçiyor |
+| 03.12.2026 | Memo (Claude) | Hafta 1 mobil kapanışı: biyometrik kilit (`BiometricAuth`, `enterApp`), CI'a Flutter işi (3.35.x + stable), `dart fix` ile analiz temizliği, kökteki eski doküman kopyaları silindi. 45 test geçiyor. Hafta 1'de M için sadece platform klasörleri (⚖ org adı) kaldı |
