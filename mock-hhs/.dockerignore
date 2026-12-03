@@ -1,0 +1,11 @@
+# İmaja sadece app/ ve requirements.txt gerekir (bkz. Dockerfile).
+# Yerel sanal ortam ve çalışma durumu girmesin: mock_hhs.db, Mock HHS açıkken kilitli olur.
+.venv/
+venv/
+*.db
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+scripts/
+.env
