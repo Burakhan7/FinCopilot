@@ -32,6 +32,8 @@ public interface IAppDbContext
     DbSet<Category> Categories { get; }
     DbSet<Merchant> Merchants { get; }
     DbSet<MerchantAlias> MerchantAliases { get; }
+    DbSet<UserCategoryRule> UserCategoryRules { get; }
+    DbSet<CategoryCorrection> CategoryCorrections { get; }
     DbSet<RecurringItem> RecurringItems { get; }
 
     DbSet<Alert> Alerts { get; }

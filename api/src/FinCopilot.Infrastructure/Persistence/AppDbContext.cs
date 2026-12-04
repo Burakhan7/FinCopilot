@@ -35,6 +35,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Merchant> Merchants => Set<Merchant>();
     public DbSet<MerchantAlias> MerchantAliases => Set<MerchantAlias>();
+    public DbSet<UserCategoryRule> UserCategoryRules => Set<UserCategoryRule>();
+    public DbSet<CategoryCorrection> CategoryCorrections => Set<CategoryCorrection>();
     public DbSet<RecurringItem> RecurringItems => Set<RecurringItem>();
 
     public DbSet<Alert> Alerts => Set<Alert>();

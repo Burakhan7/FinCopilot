@@ -1,9 +1,11 @@
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Consents;
+using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Identity;
 using FinCopilot.Domain.Outputs;
 using Microsoft.EntityFrameworkCore;
+using FinCopilot.Infrastructure.Persistence.Seed;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FinCopilot.IntegrationTests;
@@ -29,13 +31,52 @@ public class SchemaTests(ApiFactory factory)
         UpdatedAt = DateTimeOffset.UtcNow,
     };
 
+    private static UserCategoryRule NewRule(Guid userId, string key) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        MatchKey = key,
+        CategoryId = CategoryCatalog.IdOf("market"),
+        CreatedAt = DateTimeOffset.UtcNow,
+        UpdatedAt = DateTimeOffset.UtcNow,
+    };
+
     [Fact]
     public async Task Categories_are_seeded()
     {
         await using var db = factory.CreateDbContext();
 
-        Assert.Equal(14, await db.Categories.CountAsync());
-        Assert.True(await db.Categories.AnyAsync(c => c.Slug == "maas" && c.IsIncome));
+        var categories = await db.Categories.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
+        Assert.Equal(CategoryCatalog.All.Count, categories.Count);
+        Assert.All(CategoryCatalog.All, expected =>
+        {
+            var c = Assert.Single(categories, x => x.Id == expected.Id);
+            Assert.Equal((expected.Slug, expected.ParentId, expected.IsIncome, expected.IsTransfer),
+                (c.Slug, c.ParentId, c.IsIncome, c.IsTransfer));
+        });
+    }
+
+    [Fact]
+    public async Task Merchants_and_aliases_are_seeded()
+    {
+        await using var db = factory.CreateDbContext();
+
+        Assert.Equal(MerchantCatalog.Merchants.Count(), await db.Merchants.CountAsync());
+        var getirYemek = await db.MerchantAliases.SingleAsync(a => a.Pattern == "GETIR YEMEK");
+        Assert.Equal(CategoryCatalog.IdOf("yeme-icme"), getirYemek.CategoryId);
+        Assert.Equal("seed", getirYemek.Source);
+    }
+
+    [Fact]
+    public async Task User_category_rule_is_unique_per_key()
+    {
+        var user = NewUser();
+        await using var db = factory.CreateDbContext();
+        db.Add(user);
+        db.Add(NewRule(user.Id, "m:1"));
+        db.Add(NewRule(user.Id, "m:1"));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]
@@ -98,12 +139,23 @@ public class SchemaTests(ApiFactory factory)
             db.Add(new Transaction { AccountId = account.Id, IslNo = "T1", Amount = 99.90m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow });
             db.Add(new BalanceSnapshot { AccountId = account.Id, BkyTtr = 1234.50m, ParaBirimi = "TRY", BkyZmn = DateTimeOffset.UtcNow, Source = "sync" });
             db.Add(new Installment { CardTransactionId = cardTx.Id, CardId = card.Id, InstallmentNo = 1, TotalInstallments = 3, Amount = 400m, DueMonth = new DateOnly(2026, 11, 1) });
+            db.Add(NewRule(user.Id, "MIGROS"));
+            db.Add(new CategoryCorrection
+            {
+                Id = Guid.NewGuid(), UserId = user.Id, TransactionKind = "card", TransactionId = cardTx.Id,
+                OldCategoryId = CategoryCatalog.IdOf("diger"), OldSource = CategorySource.Ml, OldConfidence = 0.41m, ModelVersion = "v1",
+                NewCategoryId = CategoryCatalog.IdOf("market"), DescriptionNormalized = "MIGROS", Direction = "B", Amount = 1200m,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
             await db.SaveChangesAsync();
         }
 
         await using (var db = factory.CreateDbContext())
         {
             await db.Users.Where(u => u.Id == user.Id).ExecuteDeleteAsync();
+
+            Assert.False(await db.UserCategoryRules.AnyAsync(r => r.UserId == user.Id));
+            Assert.False(await db.CategoryCorrections.AnyAsync(c => c.UserId == user.Id));
 
             Assert.False(await db.UserSessions.AnyAsync(s => s.UserId == user.Id));
             Assert.False(await db.UserDevices.AnyAsync(d => d.UserId == user.Id));

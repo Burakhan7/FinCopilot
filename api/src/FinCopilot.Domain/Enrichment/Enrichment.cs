@@ -8,7 +8,28 @@ public class Category
     public int? ParentId { get; set; }
     public string? Icon { get; set; }
     public bool IsIncome { get; set; }
+
+    /// <summary>
+    /// Para kullanıcının kendi varlıkları arasında ya da başka bir kalemde zaten sayılan yere gidiyor
+    /// (kendi hesapları arası, kart borcu ödemesi, kişilere giden/gelen transfer): harcama/gelir dağılımına girmez.
+    /// </summary>
+    public bool IsTransfer { get; set; }
     public int SortOrder { get; set; }
+}
+
+/// <summary>İşlem kategorisinin hangi aşamada belirlendiği (<c>category_source</c>).</summary>
+public static class CategorySource
+{
+    /// <summary>Kesin kural (kendi hesapları arası vb.).</summary>
+    public const string Rule = "rule";
+    /// <summary>Kullanıcı düzeltmesi ya da kullanıcı kuralı; hiçbir aşama ezmez.</summary>
+    public const string User = "user";
+    public const string IslAmc = "islAmc";
+    public const string IslTur = "islTur";
+    /// <summary>İşyeri eşleştirme (<see cref="MerchantAlias"/>).</summary>
+    public const string Alias = "alias";
+    public const string Ml = "ml";
+    public const string Llm = "llm";
 }
 
 public class Merchant
@@ -31,6 +52,60 @@ public class MerchantAlias
     public required string PatternType { get; set; }
     /// <summary>seed / ml / llm / user</summary>
     public required string Source { get; set; }
+
+    /// <summary>
+    /// Bu kalıba özel kategori; boşsa işyerinin varsayılanı. Örn. BILETIX genelde eğlence, "BILETIX * ULASIM" ulaşım.
+    /// LLM sonucu önbelleğe alınırken kategori de burada tutulur.
+    /// </summary>
+    public int? CategoryId { get; set; }
+}
+
+/// <summary>Kullanıcının "bu işyerinin hepsine uygula" dediği kural; kategorizasyonda kesin kurallardan sonra ilk sırada.</summary>
+public class UserCategoryRule
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    /// <summary>İşyeri kimliği varsa "m:{merchantId}", yoksa normalize karşı taraf/açıklama anahtarı.</summary>
+    public required string MatchKey { get; set; }
+    public int CategoryId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// Kullanıcının kategori düzeltmesi. Federe öğrenmenin (İP7) eğitim verisidir: her satır modelin girdilerini ve
+/// düzeltme anındaki tahmini taşır, kullanıcı bazında bölümlenir (her kullanıcı bir istemci). Veri minimizasyonu:
+/// ham açıklama değil normalize hâli saklanır, kişi adları maskelenir; IBAN/TCKN yok.
+/// </summary>
+public class CategoryCorrection
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    /// <summary>account / card</summary>
+    public required string TransactionKind { get; set; }
+    public Guid TransactionId { get; set; }
+
+    // Düzeltme anındaki tahmin
+    public int? OldCategoryId { get; set; }
+    public string? OldSource { get; set; }
+    public decimal? OldConfidence { get; set; }
+    public string? ModelVersion { get; set; }
+
+    public int NewCategoryId { get; set; }
+    /// <summary>Kullanıcı "bu işyerinin hepsine uygula" dedi mi.</summary>
+    public bool AppliedToMerchant { get; set; }
+
+    // Modelin girdileri (ai-service /categorize ile aynı özellikler)
+    public required string DescriptionNormalized { get; set; }
+    public string? CounterpartyKey { get; set; }
+    public string? IslTur { get; set; }
+    public string? IslAmc { get; set; }
+    /// <summary>B / A</summary>
+    public required string Direction { get; set; }
+    public string? Kanal { get; set; }
+    public decimal Amount { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 public class RecurringItem

@@ -87,6 +87,8 @@ mobile/      Flutter (Faz 2 sonu – boş)
 
 **TCKN düzeltme ✅:** `PUT /me/tckn` değiştirirken SMS bileti + PIN, sadece onaylı (K) banka yokken; bekleyen rızalar bankada iptal. Mobil: banka dönüşünde iptal kodu 08 (kimlik uyuşmazlığı) → "Kimlik numaramı düzelt", banka bağla ekranında maskeli TCKN + Düzenle (`/tckn`) — toplam 95 birim + 95 integration + 4 E2E, mobil 23 test.
 
+**İP4-1 ✅ Kategori altyapısı:** `CategoryCatalog` (32 sabit kimlikli kategori, `is_transfer`), `MerchantCatalog` seed (Mock şablonları + zincirler, kalıba özel kategori `merchant_aliases.category_id`), `user_category_rules`, `category_corrections` (federe öğrenme girdileri + tahmin anı), KVKK cascade — toplam 100 birim + 97 integration + 4 E2E. Plan: [docs/ip4-ip5-plan.md](docs/ip4-ip5-plan.md).
+
 **Backend'i çalıştırma:** bkz. [api/README.md](api/README.md) (`docker compose up -d sqlserver` → `dotnet ef database update` → Api `http://localhost:8080`).
 
 **Açık konular (sonra sorulacak):**

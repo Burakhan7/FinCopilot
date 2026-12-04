@@ -1,5 +1,6 @@
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Identity;
+using FinCopilot.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,22 +16,12 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         b.Property(x => x.Icon).HasMaxLength(64);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.NoAction);
 
-        // docs/veritabani.md seed listesi
-        b.HasData(
-            new Category { Id = 1, Slug = "market", NameTr = "Market", SortOrder = 1 },
-            new Category { Id = 2, Slug = "yeme-icme", NameTr = "Yeme-İçme", SortOrder = 2 },
-            new Category { Id = 3, Slug = "ulasim", NameTr = "Ulaşım", SortOrder = 3 },
-            new Category { Id = 4, Slug = "fatura", NameTr = "Fatura", SortOrder = 4 },
-            new Category { Id = 5, Slug = "kira", NameTr = "Kira", SortOrder = 5 },
-            new Category { Id = 6, Slug = "abonelik", NameTr = "Abonelik", SortOrder = 6 },
-            new Category { Id = 7, Slug = "saglik", NameTr = "Sağlık", SortOrder = 7 },
-            new Category { Id = 8, Slug = "egitim", NameTr = "Eğitim", SortOrder = 8 },
-            new Category { Id = 9, Slug = "eglence", NameTr = "Eğlence", SortOrder = 9 },
-            new Category { Id = 10, Slug = "giyim", NameTr = "Giyim", SortOrder = 10 },
-            new Category { Id = 11, Slug = "maas", NameTr = "Maaş", IsIncome = true, SortOrder = 11 },
-            new Category { Id = 12, Slug = "transfer", NameTr = "Transfer", SortOrder = 12 },
-            new Category { Id = 13, Slug = "banka-masrafi", NameTr = "Banka Masrafı", SortOrder = 13 },
-            new Category { Id = 14, Slug = "diger", NameTr = "Diğer", SortOrder = 14 });
+        // Sabit kimlikli birleşik liste (K1); bkz. CategoryCatalog
+        b.HasData(CategoryCatalog.All.Select(c => new Category
+        {
+            Id = c.Id, Slug = c.Slug, NameTr = c.NameTr, ParentId = c.ParentId, Icon = c.Icon,
+            IsIncome = c.IsIncome, IsTransfer = c.IsTransfer, SortOrder = c.SortOrder,
+        }));
     }
 }
 
@@ -44,6 +35,7 @@ internal sealed class MerchantConfiguration : IEntityTypeConfiguration<Merchant>
         b.Property(x => x.LogoUrl).HasMaxLength(512);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.DefaultCategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasMany(x => x.Aliases).WithOne().HasForeignKey(a => a.MerchantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasData(MerchantCatalog.Merchants);
     }
 }
 
@@ -51,8 +43,45 @@ internal sealed class MerchantAliasConfiguration : IEntityTypeConfiguration<Merc
 {
     public void Configure(EntityTypeBuilder<MerchantAlias> b)
     {
+        b.Property(x => x.Pattern).HasMaxLength(256);
         b.Property(x => x.PatternType).HasMaxLength(16);
         b.Property(x => x.Source).HasMaxLength(16);
+        b.HasIndex(x => new { x.PatternType, x.Pattern }).IsUnique();
+        b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasData(MerchantCatalog.Aliases);
+    }
+}
+
+internal sealed class UserCategoryRuleConfiguration : IEntityTypeConfiguration<UserCategoryRule>
+{
+    public void Configure(EntityTypeBuilder<UserCategoryRule> b)
+    {
+        b.Property(x => x.MatchKey).HasMaxLength(256);
+        b.HasIndex(x => new { x.UserId, x.MatchKey }).IsUnique();
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
+
+internal sealed class CategoryCorrectionConfiguration : IEntityTypeConfiguration<CategoryCorrection>
+{
+    public void Configure(EntityTypeBuilder<CategoryCorrection> b)
+    {
+        b.Property(x => x.TransactionKind).HasMaxLength(16);
+        b.Property(x => x.OldSource).HasMaxLength(16);
+        b.Property(x => x.OldConfidence).HasPrecision(5, 4);
+        b.Property(x => x.ModelVersion).HasMaxLength(64);
+        b.Property(x => x.DescriptionNormalized).HasMaxLength(512);
+        b.Property(x => x.CounterpartyKey).HasMaxLength(128);
+        b.Property(x => x.IslTur).HasMaxLength(16);
+        b.Property(x => x.IslAmc).HasMaxLength(16);
+        b.Property(x => x.Direction).HasMaxLength(1);
+        b.Property(x => x.Kanal).HasMaxLength(16);
+        // Federe öğrenmede kullanıcı = istemci: veri kullanıcı bazında, zamana göre okunur.
+        b.HasIndex(x => new { x.UserId, x.CreatedAt });
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Category>().WithMany().HasForeignKey(x => x.OldCategoryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Category>().WithMany().HasForeignKey(x => x.NewCategoryId).OnDelete(DeleteBehavior.NoAction);
     }
 }
 

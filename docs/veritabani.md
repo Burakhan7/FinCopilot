@@ -38,6 +38,9 @@ erDiagram
     card_transactions }o--o| categories : in
     card_transactions }o--o| recurring_items : part_of
     users ||--o{ recurring_items : has
+    users ||--o{ user_category_rules : sets
+    users ||--o{ category_corrections : makes
+    merchant_aliases }o--o| categories : override
     users ||--o{ alerts : receives
     users ||--o{ savings_events : earns
     users ||--o{ goals : sets
@@ -140,6 +143,20 @@ erDiagram
         int id PK
         nvarchar slug UK
         int parent_id FK
+        bit is_transfer
+    }
+    user_category_rules {
+        uniqueidentifier id PK
+        uniqueidentifier user_id FK
+        nvarchar match_key
+        int category_id FK
+    }
+    category_corrections {
+        uniqueidentifier id PK
+        uniqueidentifier user_id FK
+        int old_category_id FK
+        int new_category_id FK
+        nvarchar description_normalized
     }
     recurring_items {
         uniqueidentifier id PK
@@ -228,9 +245,11 @@ erDiagram
 ### Zenginleştirme
 | Tablo | Sütunlar | Not |
 |---|---|---|
-| `categories` | id, slug (UK), name_tr, parent_id, icon, is_income, sort_order | Seed: market, yeme-içme, ulaşım, fatura, kira, abonelik, sağlık, eğitim, eğlence, giyim, maaş, transfer, banka-masrafı, diğer |
-| `merchants` | id, canonical_name (UK), display_name, logo_url, default_category_id | "MIGROS 4521 KADIKOY" → Migros |
-| `merchant_aliases` | id, merchant_id, pattern, pattern_type (exact/prefix/regex), source (seed/ml/llm/user) | LLM sonucu buraya önbelleklenir |
+| `categories` | id, slug (UK), name_tr, parent_id, icon, is_income, is_transfer, sort_order | Seed: `CategoryCatalog` (K1), sabit kimlikli 32 kategori: 21 gider (fatura altında elektrik/doğalgaz/su/telefon-internet), 6 gelir, kendi-hesapları-arası. `is_transfer` olanlar (kart borcu ödemesi, giden/gelen transfer, kendi hesapları arası) harcama/gelir analizine girmez |
+| `merchants` | id, canonical_name (UK), display_name, logo_url, default_category_id | "MIGROS 4521 KADIKOY" → Migros. Seed: `MerchantCatalog` (Mock şablonları + yaygın zincirler, sabit GUID). Pazar yerlerinde (Trendyol, Hepsiburada, Amazon, n11) varsayılan kategori yok → ML |
+| `merchant_aliases` | id, merchant_id, pattern, pattern_type (exact/prefix/regex), source (seed/ml/llm/user), category_id · **UK** (pattern_type, pattern) | Kalıplar normalize açıklamaya uygulanır, en uzun eşleşme kazanır. `category_id` kalıba özel kategori (GETIR YEMEK → yeme-içme); boşsa işyerininki. LLM sonucu buraya önbelleklenir |
+| `user_category_rules` | id, user_id, match_key ("m:{merchantId}" ya da normalize anahtar), category_id, created_at, updated_at · **UK** (user_id, match_key) | "Bu işyerinin hepsine uygula" (K6); kesin kurallardan sonra ilk sırada |
+| `category_corrections` | id, user_id, transaction_kind (account/card), transaction_id, old_category_id, old_source, old_confidence, model_version, new_category_id, applied_to_merchant, description_normalized, counterparty_key, isl_tur, isl_amc, direction, kanal, amount, created_at · IX (user_id, created_at) | Her düzeltme (K6). Federe öğrenme (İP7) verisi: modelin girdileri + o anki tahmin, kullanıcı = istemci. Ham açıklama, IBAN, TCKN yok; kişi adı maskeli |
 | `recurring_items` | id, user_id, type (subscription/rent/dues/salary/bill/loan/other), name, counterparty_key, merchant_id, expected_amount, amount_tolerance, period_days, day_of_month, last_seen_at, next_expected_date, status (suggested/confirmed/rejected/manual), source (islAmc/pattern/manual) | Onay ekranı `suggested` olanları gösterir |
 
 ### Çıktılar
@@ -249,7 +268,7 @@ erDiagram
 - `recurring_items (user_id, status)`
 
 ## 4. Silme zinciri
-`users → consents → (consent_tokens, sync_jobs, accounts → transactions/balance_snapshots, cards → card_statements/card_transactions → installments)` ve `users → user_devices, user_sessions, user_settings, recurring_items, alerts, savings_events, goals` **cascade**. SQL Server çoklu cascade yolunu kabul etmediği için ikincil FK'ler (`accounts.user_id`, `cards.user_id`, `installments.card_id`, `user_sessions.user_device_id`, kategori/mağaza/tekrar bağlantıları) `NO ACTION`. Kullanıcı silinince tüm verisi tek komutla gider (KVKK; integration testiyle doğrulandı).
+`users → consents → (consent_tokens, sync_jobs, accounts → transactions/balance_snapshots, cards → card_statements/card_transactions → installments)` ve `users → user_devices, user_sessions, user_settings, recurring_items, user_category_rules, category_corrections, alerts, savings_events, goals` **cascade**. SQL Server çoklu cascade yolunu kabul etmediği için ikincil FK'ler (`accounts.user_id`, `cards.user_id`, `installments.card_id`, `user_sessions.user_device_id`, kategori/mağaza/tekrar bağlantıları) `NO ACTION`. Kullanıcı silinince tüm verisi tek komutla gider (KVKK; integration testiyle doğrulandı).
 
 ## 5. Kurallar
 - ÖHVPS'ten gelen kayıtlar **upsert** edilir; tekillik ÖHVPS anahtarlarıyla (`isl_no`, `islem_no`, `hsp_ref`, `kart_ref`).
