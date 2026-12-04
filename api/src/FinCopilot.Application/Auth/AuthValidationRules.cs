@@ -16,6 +16,10 @@ public static class AuthValidationRules
     public static IRuleBuilderOptions<T, string> ValidOtpCode<T>(this IRuleBuilder<T, string> rule) =>
         rule.Matches(@"^\d{6}$").WithMessage("Doğrulama kodu 6 haneli olmalı.");
 
+    /// <summary>32 baytlık base64url bilet (43 karakter).</summary>
+    public static IRuleBuilderOptions<T, string> ValidVerificationToken<T>(this IRuleBuilder<T, string> rule) =>
+        rule.Matches(@"^[A-Za-z0-9_-]{43}$").WithMessage("Doğrulama bileti geçersiz.");
+
     public static IRuleBuilderOptions<T, string> ValidDeviceId<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty().MaximumLength(128);
 

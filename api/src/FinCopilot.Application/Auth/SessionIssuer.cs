@@ -1,4 +1,5 @@
 using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.Common;
 using FinCopilot.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +21,8 @@ public sealed class SessionIssuer(IAppDbContext db, ITokenService tokens, TimePr
         var previous = await db.UserSessions
             .Where(s => s.UserDeviceId == userDeviceId && s.RevokedAt == null)
             .ToListAsync(ct);
-        foreach (var s in previous)
+        // Bu istekte zaten kapatılmış olanların (ör. PIN sıfırlama) nedeni korunur.
+        foreach (var s in previous.Where(s => s.RevokedAt is null))
             Revoke(s, now, "relogin");
 
         var refreshToken = tokens.CreateRefreshToken();
@@ -38,6 +40,44 @@ public sealed class SessionIssuer(IAppDbContext db, ITokenService tokens, TimePr
         var access = tokens.CreateAccessToken(userId, session.Id);
         return new AuthTokens(access.Token, access.ExpiresAt, refreshToken, session.ExpiresAt);
     }
+
+    /// <summary>
+    /// Refresh token'ın geçerli oturumunu bulur. Döndürülmüş eski bir token tekrar geldiyse token çalınmış
+    /// olabilir: o oturum kapatılır (kaydedilir). Geçersizse 401 invalid_refresh_token.
+    /// </summary>
+    public async Task<UserSession> ResolveAsync(string refreshToken, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var hash = SecretHash.Sha256(refreshToken);
+
+        var session = await db.UserSessions.FirstOrDefaultAsync(s => s.RefreshTokenHash == hash, ct);
+        if (session is null)
+        {
+            var reused = await db.UserSessions.FirstOrDefaultAsync(s => s.PreviousRefreshTokenHash == hash && s.RevokedAt == null, ct);
+            if (reused is not null)
+            {
+                Revoke(reused, now, "reuse_detected");
+                await db.SaveChangesAsync(ct);
+            }
+            throw InvalidRefreshToken();
+        }
+
+        if (session.RevokedAt is not null || session.ExpiresAt <= now)
+            throw InvalidRefreshToken();
+        return session;
+    }
+
+    /// <summary>Kullanıcının bütün açık oturumlarını kapatır (kaydetmek çağıranın işi).</summary>
+    public async Task RevokeAllAsync(Guid userId, string reason, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var open = await db.UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null).ToListAsync(ct);
+        foreach (var s in open)
+            Revoke(s, now, reason);
+    }
+
+    public static AppProblemException InvalidRefreshToken() =>
+        AppProblemException.Unauthorized("invalid_refresh_token", "Oturumun süresi doldu. Tekrar giriş yapın.");
 
     public AuthTokens Rotate(UserSession session)
     {

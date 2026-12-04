@@ -29,13 +29,18 @@ dotnet run --project api/src/FinCopilot.Worker
 | Uç | Açıklama |
 |---|---|
 | `POST /auth/otp` `{phone}` | SMS kodu gönderir → `{challengeId, expiresAt}`. Development'ta kod hep `123456`, log'a `[SAHTE SMS]` olarak düşer |
-| `POST /auth/register` | `{phone, challengeId, code, fullName, pin, deviceId, platform}` → token'lar |
-| `POST /auth/login` | `{phone, pin, deviceId, platform, challengeId?, code?}`; yeni cihazda kodsuz istek `403 device_verification_required` |
+| `POST /auth/otp/verify` `{phone, challengeId, code}` | Kodu PIN adımından önce doğrular → `{verificationToken, expiresAt, registered}`. Bilet 10 dk, tek kullanımlık, telefona bağlı; DB'de sadece özeti. İşlem başarısız olursa (yanlış PIN vb.) bilet harcanmaz |
+| `POST /auth/register` | `{phone, verificationToken, fullName?, pin, deviceId, platform}` → token'lar (eski istemciler: `challengeId + code`) |
+| `POST /auth/login` | `{phone, pin, deviceId, platform, verificationToken?}`; yeni cihazda biletsiz istek `403 device_verification_required` (eski: `challengeId? + code?`) |
+| `POST /auth/unlock` `{refreshToken, pin, deviceId}` | Uygulama kilidi: cihazdaki oturum + PIN → oturum döndürülür (yeni oturum açılmaz). Yanlış PIN `401 invalid_pin` (kalan hak mesajda); token başka cihazdan gelirse oturum kapanır |
+| `POST /auth/pin/reset` `{phone, verificationToken, newPin, deviceId, platform}` | PIN'imi unuttum: kilit kalkar, **bütün** oturumlar kapanır (`pin_reset`), bu cihazda yenisi açılır |
 | `POST /auth/refresh` `{refreshToken}` | Token'ları döndürür; eski refresh tekrar kullanılırsa oturum kapanır |
 | `POST /auth/logout` | JWT ile; oturumu kapatır |
 | `GET /me` | JWT ile; profil |
 
-Hatalar ProblemDetails; istemci `code` alanına göre dallanır (`otp_invalid`, `otp_cooldown`, `otp_rate_limited`, `phone_already_registered`, `invalid_credentials`, `account_locked`, `device_verification_required`, `invalid_refresh_token`).
+Hatalı PIN sayacı `login` ve `unlock` için ortaktır (5 hata → 15 dk `423 account_locked`). Aynı SMS kodu / bilet / refresh token eşzamanlı iki istekte kullanılırsa ilki kazanır, ikincisi `409 concurrent_request` alır (EF eşzamanlılık belirteci).
+
+Hatalar ProblemDetails; istemci `code` alanına göre dallanır (`otp_invalid`, `otp_cooldown`, `otp_rate_limited`, `verification_invalid`, `phone_already_registered`, `invalid_credentials`, `invalid_pin`, `account_locked`, `device_verification_required`, `invalid_refresh_token`, `user_not_found`, `concurrent_request`).
 
 ## Banka bağlama uçları (JWT)
 | Uç | Açıklama |

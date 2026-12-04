@@ -17,6 +17,9 @@ abstract final class AppConstants {
   // PIN
   static const int pinLength = 6;
 
+  /// Uygulama bu süreden uzun arka planda kalırsa dönüşte PIN istenir.
+  static const Duration lockAfterBackground = Duration(minutes: 5);
+
   // Pagination
   static const int defaultPageSize = 20;
 

@@ -1,17 +1,58 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincopilot/core/constants/api_constants.dart';
+import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 
-/// Oturum bittiğinde (refresh token geçersiz) router'ı uyarır; router girişe yönlendirir.
+/// Uygulama oturumunun bellekteki durumu; router bunu dinler.
+/// - Kilitli: cihazda oturum (refresh token) olsa da PIN girilmeden korumalı ekranlar açılmaz.
+/// - Açılış, arka planda uzun kalma ([AppConstants.lockAfterBackground]) ve oturum bitişi kilitler.
 class SessionEvents extends ChangeNotifier {
-  void expired() => notifyListeners();
+  bool _unlocked = false;
+
+  /// Bu çalıştırmada PIN ile giriş/kilit açma yapıldı mı.
+  bool get isUnlocked => _unlocked;
+
+  void unlocked() {
+    _unlocked = true;
+    notifyListeners();
+  }
+
+  /// Uygulamayı kilitler (PIN ekranına dönülür); oturum korunur.
+  void lock() {
+    if (!_unlocked) return;
+    _unlocked = false;
+    notifyListeners();
+  }
+
+  /// Oturum bitti (refresh token geçersiz): girişe dönülür.
+  void expired() {
+    _unlocked = false;
+    notifyListeners();
+  }
 }
 
 final sessionEventsProvider = Provider<SessionEvents>((ref) {
   final events = SessionEvents();
-  ref.onDispose(events.dispose);
+  // Uygulama uzun süre arka planda kaldıysa dönüşte PIN istenir.
+  DateTime? hiddenAt;
+  final lifecycle = AppLifecycleListener(
+    onHide: () => hiddenAt = DateTime.now(),
+    onShow: () {
+      final since = hiddenAt;
+      hiddenAt = null;
+      if (since != null &&
+          DateTime.now().difference(since) >=
+              AppConstants.lockAfterBackground) {
+        events.lock();
+      }
+    },
+  );
+  ref.onDispose(() {
+    lifecycle.dispose();
+    events.dispose();
+  });
   return events;
 });
 
@@ -106,10 +147,14 @@ class AuthInterceptor extends Interceptor {
 
   static const _retriedKey = 'auth_retried';
 
+  /// Bearer gerektirmeyen uçlar; buradaki 401'ler (yanlış PIN vb.) oturum bitişi sayılmaz.
   static const _authPaths = {
     ApiConstants.otp,
+    ApiConstants.otpVerify,
     ApiConstants.register,
     ApiConstants.login,
+    ApiConstants.unlock,
+    ApiConstants.pinReset,
     ApiConstants.refreshToken,
   };
 

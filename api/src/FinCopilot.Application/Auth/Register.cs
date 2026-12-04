@@ -7,22 +7,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinCopilot.Application.Auth;
 
+/// <summary>
+/// Telefonun sahipliği <see cref="VerificationToken"/> (POST /auth/otp/verify) ya da eski istemciler için
+/// ChallengeId + Code ile kanıtlanır.
+/// </summary>
 public sealed record RegisterCommand(
     string Phone,
-    Guid ChallengeId,
-    string Code,
     string? FullName,
     string Pin,
     string DeviceId,
-    string Platform) : IRequest<AuthTokens>;
+    string Platform,
+    Guid? ChallengeId = null,
+    string? Code = null,
+    string? VerificationToken = null) : IRequest<AuthTokens>;
 
 public sealed class RegisterValidator : AbstractValidator<RegisterCommand>
 {
     public RegisterValidator()
     {
         RuleFor(x => x.Phone).ValidPhone();
-        RuleFor(x => x.ChallengeId).NotEmpty();
-        RuleFor(x => x.Code).ValidOtpCode();
+        RuleFor(x => x).Must(x => x.VerificationToken is not null || (x.ChallengeId is not null && x.Code is not null))
+            .WithName("VerificationToken").WithMessage("SMS doğrulaması gerekli.");
+        RuleFor(x => x.VerificationToken!).ValidVerificationToken().When(x => x.VerificationToken is not null);
+        When(x => x.VerificationToken is null && (x.ChallengeId is not null || x.Code is not null), () =>
+        {
+            RuleFor(x => x.ChallengeId).NotEmpty();
+            RuleFor(x => x.Code!).ValidOtpCode();
+        });
         // Ad soyad isteğe bağlı (mobil kayıt akışında alan yok); verilirse geçerli olmalı.
         RuleFor(x => x.FullName!).MinimumLength(2).MaximumLength(200).When(x => !string.IsNullOrWhiteSpace(x.FullName));
         RuleFor(x => x.Pin).ValidPin();
@@ -43,7 +54,7 @@ public sealed class RegisterHandler(
         var phone = PhoneNumber.Normalize(request.Phone);
 
         // Önce telefonun sahibi olduğunu kanıtlasın, sonra kayıtlı olup olmadığını söyleyelim.
-        await otp.VerifyAsync(request.ChallengeId, phone, request.Code, ct);
+        await otp.ProvePhoneAsync(phone, request.VerificationToken, request.ChallengeId, request.Code, ct);
 
         if (await db.Users.AnyAsync(u => u.Phone == phone, ct))
             throw AppProblemException.Conflict("phone_already_registered", "Bu telefon numarası zaten kayıtlı. Giriş yapın.");

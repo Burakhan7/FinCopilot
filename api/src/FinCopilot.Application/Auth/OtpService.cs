@@ -46,7 +46,61 @@ public sealed class OtpService(IAppDbContext db, ISmsSender sms, TimeProvider cl
     /// Kodu doğrular ve challenge'ı kullanılmış işaretler (kaydetmek çağıranın işi).
     /// Hatalı denemede sayaç hemen kaydedilir.
     /// </summary>
-    public async Task VerifyAsync(Guid challengeId, string phoneE164, string code, CancellationToken ct)
+    public async Task VerifyAsync(Guid challengeId, string phoneE164, string code, CancellationToken ct) =>
+        await CheckCodeAsync(challengeId, phoneE164, code, ct);
+
+    /// <summary>
+    /// Kodu doğrular ve karşılığında telefona bağlı, tek kullanımlık bir doğrulama bileti verir (kaydeder).
+    /// Bilet kaydı/yeni cihaz girişini/PIN sıfırlamayı PIN ekranından önce SMS adımında bitirmeyi sağlar.
+    /// Sadece özeti saklanır.
+    /// </summary>
+    public async Task<(string Token, DateTimeOffset ExpiresAt)> IssueTicketAsync(
+        Guid challengeId, string phoneE164, string code, CancellationToken ct)
+    {
+        var challenge = await CheckCodeAsync(challengeId, phoneE164, code, ct);
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        challenge.TicketHash = SecretHash.Sha256(token);
+        challenge.TicketExpiresAt = challenge.ConsumedAt!.Value + _o.VerificationTicketLifetime;
+        await db.SaveChangesAsync(ct);
+        return (token, challenge.TicketExpiresAt.Value);
+    }
+
+    /// <summary>Bileti bu telefon için kullanır (kaydetmek çağıranın işi; eşzamanlı ikinci kullanım kayıtta çakışır).</summary>
+    public async Task RedeemTicketAsync(string token, string phoneE164, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var hash = SecretHash.Sha256(token);
+        var challenge = await db.OtpChallenges.FirstOrDefaultAsync(c => c.TicketHash == hash, ct);
+
+        if (challenge is null || challenge.Phone != phoneE164 || challenge.TicketUsedAt is not null
+            || challenge.TicketExpiresAt <= now)
+            throw InvalidTicket();
+
+        challenge.TicketUsedAt = now;
+    }
+
+    /// <summary>
+    /// Telefonun sahipliğini kanıtlar: doğrulama bileti ya da (eski akış) challenge + kod.
+    /// İkisi de yoksa false döner; gerekip gerekmediğine çağıran karar verir.
+    /// </summary>
+    public async Task<bool> ProvePhoneAsync(string phoneE164, string? ticket, Guid? challengeId, string? code, CancellationToken ct)
+    {
+        if (ticket is not null)
+        {
+            await RedeemTicketAsync(ticket, phoneE164, ct);
+            return true;
+        }
+        if (challengeId is not null && code is not null)
+        {
+            await VerifyAsync(challengeId.Value, phoneE164, code, ct);
+            return true;
+        }
+        return false;
+    }
+
+    private async Task<OtpChallenge> CheckCodeAsync(Guid challengeId, string phoneE164, string code, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var challenge = await db.OtpChallenges.FirstOrDefaultAsync(c => c.Id == challengeId, ct);
@@ -63,10 +117,14 @@ public sealed class OtpService(IAppDbContext db, ISmsSender sms, TimeProvider cl
         }
 
         challenge.ConsumedAt = now;
+        return challenge;
     }
 
     private static string HashCode(Guid challengeId, string code) => SecretHash.Sha256($"{challengeId:N}:{code}");
 
     private static AppProblemException Invalid() =>
         AppProblemException.BadRequest("otp_invalid", "Doğrulama kodu hatalı veya süresi dolmuş.");
+
+    private static AppProblemException InvalidTicket() =>
+        AppProblemException.BadRequest("verification_invalid", "SMS doğrulamasının süresi dolmuş. Yeni kod isteyin.");
 }

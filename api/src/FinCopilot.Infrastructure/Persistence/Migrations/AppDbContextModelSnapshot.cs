@@ -1239,6 +1239,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnName("code_hash");
 
                     b.Property<DateTimeOffset?>("ConsumedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("consumed_at");
 
@@ -1256,8 +1257,27 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("phone");
 
+                    b.Property<DateTimeOffset?>("TicketExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("ticket_expires_at");
+
+                    b.Property<string>("TicketHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("ticket_hash");
+
+                    b.Property<DateTimeOffset?>("TicketUsedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("ticket_used_at");
+
                     b.HasKey("Id")
                         .HasName("pk_otp_challenges");
+
+                    b.HasIndex("TicketHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_otp_challenges_ticket_hash")
+                        .HasFilter("[ticket_hash] IS NOT NULL");
 
                     b.HasIndex("Phone", "CreatedAt")
                         .HasDatabaseName("ix_otp_challenges_phone_created_at");
@@ -1391,6 +1411,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnName("previous_refresh_token_hash");
 
                     b.Property<string>("RefreshTokenHash")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")

@@ -24,6 +24,13 @@ Content-Type: application/json
 
 { "phone": "{{telefon}}" }
 
+### A1b) Kodu doğrula → tek kullanımlık bilet (10 dk) + numara kayıtlı mı
+# @name dogrula
+POST {{api}}/auth/otp/verify
+Content-Type: application/json
+
+{ "phone": "{{telefon}}", "challengeId": "{{otp.response.body.$.challengeId}}", "code": "123456" }
+
 ### A2) Kayıt ol (sadece ilk seferde; sonra A3 yeterli)
 # @name kayit
 POST {{api}}/auth/register
@@ -31,8 +38,7 @@ Content-Type: application/json
 
 {
   "phone": "{{telefon}}",
-  "challengeId": "{{otp.response.body.$.challengeId}}",
-  "code": "123456",
+  "verificationToken": "{{dogrula.response.body.$.verificationToken}}",
   "fullName": "Mehmet Kaya",
   "pin": "482915",
   "deviceId": "elle-test",
@@ -56,6 +62,18 @@ Authorization: Bearer {{giris.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "tckn": "{{tckn}}" }
+
+### A6) Uygulama kilidi: cihazdaki oturum + PIN (oturum döndürülür)
+POST {{api}}/auth/unlock
+Content-Type: application/json
+
+{ "refreshToken": "{{giris.response.body.$.refreshToken}}", "pin": "482915", "deviceId": "elle-test" }
+
+### A7) PIN'imi unuttum (önce A1 + A1b): bütün oturumlar kapanır
+POST {{api}}/auth/pin/reset
+Content-Type: application/json
+
+{ "phone": "{{telefon}}", "verificationToken": "{{dogrula.response.body.$.verificationToken}}", "newPin": "730418", "deviceId": "elle-test", "platform": "android" }
 
 ### Deneme: yanlış PIN (5 kez → 15 dk kilit, 423)
 POST {{api}}/auth/login

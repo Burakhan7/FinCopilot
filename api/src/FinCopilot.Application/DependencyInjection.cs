@@ -23,6 +23,7 @@ public static class DependencyInjection
 
         services.AddScoped<OtpService>();
         services.AddScoped<SessionIssuer>();
+        services.AddScoped<PinGuard>();
         services.AddScoped<ConsentService>();
         services.AddScoped<BankDataWriter>();
         services.AddScoped<SyncService>();

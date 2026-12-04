@@ -10,6 +10,9 @@ public sealed class AuthOptions
     public TimeSpan OtpResendCooldown { get; set; } = TimeSpan.FromSeconds(60);
     public int OtpMaxPerHour { get; set; } = 5;
 
+    /// <summary>SMS kodu doğrulanınca verilen biletin ömrü (kayıt / yeni cihaz / PIN sıfırlama bu sürede tamamlanmalı).</summary>
+    public TimeSpan VerificationTicketLifetime { get; set; } = TimeSpan.FromMinutes(10);
+
     /// <summary>Sadece Development/Testing: her SMS kodu bu olur. Üretimde boş olmalı (Api açılışta kontrol eder).</summary>
     public string? OtpFixedCode { get; set; }
 

@@ -16,6 +16,7 @@ import 'package:fincopilot/features/chat/presentation/screens/chat_screen.dart';
 import 'package:fincopilot/router/shell_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final session = ref.read(sessionEventsProvider);
   return GoRouter(
     initialLocation: '/',
     debugLogDiagnostics: true,
@@ -51,9 +52,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/pin',
         name: 'pin',
+        // /pin?mode=create|login|unlock|reset&from=/hedef (web'de yeniden yüklemeye dayanıklı).
         builder: (context, state) {
-          final isSetup = state.extra as bool? ?? false;
-          return PinScreen(isSetup: isSetup);
+          final q = state.uri.queryParameters;
+          return PinScreen(mode: PinMode.parse(q['mode']), from: q['from']);
         },
       ),
 
@@ -95,8 +97,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
 
-    // Oturum bitince (AuthInterceptor) yönlendirme yeniden değerlendirilir.
-    refreshListenable: ref.read(sessionEventsProvider),
+    // Oturum bitince / kilitlenince yönlendirme yeniden değerlendirilir.
+    refreshListenable: session,
 
     redirect: (context, state) {
       final uri = state.uri;
@@ -109,12 +111,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         ).toString();
       }
 
-      // Oturum gerektiren ekranlara token olmadan girilemez.
-      if (!_protectedPaths.contains(uri.path)) return null;
+      // Oturum gerektiren ekranlar bu çalıştırmada PIN girilmeden açılmaz:
+      // cihazda oturum varsa kilit ekranı (sonra geri dönülür), yoksa giriş.
+      if (!_protectedPaths.contains(uri.path) || session.isUnlocked) {
+        return null;
+      }
       return ref
           .read(secureStorageProvider)
-          .getAccessToken()
-          .then((token) => token == null ? '/login' : null);
+          .getRefreshToken()
+          .then(
+            (token) => token == null
+                ? '/login'
+                : Uri(
+                    path: '/pin',
+                    queryParameters: {
+                      'mode': PinMode.unlock.name,
+                      'from': uri.toString(),
+                    },
+                  ).toString(),
+          );
     },
   );
 });

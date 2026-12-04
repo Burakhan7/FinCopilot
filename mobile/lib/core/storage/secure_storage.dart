@@ -12,7 +12,8 @@ class SecureStorageService {
 
   static const _keyAccessToken = 'access_token';
   static const _keyRefreshToken = 'refresh_token';
-  static const _keyPin = 'pin_hash';
+  /// Eski sürümler PIN'i cihazda düz metin tutuyordu; artık PIN sadece backend'de (özet) doğrulanır.
+  static const _keyLegacyPin = 'pin_hash';
   static const _keyOnboardingDone = 'onboarding_done';
   static const _keyPhone = 'phone';
   static const _keyDeviceId = 'device_id';
@@ -28,11 +29,8 @@ class SecureStorageService {
   Future<void> setRefreshToken(String token) =>
       _storage.write(key: _keyRefreshToken, value: token);
 
-  // PIN
-  Future<String?> getPin() => _storage.read(key: _keyPin);
-  Future<void> setPin(String pinHash) =>
-      _storage.write(key: _keyPin, value: pinHash);
-  Future<bool> hasPin() async => await _storage.read(key: _keyPin) != null;
+  /// Eski sürümden kalan yerel PIN kopyasını siler.
+  Future<void> removeLegacyPin() => _storage.delete(key: _keyLegacyPin);
 
   // Onboarding
   Future<bool> isOnboardingDone() async =>

@@ -9,20 +9,23 @@ import 'package:fincopilot/main.dart';
 
 /// Testte flutter_secure_storage'ın platform kanalı yok: bellek içi sahte depolama.
 class FakeSecureStorage extends SecureStorageService {
-  FakeSecureStorage({this.onboardingDone = false, this.accessToken, this.pin});
+  FakeSecureStorage({this.onboardingDone = false, this.refreshToken});
 
   final bool onboardingDone;
-  final String? accessToken;
-  final String? pin;
+  final String? refreshToken;
+  var legacyPinRemoved = false;
 
   @override
   Future<bool> isOnboardingDone() async => onboardingDone;
 
   @override
-  Future<String?> getAccessToken() async => accessToken;
+  Future<String?> getRefreshToken() async => refreshToken;
 
   @override
-  Future<bool> hasPin() async => pin != null;
+  Future<String?> getAccessToken() async => null;
+
+  @override
+  Future<void> removeLegacyPin() async => legacyPinRemoved = true;
 }
 
 Future<void> pumpApp(WidgetTester tester, FakeSecureStorage storage) async {
@@ -64,9 +67,15 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Oturumu ve PIN\'i varsa PIN ekranına gider', (tester) async {
-    await pumpApp(tester, FakeSecureStorage(onboardingDone: true, accessToken: 'token', pin: 'hash'));
+  testWidgets('Cihazda oturum varsa kilit (PIN) ekranına gider, eski yerel PIN silinir', (
+    tester,
+  ) async {
+    final storage = FakeSecureStorage(onboardingDone: true, refreshToken: 'r');
+    await pumpApp(tester, storage);
 
-    expect(find.byType(PinScreen), findsOneWidget);
+    final pin = tester.widget<PinScreen>(find.byType(PinScreen));
+    expect(pin.mode, PinMode.unlock);
+    expect(find.text('PIN\'imi unuttum'), findsOneWidget);
+    expect(storage.legacyPinRemoved, isTrue);
   });
 }

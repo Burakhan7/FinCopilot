@@ -23,6 +23,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<AppProblemExceptionHandler>();
 builder.Services.AddExceptionHandler<HhsExceptionHandler>();
+builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 builder.Services.AddOpenApi();
 
 // Flutter web (flutter run -d chrome) farklı portta çalışır: sadece geliştirmede, sadece localhost kökenlerine izin.

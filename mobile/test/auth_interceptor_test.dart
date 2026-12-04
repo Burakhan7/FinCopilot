@@ -9,6 +9,8 @@ import 'package:fincopilot/core/api/auth_interceptor.dart';
 import 'package:fincopilot/core/constants/api_constants.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/features/auth/presentation/screens/login_screen.dart';
+import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
+import 'package:fincopilot/features/chat/presentation/screens/chat_screen.dart';
 import 'package:fincopilot/main.dart';
 import 'package:fincopilot/router/app_router.dart';
 
@@ -31,7 +33,7 @@ class MemoryStorage extends SecureStorageService {
   @override
   Future<bool> isOnboardingDone() async => true;
   @override
-  Future<bool> hasPin() async => true;
+  Future<void> removeLegacyPin() async {}
 }
 
 /// Sahte backend: geçerli token "yeni", refresh davranışı testten gelir.
@@ -152,4 +154,47 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     await tester.pump(const Duration(seconds: 2)); // açılış zamanlayıcısı
   });
+
+  testWidgets(
+    'Cihazda oturum varken korumalı ekran önce kilit ekranını açar, kilitlenince geri döner',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(
+            MemoryStorage(access: 'eski', refresh: 'r1'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const FinCopilotApp(),
+        ),
+      );
+      final router = container.read(routerProvider);
+
+      // Kalıcı token var ama bu çalıştırmada PIN girilmedi.
+      router.go('/chat');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600)); // sayfa geçişi
+      expect(find.byType(PinScreen), findsOneWidget);
+      final pin = tester.widget<PinScreen>(find.byType(PinScreen));
+      expect((pin.mode, pin.from), (PinMode.unlock, '/chat'));
+
+      // PIN ile açıldı.
+      container.read(sessionEventsProvider).unlocked();
+      router.go('/chat');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600)); // sayfa geçişi
+      expect(find.byType(ChatScreen), findsOneWidget);
+
+      // Uzun süre arka planda kaldı: kilitlenir.
+      container.read(sessionEventsProvider).lock();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600)); // sayfa geçişi
+      expect(find.byType(PinScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2)); // açılış zamanlayıcısı
+    },
+  );
 }

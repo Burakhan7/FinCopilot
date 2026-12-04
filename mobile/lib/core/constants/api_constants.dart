@@ -8,8 +8,11 @@ abstract final class ApiConstants {
 
   // Auth (api/README.md → Kimlik uçları)
   static const String otp = '/auth/otp';
+  static const String otpVerify = '/auth/otp/verify';
   static const String register = '/auth/register';
   static const String login = '/auth/login';
+  static const String unlock = '/auth/unlock';
+  static const String pinReset = '/auth/pin/reset';
   static const String refreshToken = '/auth/refresh';
   static const String logout = '/auth/logout';
   static const String me = '/me';

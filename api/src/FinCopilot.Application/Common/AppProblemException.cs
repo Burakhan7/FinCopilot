@@ -12,6 +12,7 @@ public sealed class AppProblemException(int statusCode, string code, string titl
 
     public static AppProblemException BadRequest(string code, string title) => new(400, code, title);
     public static AppProblemException Unauthorized(string code, string title) => new(401, code, title);
+    public static AppProblemException NotFound(string code, string title) => new(404, code, title);
     public static AppProblemException Forbidden(string code, string title) => new(403, code, title);
     public static AppProblemException Conflict(string code, string title) => new(409, code, title);
     public static AppProblemException Locked(string code, string title) => new(423, code, title);

@@ -36,7 +36,13 @@ internal sealed class OtpChallengeConfiguration : IEntityTypeConfiguration<OtpCh
     {
         b.Property(x => x.Phone).HasMaxLength(20);
         b.Property(x => x.CodeHash).HasMaxLength(64);
+        b.Property(x => x.TicketHash).HasMaxLength(64);
         b.HasIndex(x => new { x.Phone, x.CreatedAt });
+        b.HasIndex(x => x.TicketHash).IsUnique().HasFilter("[ticket_hash] IS NOT NULL");
+
+        // Aynı kod/bilet iki eşzamanlı istekte birden kullanılamasın: ikinci kayıt çakışma hatası alır.
+        b.Property(x => x.ConsumedAt).IsConcurrencyToken();
+        b.Property(x => x.TicketUsedAt).IsConcurrencyToken();
     }
 }
 
@@ -45,6 +51,8 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
     public void Configure(EntityTypeBuilder<UserSession> b)
     {
         b.Property(x => x.RefreshTokenHash).HasMaxLength(64);
+        // Aynı refresh token eşzamanlı iki kez döndürülemesin.
+        b.Property(x => x.RefreshTokenHash).IsConcurrencyToken();
         b.HasIndex(x => x.RefreshTokenHash).IsUnique();
         b.Property(x => x.PreviousRefreshTokenHash).HasMaxLength(64);
         b.HasIndex(x => x.PreviousRefreshTokenHash);

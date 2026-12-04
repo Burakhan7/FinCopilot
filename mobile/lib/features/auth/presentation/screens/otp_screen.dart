@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/constants/app_constants.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
 import 'package:fincopilot/features/auth/data/auth_repository.dart';
+import 'package:fincopilot/features/auth/presentation/screens/pin_screen.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String phone;
@@ -53,33 +55,50 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  /// Kod hemen doğrulanır (POST /auth/otp/verify); PIN adımı kayıtlı olup olmamaya göre seçilir.
   Future<void> _verifyOtp(String code) async {
-    if (code.length != AppConstants.otpLength) return;
+    if (code.length != AppConstants.otpLength || _isLoading) return;
 
     setState(() => _isLoading = true);
-
+    final auth = ref.read(authRepositoryProvider);
+    final purpose = ref.read(pendingSignInProvider).purpose;
     try {
-      // Kod, PIN belirlendikten sonra kayıt/giriş isteğiyle birlikte doğrulanır (backend'de ayrı uç yok).
-      ref.read(pendingSignInProvider).code = code;
+      final registered = await auth.verifyOtp(code);
+      if (!mounted) return;
 
-      if (mounted) {
-        context.goNamed('pin', extra: true); // PIN oluşturma
+      final PinMode mode;
+      if (!registered) {
+        if (purpose == OtpPurpose.resetPin) {
+          _snack('Bu numarayla hesap yok. PIN belirleyerek kayıt olabilirsin.');
+        }
+        mode = PinMode.create;
+      } else {
+        mode = purpose == OtpPurpose.resetPin ? PinMode.reset : PinMode.login;
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Doğrulama başarısız: $e')));
-        _otpController.clear();
-      }
+      context.goNamed('pin', queryParameters: {'mode': mode.name});
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _snack(e.message);
+      _otpController.clear();
+      if (e.code == 'flow_incomplete') context.goNamed('login');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  void _snack(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
   Future<void> _resendOtp() async {
     try {
-      await ref.read(authRepositoryProvider).requestOtp(widget.phone);
+      // Aynı amaçla (giriş ya da PIN sıfırlama) yeni kod.
+      await ref
+          .read(authRepositoryProvider)
+          .requestOtp(
+            widget.phone,
+            purpose: ref.read(pendingSignInProvider).purpose,
+          );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

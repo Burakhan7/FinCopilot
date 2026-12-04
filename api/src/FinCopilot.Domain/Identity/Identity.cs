@@ -39,6 +39,14 @@ public class OtpChallenge
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? ConsumedAt { get; set; }
+
+    /// <summary>
+    /// Kod doğrulanınca verilen doğrulama biletinin özeti (POST /auth/otp/verify). Bilet telefona bağlı,
+    /// kısa ömürlü ve tek kullanımlıktır; kayıt, yeni cihaz girişi ve PIN sıfırlama bununla yapılır.
+    /// </summary>
+    public string? TicketHash { get; set; }
+    public DateTimeOffset? TicketExpiresAt { get; set; }
+    public DateTimeOffset? TicketUsedAt { get; set; }
 }
 
 /// <summary>Cihaz başına oturum; refresh token her kullanımda döndürülür.</summary>
