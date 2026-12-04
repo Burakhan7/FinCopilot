@@ -22,7 +22,7 @@ Araştırma tarihi: 14.10.2026.
 | Cep telefonu taksiti | Sıfır telefona kartla taksit **yok**; yenilenmiş telefona 12 taksite kadar | BDDK, Ekim 2026 |
 | FAST tek işlem limiti | 100.000 TL | TCMB FAST |
 
-KMH faizine BSMV/KKDF uygulanması mock'ta **varsayım** olarak kabul edildi (doğrulanacak).
+Bireysel KMH faizine faiz tutarı üzerinden %15 BSMV + %15 KKDF uygulanır (anaparaya değil). Doğrulandı: Yapı Kredi ürün ücretleri (KMH %4,25, BSMV/KKDF hariç), DenizBank Taksitli KMH bilgilendirme formu (%15 KKDF + %15 BSMV).
 
 ## 2. Gelir ve harcama kalibrasyonu
 

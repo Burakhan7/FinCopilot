@@ -36,6 +36,19 @@ Bitirme projesi (Manisa Celal Bayar Üniv., teslim Haziran 2027). Geliştirici: 
 | Rıza modülü | TCKN ilk banka bağlamada (`PUT /me/tckn`), arama özeti HMAC-SHA256 (`Security__TcknHashKey`). Banka listesi `Hhs:Banks` config → açılışta `banks`'e upsert. HHS HTTP: Microsoft.Extensions.Http.Resilience (retry sadece GET). İzinler 01–09 hepsi, süre 180 gün, geçmiş 365 gün. Ayrık GKD 5. adımda |
 | TCKN düzeltme | Sadece onaylı banka bağlantısı yokken; SMS + PIN; bekleyen rızalar bankada iptal |
 | PIN / oturum güvenliği | Kilit: `POST /auth/unlock` (oturum döndürülür). SMS kodu ayrı adımda doğrulanır (`/auth/otp/verify` → bilet). PIN'imi unuttum: SMS + yeni PIN, bütün oturumlar kapanır. Biyometri Android/iOS ile |
+| İP4 kategoriler (K1) | Birleşik, iki seviyeli liste (Mock etiketleriyle birebir eşlenir): 21 gider (fatura altında elektrik/dogalgaz/su/telefon-internet), 6 gelir, kendi-hesaplari-arasi. Transfer niteliğindekiler harcama/gelir analizine girmez |
+| İP4 kategorizasyon yeri (K2) | Kesin kurallar .NET'te (kendi hesapları arası → kullanıcı kuralı → islAmc → islTur → işyeri eşleştirme), yalnızca ML ve LLM `ai-service`'te |
+| İP4 ML (K3) | TF-IDF (karakter + kelime n-gram) + LogisticRegression; güven eşiği config'ten |
+| İP4 LLM yedeği (K4) | Şimdi Gemini ile, `Llm:Enabled=false` varsayılan; anahtar yoksa sistem çalışır. Kişi adı maskelenir, TCKN/IBAN gitmez |
+| Tekrarlayan kalem (K5) | .NET Application, deterministik |
+| Kategori düzeltme (K6) | Varsayılan sadece o işlem; "bu işyerinin hepsine uygula" → `user_category_rules`. Her düzeltme `category_corrections`'a yazılır; satır federe öğrenme (İP7) için modelin girdilerini (normalize açıklama, karşı taraf anahtarı, islTur, yön, kanal, tutar) ve o anki tahmini (model sürümü, eski kategori/kaynak/güven) taşır, kullanıcı bazında bölümlenir |
+| Değerlendirme verisi (K7) | Mock üretecinden otomatik etiket (eğitim) + şablon dışı 200–300 açıklamalık elle test seti (etiketleri Mehmet kontrol eder) |
+| Finansal parametreler (K8, K9) | Yürürlük tarihli `financial_parameters` tablosu; **tüm oranlar aylık** ve kesir olarak (0,0425). Kullanıcı ayarı (`user_settings`) önceliklidir |
+| KMH vergisi (K10) | Bireysel KMH faizine faiz tutarı üzerinden %15 BSMV + %15 KKDF (anaparaya değil): tutar × aylık oran × gün/30 × (1 + BSMV + KKDF). Bayrak yok; oranlar `kmh_bsmv`, `kmh_kkdf` parametreleri. Kaynak: Yapı Kredi ürün ücretleri, DenizBank Taksitli KMH bilgilendirme formu |
+| Değişken harcama (K11) | Son 90 günün günlük ortalaması (düzenli kalem, transfer, kart ödemesi hariç) |
+| Maaş günü (K12) | `salary` tipli düzenli kalemden otomatik; `user_settings.payday_day` girilmişse o geçerli |
+| Uyarılar (K13) | Kesin: son ödeme yaklaşıyor + bakiye yetersiz, 7 gün içinde eksiye düşme, KMH kullanımı. Zaman kalırsa: abonelik fiyat artışı, beklenen maaş gelmedi |
+| Güvenli tampon (K14) | Varsayılan 1.000 TL, `user_settings.safety_buffer` ile değiştirilebilir |
 | Geliştirme DB | Docker'da SQL Server 2022 (`docker-compose.yml`, sa şifresi `FinCopilot_Dev_2026!`) |
 
 ## Repo
