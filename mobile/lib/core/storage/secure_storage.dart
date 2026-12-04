@@ -70,5 +70,13 @@ class SecureStorageService {
     await _storage.delete(key: _keyRefreshToken);
   }
 
+  /// Çıkış: oturum, telefon ve yarım kalan banka bağlantısı silinir. Cihaz kimliği kalır (backend'deki
+  /// kayıtlı cihaz eşleşmesi için); karşılama ekranı tekrar gösterilmez.
+  Future<void> clearUser() async {
+    await clearAuth();
+    await _storage.delete(key: _keyPhone);
+    await clearPendingConsentId();
+  }
+
   Future<void> clearAll() => _storage.deleteAll();
 }

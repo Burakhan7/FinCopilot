@@ -153,6 +153,21 @@ class AuthRepository {
   Future<String?> savedPhone() async =>
       _pending.phone ?? await _storage.getPhone();
 
+  /// Çıkış yap: POST /auth/logout ile bu oturum sunucuda kapanır, cihazdan oturum ve telefon silinir.
+  /// Sunucuya ulaşılamasa da cihazdaki çıkış yapılır (refresh token zaten silinir, 30 günde kendiliğinden düşer).
+  Future<void> signOut() async {
+    try {
+      await _api.post<void>(ApiConstants.logout);
+    } catch (e) {
+      debugPrint('Çıkış sunucuya iletilemedi: $e');
+    }
+    await _storage.clearUser();
+    _pending
+      ..clear()
+      ..phone = null;
+    _session.expired();
+  }
+
   /// Bu cihazdaki oturumu siler (başka numarayla giriş, oturum bitişi).
   Future<void> signOutLocally() async {
     await _storage.clearAuth();

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/features/auth/data/auth_repository.dart';
 import 'package:fincopilot/features/consent/data/consent_repository.dart';
 import 'package:fincopilot/features/dashboard/data/overview_repository.dart';
 
@@ -51,6 +52,7 @@ class HomeScreen extends ConsumerWidget {
               // TODO: Bildirimler ekranı
             },
           ),
+          const _AccountMenu(),
         ],
       ),
       body: RefreshIndicator(
@@ -389,6 +391,58 @@ class _EmptyStateCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Hesap menüsü: şimdilik sadece çıkış (profil/ayarlar ekranı gelince oraya taşınır).
+class _AccountMenu extends ConsumerWidget {
+  const _AccountMenu();
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Çıkış yap'),
+        content: const Text(
+          'Bu cihazdaki oturumun kapanacak. Tekrar girmek için telefon numaran, SMS kodu ve PIN gerekir. '
+          'Banka bağlantıların silinmez.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Çıkış yap'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await ref.read(authRepositoryProvider).signOut();
+    if (context.mounted) context.goNamed('login');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.account_circle_outlined),
+      tooltip: 'Hesap',
+      onSelected: (value) {
+        if (value == 'signOut') _signOut(context, ref);
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(
+          value: 'signOut',
+          child: ListTile(
+            leading: Icon(Icons.logout),
+            title: Text('Çıkış yap'),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      ],
     );
   }
 }
