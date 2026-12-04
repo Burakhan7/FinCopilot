@@ -24,6 +24,7 @@ dotnet ef database update --project api/src/FinCopilot.Infrastructure --startup-
 dotnet run --project api/src/FinCopilot.Api        # http://localhost:8080/health
 dotnet run --project api/src/FinCopilot.Worker
 ```
+Geliştirme SQL Server'ı host'ta **14333** portunda (`localhost,14333`); 1433 makinedeki başka projelere bırakıldı.
 
 ## Kimlik uçları
 | Uç | Açıklama |

@@ -10,7 +10,8 @@ services:
       # Sadece yerel geliştirme şifresi; api/src/*/appsettings.Development.json ile aynı.
       MSSQL_SA_PASSWORD: "FinCopilot_Dev_2026!"
     ports:
-      - "1433:1433"
+      # Host portu 14333: makinedeki başka projelerin SQL Server'ı (1433) ile çakışmasın.
+      - "14333:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:
