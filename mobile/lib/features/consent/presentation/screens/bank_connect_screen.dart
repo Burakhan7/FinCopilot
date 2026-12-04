@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:fincopilot/core/api/api_exception.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 import 'package:fincopilot/core/theme/app_colors.dart';
+import 'package:fincopilot/core/utils/tckn.dart';
 import 'package:fincopilot/features/consent/data/consent_repository.dart';
 
 /// Banka seçim ve rıza oluşturma ekranı.
@@ -34,6 +35,7 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
         final tckn = await _askTckn();
         if (tckn == null) return;
         await repo.setTckn(tckn);
+        ref.invalidate(meProvider);
       }
 
       // 1. POST /consents → 2. dönüşte callback için rıza kimliğini sakla → 3. banka sayfasına git
@@ -83,9 +85,13 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
             child: const Text('Vazgeç'),
           ),
           FilledButton(
-            onPressed: () => controller.text.length == 11
+            onPressed: () => isValidTckn(controller.text)
                 ? Navigator.pop(context, controller.text)
-                : null,
+                : ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Geçerli bir T.C. kimlik numarası gir.'),
+                    ),
+                  ),
             child: const Text('Devam'),
           ),
         ],
@@ -124,7 +130,24 @@ class _BankConnectScreenState extends ConsumerState<BankConnectScreen> {
                 color: AppColors.textSecondaryLight,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            // Kayıtlı kimlik numarası (banka bu numarayla doğrular); yanlışsa düzeltilebilir.
+            if (ref.watch(meProvider).value?.tcknMasked case final masked?)
+              Row(
+                children: [
+                  Text(
+                    'Kimlik no: $masked',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondaryLight,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.goNamed('tcknEdit'),
+                    child: const Text('Düzenle'),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 8),
 
             // Banka listesi
             Expanded(

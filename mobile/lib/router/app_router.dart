@@ -12,6 +12,7 @@ import 'package:fincopilot/features/dashboard/presentation/screens/home_screen.d
 import 'package:fincopilot/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/bank_connect_screen.dart';
 import 'package:fincopilot/features/consent/presentation/screens/gkd_return_screen.dart';
+import 'package:fincopilot/features/consent/presentation/screens/tckn_edit_screen.dart';
 import 'package:fincopilot/features/chat/presentation/screens/chat_screen.dart';
 import 'package:fincopilot/router/shell_screen.dart';
 
@@ -88,6 +89,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BankConnectScreen(),
       ),
 
+      // Kimlik numarası düzeltme (bankada TCKN uyuşmazlığı)
+      GoRoute(
+        path: '/tckn',
+        name: 'tcknEdit',
+        builder: (context, state) => const TcknEditScreen(),
+      ),
+
       // Bankadan dönüş (GKD). Web: /#/gkd-donus?rizaNo=..&drmKod=..&yetKod=..
       GoRoute(
         path: '/${AppConstants.deepLinkHost}',
@@ -139,5 +147,6 @@ const _protectedPaths = {
   '/accounts',
   '/chat',
   '/connect-bank',
+  '/tckn',
   '/${AppConstants.deepLinkHost}',
 };

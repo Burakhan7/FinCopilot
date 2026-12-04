@@ -46,7 +46,7 @@ Hatalar ProblemDetails; istemci `code` alanına göre dallanır (`otp_invalid`, 
 | Uç | Açıklama |
 |---|---|
 | `GET /banks` | Bağlanabilir bankalar (`Hhs:Banks` yapılandırmasından) |
-| `PUT /me/tckn` `{tckn}` | Bir kez; checksum kontrolü, şifreli saklama, HMAC ile tekillik |
+| `PUT /me/tckn` `{tckn, pin?, verificationToken?}` | İlk girişte sadece `tckn`; checksum kontrolü, şifreli saklama, HMAC ile tekillik. **Değiştirmek** (bankada kimlik uyuşmazlığı, iptal kodu 08): SMS bileti + PIN gerekir (yoksa `409 tckn_already_set`, yanlış PIN `403 invalid_pin`), onaylı (K) banka varken `409 tckn_change_blocked`; bekleyen B/Y rızalar bankada 03 ile iptal edilir. `GET /me` → `tcknMasked` (100******14) |
 | `POST /consents` `{hhsKod, gkdYontem?, redirectUri?}` | HHS'de rıza açar → `201 {consentId, gkdUrl}`. Mobil `gkdUrl`'yi açar (tek kullanımlık `drmKod` içinde). `redirectUri` boşsa `Hhs:RedirectUri`; verilirse `Hhs:AllowedRedirectUris` listesinde olmalı (değilse `400 redirect_uri_not_allowed`): web istemcisi kendi `/#/gkd-donus` adresini verir |
 | `POST /consents/{id}/callback` | `{rizaNo, drmKod, yetKod?}`: bankanın deep link ile döndürdüğü parametreler. yetKod → token → durum `K` |
 | `GET /consents` | Bağlantılar (yerel veri) |

@@ -26,6 +26,9 @@ class _GkdReturnScreenState extends ConsumerState<GkdReturnScreen> {
   String _message = 'Banka onayı işleniyor...';
   String? _bankName;
 
+  /// Banka kimlik numarasını eşleştiremedi (iptal kodu 08): numara düzeltilmeli.
+  bool _tcknMismatch = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +51,13 @@ class _GkdReturnScreenState extends ConsumerState<GkdReturnScreen> {
       await storage.clearPendingConsentId();
       _bankName = consent.bankName;
 
+      if (consent.tcknMismatch) {
+        _tcknMismatch = true;
+        return _fail(
+          'Bankaya girdiğin kimlik numarası, uygulamada kayıtlı numarayla eşleşmedi. '
+          'Uygulamadaki numara yanlışsa düzeltip bankayı yeniden bağla.',
+        );
+      }
       if (!consent.isConnected) {
         return _fail(
           '${consent.bankName}: ${consent.iptalNedeni ?? consent.durum}',
@@ -131,6 +141,13 @@ class _GkdReturnScreenState extends ConsumerState<GkdReturnScreen> {
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 32),
+                if (_tcknMismatch) ...[
+                  ElevatedButton(
+                    onPressed: () => context.goNamed('tcknEdit'),
+                    child: const Text('Kimlik numaramı düzelt'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (_step == _Step.done || _step == _Step.failed)
                   ElevatedButton(
                     onPressed: () => context.goNamed('accounts'),

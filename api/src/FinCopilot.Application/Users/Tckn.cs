@@ -15,4 +15,7 @@ public static class Tckn
         var d11 = d[..10].Sum() % 10;
         return d[9] == d10 && d[10] == d11;
     }
+
+    /// <summary>İlk 3 ve son 2 hane görünür: 100******14.</summary>
+    public static string Mask(string tckn) => tckn[..3] + new string('*', tckn.Length - 5) + tckn[^2..];
 }

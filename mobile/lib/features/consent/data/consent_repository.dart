@@ -23,6 +23,7 @@ class Consent {
     required this.rizaDrm,
     required this.durum,
     this.iptalNedeni,
+    this.iptalKodu,
     this.lastSyncKind,
     this.lastSyncStatus,
   });
@@ -35,6 +36,7 @@ class Consent {
       rizaDrm: j['rizaDrm'] as String,
       durum: j['durum'] as String,
       iptalNedeni: j['iptalNedeni'] as String?,
+      iptalKodu: j['rizaIptDtyKod'] as String?,
       lastSyncKind: sync?['kind'] as String?,
       lastSyncStatus: sync?['status'] as String?,
     );
@@ -47,10 +49,16 @@ class Consent {
   final String rizaDrm;
   final String durum;
   final String? iptalNedeni;
+
+  /// ÖHVPS iptal detay kodu; 08 = bankadaki kimlik numarası rızadakiyle uyuşmadı.
+  final String? iptalKodu;
   final String? lastSyncKind;
   final String? lastSyncStatus;
 
   bool get isConnected => rizaDrm == 'K';
+
+  /// Banka, girilen TCKN'yi rızadakiyle eşleştiremedi: kullanıcı numarasını düzeltmeli.
+  bool get tcknMismatch => rizaDrm == 'I' && iptalKodu == '08';
 
   /// İlk yükleme bitti mi (başarılı veya değil).
   bool get initialLoadFinished =>
@@ -122,6 +130,23 @@ class BankCard {
   final String? sonOdemeTarihi;
 }
 
+/// GET /me'nin banka bağlamada kullanılan alanları.
+class Me {
+  const Me({required this.hasTckn, this.tcknMasked});
+
+  factory Me.fromJson(Map<String, dynamic> j) =>
+      Me(hasTckn: j['hasTckn'] as bool, tcknMasked: j['tcknMasked'] as String?);
+
+  final bool hasTckn;
+
+  /// İlk 3 ve son 2 hane: 100******14.
+  final String? tcknMasked;
+}
+
+final meProvider = FutureProvider.autoDispose<Me>(
+  (ref) => ref.read(consentRepositoryProvider).me(),
+);
+
 final consentRepositoryProvider = Provider<ConsentRepository>(
   (ref) => ConsentRepository(ref.read(apiClientProvider)),
 );
@@ -166,14 +191,29 @@ class ConsentRepository {
   Future<List<BankCard>> cards() =>
       _list(ApiConstants.cards, BankCard.fromJson);
 
-  Future<bool> hasTckn() => _call(
-    () async =>
-        (await _api.get<Map<String, dynamic>>(ApiConstants.me)).data!['hasTckn']
-            as bool,
+  Future<Me> me() => _call(
+    () async => Me.fromJson(
+      (await _api.get<Map<String, dynamic>>(ApiConstants.me)).data!,
+    ),
   );
+
+  Future<bool> hasTckn() async => (await me()).hasTckn;
 
   Future<void> setTckn(String tckn) =>
       _call(() => _api.put<void>(ApiConstants.tckn, data: {'tckn': tckn}));
+
+  /// Kayıtlı TCKN'yi düzeltir: SMS bileti + PIN; onaylı banka bağlantısı varken backend reddeder
+  /// (tckn_change_blocked). Bekleyen bağlantılar bankada iptal edilir.
+  Future<void> changeTckn(
+    String tckn, {
+    required String pin,
+    required String verificationToken,
+  }) => _call(
+    () => _api.put<void>(
+      ApiConstants.tckn,
+      data: {'tckn': tckn, 'pin': pin, 'verificationToken': verificationToken},
+    ),
+  );
 
   /// Rıza açar; dönen gkdUrl'ye (banka sayfası) gidilir.
   Future<({String consentId, String gkdUrl})> create(String hhsKod) =>

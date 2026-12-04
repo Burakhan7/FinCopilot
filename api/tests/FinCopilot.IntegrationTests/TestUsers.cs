@@ -21,10 +21,10 @@ internal static class TestUsers
     }
 
     /// <summary>Kayıt olur ve JWT'yi istemcinin varsayılan başlığına koyar.</summary>
-    public static async Task<HttpClient> RegisteredClientAsync(this ApiFactory factory)
+    public static async Task<HttpClient> RegisteredClientAsync(this ApiFactory factory, string? phone = null)
     {
         var client = factory.CreateClient();
-        var phone = NewPhone();
+        phone ??= NewPhone();
 
         var otp = await (await client.PostAsJsonAsync("/auth/otp", new { phone })).Content.ReadFromJsonAsync<RequestOtpResult>();
         var res = await client.PostAsJsonAsync("/auth/register", new

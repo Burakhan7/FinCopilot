@@ -43,6 +43,33 @@ public sealed class ConsentService(
         ?? throw new AppProblemException(404, "consent_not_found", "Banka bağlantısı bulunamadı.");
 
     /// <summary>
+    /// Rızayı bankada iptal eder (ÖHVPS iptal kodu 03: kullanıcı YÖS üzerinden) ve sonucu kaydeder;
+    /// bankada iptal yapıldığı için kaydetmek burada yapılır. Banka tarafında zaten bitmişse gerçek durum HHS'den alınır.
+    /// </summary>
+    public async Task RevokeAsync(Consent consent, CancellationToken ct)
+    {
+        if (consent.RizaNo is not null)
+        {
+            try
+            {
+                var accessToken = consent.RizaDrm == RizaDurumu.YetkiKullanildi
+                    ? await GetAccessTokenAsync(consent, ct)
+                    : null;
+                await hhs.RevokeConsentAsync(consent.HhsKod, consent.RizaNo, accessToken, ct);
+            }
+            catch (HhsException e) when (e.IsConsentRevoked)
+            {
+                await SyncStatusAsync(consent, ct);
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+        }
+
+        await ApplyStatusAsync(consent, RizaDurumu.YetkiIptal, RizaIptalKodu.KullaniciYosUzerinden, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
     /// Durumu HHS'den okur (bankadan iptal, süre aşımı gibi değişiklikler için). Ayrık GKD'de kullanıcı bankanın
     /// uygulamasında onaylamışsa (Y + yetKod) token alınıp bağlantı tamamlanır.
     /// </summary>

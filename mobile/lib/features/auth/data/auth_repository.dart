@@ -7,7 +7,7 @@ import 'package:fincopilot/core/constants/api_constants.dart';
 import 'package:fincopilot/core/storage/secure_storage.dart';
 
 /// SMS kodu neden istendi.
-enum OtpPurpose { signIn, resetPin }
+enum OtpPurpose { signIn, resetPin, changeTckn }
 
 /// Giriş akışı boyunca ekranlar arasında taşınan bilgi: telefon → SMS kodu (bilet) → PIN.
 class PendingSignIn {
@@ -91,6 +91,14 @@ class AuthRepository {
       ..verificationToken = data['verificationToken'] as String
       ..registered = data['registered'] as bool;
     return _pending.registered;
+  }
+
+  /// Oturum içi hassas işlemler (TCKN değişikliği) için: kodu doğrular, bileti döndürür.
+  Future<String> verifyOtpForTicket(String code) async {
+    await verifyOtp(code);
+    final ticket = _pending.verificationToken!;
+    _pending.clear();
+    return ticket;
   }
 
   /// Yeni kullanıcı: bilet + PIN ile kayıt.
