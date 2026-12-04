@@ -3,6 +3,7 @@ using FinCopilot.Domain.Consents;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Identity;
 using FinCopilot.Domain.Outputs;
+using FinCopilot.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace FinCopilot.Application.Abstractions;
@@ -39,6 +40,8 @@ public interface IAppDbContext
     DbSet<Alert> Alerts { get; }
     DbSet<SavingsEvent> SavingsEvents { get; }
     DbSet<Goal> Goals { get; }
+
+    DbSet<FinancialParameter> FinancialParameters { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

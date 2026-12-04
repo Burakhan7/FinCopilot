@@ -3355,18 +3355,18 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnName("user_id");
 
                     b.Property<decimal?>("CardInterestRate")
-                        .HasPrecision(19, 4)
-                        .HasColumnType("decimal(19,4)")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
                         .HasColumnName("card_interest_rate");
 
                     b.Property<decimal?>("KmhRate")
-                        .HasPrecision(19, 4)
-                        .HasColumnType("decimal(19,4)")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
                         .HasColumnName("kmh_rate");
 
                     b.Property<decimal?>("LateInterestRate")
-                        .HasPrecision(19, 4)
-                        .HasColumnType("decimal(19,4)")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
                         .HasColumnName("late_interest_rate");
 
                     b.Property<bool>("NotifyAlerts")
@@ -3380,6 +3380,13 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PaydayDay")
                         .HasColumnType("int")
                         .HasColumnName("payday_day");
+
+                    b.Property<decimal>("SafetyBuffer")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasDefaultValue(1000m)
+                        .HasColumnName("safety_buffer");
 
                     b.Property<string>("Timezone")
                         .IsRequired()
@@ -3545,6 +3552,184 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.ToTable("savings_events", t =>
                         {
                             t.HasCheckConstraint("ck_savings_events_evidence_json", "[evidence] IS NULL OR ISJSON([evidence]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Rules.FinancialParameter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("source");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("decimal(19,6)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_financial_parameters");
+
+                    b.HasIndex("Key", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ix_financial_parameters_key_effective_from");
+
+                    b.ToTable("financial_parameters");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_interest_rate_tier1",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0325m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_interest_rate_tier2",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0375m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_interest_rate_tier3",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0425m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_interest_tier1_limit",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 30000m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_interest_tier2_limit",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 180000m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_late_rate_tier1",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0355m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_late_rate_tier2",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0405m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_late_rate_tier3",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0455m
+                        },
+                        new
+                        {
+                            Id = 9,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "kmh_rate",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0425m
+                        },
+                        new
+                        {
+                            Id = 10,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "kmh_late_rate",
+                            Source = "TCMB azami faiz oranları, 01.10.2026",
+                            Value = 0.0455m
+                        },
+                        new
+                        {
+                            Id = 11,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "min_payment_rate_low",
+                            Source = "BDDK asgari ödeme kararı, Ekim 2026 (eşik 50.000 → 100.000)",
+                            Value = 0.20m
+                        },
+                        new
+                        {
+                            Id = 12,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "min_payment_rate_high",
+                            Source = "BDDK asgari ödeme kararı, Ekim 2026 (eşik 50.000 → 100.000)",
+                            Value = 0.40m
+                        },
+                        new
+                        {
+                            Id = 13,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "min_payment_limit_threshold",
+                            Source = "BDDK asgari ödeme kararı, Ekim 2026 (eşik 50.000 → 100.000)",
+                            Value = 100000m
+                        },
+                        new
+                        {
+                            Id = 14,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "kmh_bsmv",
+                            Source = "Vergi mevzuatı: faiz tutarı üzerinden BSMV %15 + KKDF %15; KMH: Yapı Kredi ürün ücretleri, DenizBank Taksitli KMH formu",
+                            Value = 0.15m
+                        },
+                        new
+                        {
+                            Id = 15,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "kmh_kkdf",
+                            Source = "Vergi mevzuatı: faiz tutarı üzerinden BSMV %15 + KKDF %15; KMH: Yapı Kredi ürün ücretleri, DenizBank Taksitli KMH formu",
+                            Value = 0.15m
+                        },
+                        new
+                        {
+                            Id = 16,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_bsmv",
+                            Source = "Vergi mevzuatı: faiz tutarı üzerinden BSMV %15 + KKDF %15",
+                            Value = 0.15m
+                        },
+                        new
+                        {
+                            Id = 17,
+                            EffectiveFrom = new DateOnly(2026, 10, 1),
+                            Key = "card_kkdf",
+                            Source = "Vergi mevzuatı: faiz tutarı üzerinden BSMV %15 + KKDF %15",
+                            Value = 0.15m
                         });
                 });
 

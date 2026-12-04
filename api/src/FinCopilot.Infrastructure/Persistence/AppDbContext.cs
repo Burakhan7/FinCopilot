@@ -4,6 +4,7 @@ using FinCopilot.Domain.Consents;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Identity;
 using FinCopilot.Domain.Outputs;
+using FinCopilot.Domain.Rules;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,6 +43,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<SavingsEvent> SavingsEvents => Set<SavingsEvent>();
     public DbSet<Goal> Goals => Set<Goal>();
+
+    public DbSet<FinancialParameter> FinancialParameters => Set<FinancialParameter>();
 
     /// <summary>ASP.NET Data Protection anahtar halkası (Api ve Worker paylaşır).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

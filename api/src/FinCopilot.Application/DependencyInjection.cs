@@ -2,6 +2,7 @@ using FinCopilot.Application.Auth;
 using FinCopilot.Application.Behaviors;
 using FinCopilot.Application.Consents;
 using FinCopilot.Application.Events;
+using FinCopilot.Application.Rules;
 using FinCopilot.Application.Sync;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<SubscriptionService>();
         services.AddScoped<EventProcessor>();
         services.AddScoped<ConsentMaintenance>();
+        services.AddScoped<IFinancialParameterProvider, FinancialParameterProvider>();
 
         return services;
     }

@@ -219,7 +219,7 @@ erDiagram
 | `user_devices` | id, user_id, device_id, platform, fcm_token, last_seen_at · **UK** (user_id, device_id) | Cihaz bağlama + push. Yeni cihaz SMS ile doğrulanır |
 | `otp_challenges` | id, phone, code_hash, attempts, created_at, expires_at, consumed_at | SMS kodu: 3 dk, 5 deneme, tek kullanım; kod değil SHA-256 özeti saklanır |
 | `user_sessions` | id, user_id, user_device_id, refresh_token_hash (UK), previous_refresh_token_hash, created_at, expires_at, last_used_at, revoked_at, revoke_reason | Cihaz başına oturum, refresh token rotation; eski token tekrar gelirse oturum iptal |
-| `user_settings` | user_id (PK), payday_day, kmh_rate, card_interest_rate, late_interest_rate, timezone, notify_daily_brief, notify_alerts | Faiz oranları varsayılan TCMB azami, kullanıcı düzeltebilir |
+| `user_settings` | user_id (PK), payday_day, kmh_rate, card_interest_rate, late_interest_rate (decimal(9,6)), safety_buffer (varsayılan 1000), timezone, notify_daily_brief, notify_alerts | Oranlar **aylık** kesir (0,0425); boşsa `financial_parameters` azami değeri. Kart oranı üç kademenin yerine geçer. `safety_buffer`: güvenli tampon (K14) |
 
 ### Rıza ve senkronizasyon
 | Tablo | Sütunlar | Not |
@@ -258,6 +258,11 @@ erDiagram
 | `alerts` | id, user_id, type, severity, title, payload (JSON), dedupe_key, created_at, sent_at, read_at · **UK** (user_id, dedupe_key) | Aynı uyarı iki kez gitmez. İlk tip: `consent_expiring` (dedupe `consent_expiring:{consentId}`, 7 gün kala) |
 | `savings_events` | id, user_id, type (kmh/late_fee/interest/subscription/card_float/fee), amount_saved, alert_id, evidence (JSON), detected_at | Kazanç sayacı |
 | `goals` | id, user_id, name, target_amount, target_date, created_at | F2 |
+
+### Kural parametreleri
+| Tablo | Sütunlar | Not |
+|---|---|---|
+| `financial_parameters` | id, key, value (decimal(19,6)), effective_from (date), source · **UK** (key, effective_from) | Yürürlük tarihli düzenleyici değerler (K8). Bir tarihteki değer: yürürlüğü o güne eşit/önce en yeni satır; hiç yoksa en eski satır ve sonuç "yaklaşık". Mevzuat değişince yeni tarihli satır eklenir. Seed (01.10.2026): kart akdi/gecikme kademeleri, eşikler 30.000/180.000, KMH %4,25/%4,55, asgari ödeme %20/%40 (limit eşiği 100.000), BSMV/KKDF %15 (KMH ve kart, faiz üzerinden) |
 
 ## 3. İndeksler
 - `transactions (account_id, occurred_at DESC) INCLUDE (amount, category_id)`, `card_transactions (card_id, occurred_at DESC)`

@@ -69,10 +69,16 @@ public class UserSettings
 {
     public Guid UserId { get; set; }
     public int? PaydayDay { get; set; }
-    /// <summary>Yıllık oranlar; boşsa TCMB azami oranı kullanılır.</summary>
+    /// <summary>
+    /// Kullanıcının bankasının oranları: <b>aylık</b>, kesir (0,0425). Boşsa <c>financial_parameters</c>'taki
+    /// azami oran kullanılır (K8, K9). Kart oranı üç kademenin yerine geçer; gecikme oranı kart gecikme faizidir.
+    /// </summary>
     public decimal? KmhRate { get; set; }
     public decimal? CardInterestRate { get; set; }
     public decimal? LateInterestRate { get; set; }
+    /// <summary>Güvenli harcama hesabında elde kalması gereken tutar (K14).</summary>
+    public decimal SafetyBuffer { get; set; } = DefaultSafetyBuffer;
+    public const decimal DefaultSafetyBuffer = 1000m;
     public string Timezone { get; set; } = "Europe/Istanbul";
     public bool NotifyDailyBrief { get; set; } = true;
     public bool NotifyAlerts { get; set; } = true;

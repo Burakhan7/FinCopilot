@@ -71,5 +71,10 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
     {
         b.HasKey(x => x.UserId);
         b.Property(x => x.Timezone).HasMaxLength(64);
+        b.Property(x => x.KmhRate).HasPrecision(9, 6);
+        b.Property(x => x.CardInterestRate).HasPrecision(9, 6);
+        b.Property(x => x.LateInterestRate).HasPrecision(9, 6);
+        // Var olan satırlar ve elle eklenenler için DB varsayılanı; EF her zaman değeri yazar (0 da geçerli bir tampon).
+        b.Property(x => x.SafetyBuffer).HasDefaultValue(UserSettings.DefaultSafetyBuffer).HasSentinel(-1m);
     }
 }
