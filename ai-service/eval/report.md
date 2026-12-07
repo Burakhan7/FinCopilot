@@ -14,9 +14,11 @@ Eğitim verisi: sentetik 4120 satır (110 şablon) + çoğaltma 4588 satır (sö
 | Yalnız ML (eşik 0.60, altı → diğer) | 0.487 | 0.596 |
 | **Kurallar + ML** (eşik 0.60) | 0.957 | 0.880 |
 | Kurallar + ML (eşiksiz) | 0.962 | 0.860 |
-| Kurallar + ML + LLM | – | – |
+| **Kurallar + ML + LLM** (eşik 0.60) | 0.957 | 0.880 |
 
-LLM skoru için: `AI_LLM_ENABLED=true`, `GEMINI_API_KEY` ve `python -m eval.evaluate --llm`.
+LLM: gönderilen 114, yanıt alınan 0, hata nedeniyle yanıtsız 114, kişi/kimlik nedeniyle gönderilmeyen 24.
+
+**Uyarı: bazı LLM çağrıları başarısız oldu; bu LLM skoru eksik ölçümdür.**
 
 Kurallar 3748 satıra (91.0%) karar verdi, doğruluğu 0.994. Kalan 372 satır ML'e gitti.
 
@@ -95,9 +97,9 @@ kendi-hesaplari-arasi       1.00      1.00      1.00       142
 | Yalnız ML (eşik 0.60, altı → diğer) | 0.642 | 0.600 |
 | **Kurallar + ML** (eşik 0.60) | 0.738 | 0.694 |
 | Kurallar + ML (eşiksiz) | 0.839 | 0.721 |
-| Kurallar + ML + LLM | – | – |
+| **Kurallar + ML + LLM** (eşik 0.60) | 0.943 | 0.784 |
 
-LLM skoru için: `AI_LLM_ENABLED=true`, `GEMINI_API_KEY` ve `python -m eval.evaluate --llm`.
+LLM: gönderilen 62, yanıt alınan 62, hata nedeniyle yanıtsız 0, kişi/kimlik nedeniyle gönderilmeyen 0.
 
 Kurallar 58 satıra (20.8%) karar verdi, doğruluğu 0.966. Kalan 221 satır ML'e gitti.
 
@@ -115,56 +117,56 @@ Eşik tablosu (ML'e giden satırlarda kapsama ve doğruluk; son sütun kurallar 
 
 En sık hatalar, son kaskad (gerçek → tahmin):
 
-- giyim → diger: 11
-- yeme-icme → diger: 10
-- seyahat → diger: 8
-- ulasim → diger: 6
-- eglence → diger: 5
-- ev-yasam → diger: 4
-- market → diger: 3
-- elektronik → diger: 3
-- saglik-kozmetik → diger: 3
-- abonelik → diger: 3
 - market → yeme-icme: 2
-- egitim → diger: 2
+- ulasim → seyahat: 2
+- egitim → ev-yasam: 2
+- yeme-icme → giyim: 1
+- elektronik → telefon-internet: 1
+- ev-yasam → yeme-icme: 1
+- egitim → abonelik: 1
+- yeme-icme → ulasim: 1
+- serbest-gelir → transfer-gelen: 1
+- maas → transfer-gelen: 1
+- burs-harclik → transfer-gelen: 1
+- aidat → transfer-giden: 1
 
 <details><summary>Sınıf bazında (son kaskad)</summary>
 
 ```
                   precision    recall  f1-score   support
 
-        abonelik       0.94      0.83      0.88        18
+        abonelik       0.95      1.00      0.97        18
            aidat       0.00      0.00      0.00         1
-       akaryakit       1.00      0.92      0.96        12
+       akaryakit       1.00      1.00      1.00        12
    banka-masrafi       1.00      1.00      1.00         2
     burs-harclik       0.00      0.00      0.00         1
-           diger       0.17      1.00      0.29        12
-        dogalgaz       1.00      0.80      0.89         5
+           diger       1.00      1.00      1.00        12
+        dogalgaz       1.00      1.00      1.00         5
           egitim       1.00      0.75      0.86        12
-         eglence       1.00      0.71      0.83        17
+         eglence       1.00      1.00      1.00        17
         elektrik       1.00      1.00      1.00         5
-      elektronik       1.00      0.73      0.85        15
-        ev-yasam       1.00      0.69      0.81        16
-           giyim       0.91      0.48      0.62        21
+      elektronik       1.00      0.93      0.97        15
+        ev-yasam       0.88      0.94      0.91        16
+           giyim       0.95      1.00      0.98        21
             iade       1.00      1.00      1.00         4
             kira       1.00      1.00      1.00         1
             maas       0.00      0.00      0.00         1
-          market       1.00      0.80      0.89        25
+          market       1.00      0.92      0.96        25
      nakit-cekim       1.00      1.00      1.00         2
- saglik-kozmetik       1.00      0.83      0.91        18
+ saglik-kozmetik       1.00      1.00      1.00        18
    serbest-gelir       0.00      0.00      0.00         1
-         seyahat       0.89      0.50      0.64        16
+         seyahat       0.89      1.00      0.94        16
               su       1.00      1.00      1.00         4
 telefon-internet       0.89      1.00      0.94         8
   transfer-gelen       0.57      1.00      0.73         4
   transfer-giden       0.75      1.00      0.86         6
-          ulasim       0.93      0.67      0.78        21
+          ulasim       0.95      0.90      0.93        21
        vergi-sgk       0.00      0.00      0.00         1
-       yeme-icme       0.86      0.60      0.71        30
+       yeme-icme       0.90      0.93      0.92        30
 
-        accuracy                           0.74       279
-       macro avg       0.75      0.69      0.69       279
-    weighted avg       0.89      0.74      0.78       279
+        accuracy                           0.94       279
+       macro avg       0.78      0.80      0.78       279
+    weighted avg       0.93      0.94      0.94       279
 
 ```
 </details>
