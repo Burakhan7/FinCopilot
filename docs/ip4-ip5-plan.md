@@ -112,7 +112,7 @@ Nötr:   kendi-hesaplari-arasi
     data/                  labels_synthetic.csv, holdout_manual.csv (git'e girer, küçük)
     models/                categorizer.joblib (git'e girmez; train ile üretilir)
     tests/                 pytest
-    Dockerfile, requirements.txt, README.md
+    Dockerfile, requirements.txt + requirements.lock (mock-hhs ile aynı kilit yöntemi), README.md
   ```
 - **Etiketli veri (K7):**
   - `mock-hhs`'e bir dışa aktarım betiği ekle: `mock-hhs/scripts/export_labels.py`. Üretecin bildiği gerçek kategoriyi (CATEGORIES anahtarı, sabit ödemeler, abonelikler) K1 listesine eşleyip `description, counterparty, islTur, islAmc, direction, kanal, amount, label` CSV'si üretsin.

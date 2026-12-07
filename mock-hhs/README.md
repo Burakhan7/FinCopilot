@@ -8,7 +8,7 @@ TCMB ÖHVPS v2.0.0 **Hesap Bilgisi Hizmeti** uçlarını taklit eden sahte banka
 cd mock-hhs
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.lock   # kilitli sürümler; doğrudan bağımlılıklar requirements.txt'te
 uvicorn app.main:app --reload --port 8090
 ```
 
