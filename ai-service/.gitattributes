@@ -1,0 +1,2 @@
+# Veri dosyaları her platformda LF: karması (model sürüm etiketi, data_sha256) Windows ve Linux'ta aynı çıksın.
+data/*.csv text eol=lf
