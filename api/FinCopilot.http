@@ -40,17 +40,18 @@ Content-Type: application/json
   "phone": "{{telefon}}",
   "verificationToken": "{{dogrula.response.body.$.verificationToken}}",
   "fullName": "Mehmet Kaya",
-  "pin": "482915",
+  "pin": "369074",
   "deviceId": "elle-test",
   "platform": "android"
 }
 
-### A3) Giriş (kayıtlı cihaz: sadece PIN). Aşağıdaki tüm istekler bu token'ı kullanır.
+### A3) Giriş (A1 + A1b'den sonra; bu cihaz ilk kez giriyorsa SMS bileti şart). Aşağıdaki tüm istekler bu token'ı kullanır.
+# Uygulamada kayıt olduğun hesabı görmek için @telefon'u o numara, "pin"i kendi PIN'in yap.
 # @name giris
 POST {{api}}/auth/login
 Content-Type: application/json
 
-{ "phone": "{{telefon}}", "pin": "482915", "deviceId": "elle-test", "platform": "android" }
+{ "phone": "{{telefon}}", "pin": "369074", "deviceId": "elle-test", "platform": "android", "verificationToken": "{{dogrula.response.body.$.verificationToken}}" }
 
 ### A4) Profil
 GET {{api}}/me

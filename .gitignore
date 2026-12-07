@@ -11,7 +11,9 @@ secrets/
 
 # --- IDE ---
 .idea/
-.vscode/
+# Kişisel ayarlar girmez; ekipçe kullanılan çalıştırma ayarı (launch.json) girer.
+.vscode/*
+!.vscode/launch.json
 *.swp
 
 # --- .NET (api/) ---

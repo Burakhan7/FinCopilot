@@ -1,0 +1,16 @@
+{
+  // F5 / Run: Flutter web her zaman 5555 portunda açılır. Banka dönüş adresi (Hhs:AllowedRedirectUris)
+  // http://localhost:5555/#/gkd-donus; başka portta banka bağlama "redirect_uri_not_allowed" verir.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Mobil (Chrome, port 5555)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "mobile",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "args": ["--web-port", "5555"]
+    }
+  ]
+}
