@@ -1,23 +1,31 @@
-"""Modelin genelleme ölçümü (K7).
+"""Kategorizasyonun değerlendirmesi (K7). Hedef: tam kaskadda (kurallar + ML + LLM) doğruluk ≥ 0,90.
 
-1. Sentetik veri, şablon grubuna göre 5 katlı çapraz doğrulama (GroupKFold): her satır, kendi şablonunu hiç
-   görmemiş bir modelle tahmin edilir (katlar dışı tahmin). Şablon sayısı az olduğu için tek bölme yanıltıcı oynar.
-2. Elle yazılmış set (data/holdout_manual.csv): bütün sentetik veriyle eğitilen model, şablon dışı açıklamalarda.
+Setler:
+1. Sentetik (Mock üreteci): şablon grubuna göre 5 katlı çapraz doğrulama (GroupKFold). Her satır, kendi şablonunu
+   hiç görmemiş bir modelle tahmin edilir; çoğaltma verisi (train/augment.py) her katta eğitime eklenir.
+2. Elle set (data/holdout_manual.csv): bütün eğitim verisiyle eğitilmiş model. Eğitime hiç girmez.
    Etiketi kontrol edilmiş (checked=evet) satırlar ayrıca raporlanır.
 
-Her ikisinde: yalnız ML (eşiksiz) macro-F1 ve doğruluk; eşik tablosu (kapsama = ML'in karar verdiği pay, o paydaki
-doğruluk); ML → none kaskadı (eşik altı `diger`/`diger-gelir`). `--llm` ile eşik altı kalemler gerçekten Gemini'ye
-gider (AI_LLM_ENABLED=true ve GEMINI_API_KEY gerekir) ve ML → LLM → none kaskadı da raporlanır.
-Kural aşamaları (.NET) dahil bütün kaskadın ölçümü İP4-7'dedir.
+Skorlar (ayrı ayrı):
+- Yalnız ML: eşiksiz ve eşikli (eşik altı → diger / diger-gelir).
+- Kurallar + ML: önce gerçek .NET kural aşamaları (api/tools/FinCopilot.RuleEval: kendi hesapları arası, islAmc,
+  islTur, işyeri eşleştirme), karar veremedikleri ML'e, eşik altı → diger / diger-gelir.
+- Kurallar + ML + LLM: `--llm` ile eşik altı kalemler gerçekten Gemini'ye gider (AI_LLM_ENABLED=true, GEMINI_API_KEY).
+
+Kural aracı için .NET SDK gerekir (`dotnet run`); yoksa ya da `--no-rules` verilirse kural skorları atlanır.
 
     cd ai-service
     python -m eval.evaluate                      # → eval/report.md, eval/confusion_*.csv
+    python -m eval.evaluate --llm
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import os
+import shutil
+import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -27,58 +35,128 @@ from sklearn.model_selection import GroupKFold
 from app import llm_fallback
 from app.categories import fallback_for
 from app.config import Settings
-from app.features import to_record
-from train import dataset
+from app.features import text_of, to_record
+from app.normalizer import normalize
+from train import augment, dataset
 from train.train import train
 
 HERE = Path(__file__).resolve().parent
+RULE_TOOL = dataset.ROOT.parent / "api" / "tools" / "FinCopilot.RuleEval" / "FinCopilot.RuleEval.csproj"
 THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+TARGET = 0.90
 
 
+# ---------------------------------------------------------------- aşamalar
 def predict(pipeline, rows):
     proba = pipeline.predict_proba([to_record(i) for i in dataset.items(rows)])
     classes = list(pipeline.classes_)
     return [(classes[j], float(proba[k, j])) for k, j in enumerate(proba.argmax(axis=1))]
 
 
+def run_rules(rows: list[dict]) -> list[str | None] | None:
+    """Her satır için kuralın kategorisi (karar yoksa None). Araç çalışmazsa None."""
+    if shutil.which("dotnet") is None or not RULE_TOOL.exists():
+        print("Kural aracı çalıştırılamıyor (dotnet ya da api/tools yok); kural skorları atlanıyor.")
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        src, dst = Path(tmp) / "in.csv", Path(tmp) / "out.csv"
+        with src.open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["id", "kind", "description", "counterparty", "islTur", "islAmc", "direction", "owner"])
+            for i, r in enumerate(rows):
+                w.writerow([i, r["kind"], r["description"], r["counterparty"], r["islTur"], r["islAmc"],
+                            r["direction"], r.get("persona", "")])
+        proc = subprocess.run(["dotnet", "run", "--project", str(RULE_TOOL), "-c", "Release", "--", str(src), str(dst)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if proc.returncode != 0:
+            print(f"Kural aracı hata verdi ({proc.returncode}); kural skorları atlanıyor.\n{proc.stdout[-2000:]}"
+                  f"{proc.stderr[-2000:]}")
+            return None
+        with dst.open(encoding="utf-8", newline="") as f:
+            out = {int(r["id"]): (r["rule_category"] or None) for r in csv.DictReader(f)}
+    return [out[i] for i in range(len(rows))]
+
+
+def cascade(rows, preds, threshold, rules=None, llm_results=None) -> list[str]:
+    out = []
+    for k, ((p, c), r) in enumerate(zip(preds, rows)):
+        if rules is not None and rules[k] is not None:
+            out.append(rules[k])
+        elif c >= threshold:
+            out.append(p)
+        elif llm_results is not None and str(k) in llm_results:
+            out.append(llm_results[str(k)].category)
+        else:
+            out.append(fallback_for(r["direction"]))
+    return out
+
+
+def ask_llm(llm, rows, preds, threshold, rules) -> dict:
+    items = dataset.items(rows)
+    low = [dict(items[k], id=str(k)) for k, (_, c) in enumerate(preds)
+           if c < threshold and (rules is None or rules[k] is None)]
+    return llm.classify(low) if low else {}
+
+
+# ---------------------------------------------------------------- rapor
 def macro_f1(y_true, y_pred) -> float:
     return f1_score(y_true, y_pred, labels=sorted(set(y_true)), average="macro", zero_division=0)
 
 
-def section(title, rows, preds, threshold, llm=None) -> list[str]:
+def score_row(name, y, pred) -> str:
+    return f"| {name} | {accuracy_score(y, pred):.3f} | {macro_f1(y, pred):.3f} |"
+
+
+def section(title, rows, preds, threshold, rules, llm) -> list[str]:
     y = dataset.labels(rows)
     ml = [p for p, _ in preds]
-    lines = [f"## {title}", "", f"{len(rows)} satır, {len(set(y))} kategori.", ""]
-    lines += ["| Aşama | Doğruluk | Macro-F1 |", "|---|---|---|",
-              f"| Yalnız ML (eşiksiz) | {accuracy_score(y, ml):.3f} | {macro_f1(y, ml):.3f} |"]
-    cascade = [p if c >= threshold else fallback_for(r["direction"]) for (p, c), r in zip(preds, rows)]
-    lines.append(f"| ML → none (eşik {threshold:.2f}) | {accuracy_score(y, cascade):.3f} | {macro_f1(y, cascade):.3f} |")
+    lines = [f"## {title}", "", f"{len(rows)} satır, {len(set(y))} kategori.", "",
+             "| Skor | Doğruluk | Macro-F1 |", "|---|---|---|",
+             score_row("Yalnız ML (eşiksiz)", y, ml),
+             score_row(f"Yalnız ML (eşik {threshold:.2f}, altı → diğer)", y, cascade(rows, preds, threshold))]
+    if rules is not None:
+        lines.append(score_row(f"**Kurallar + ML** (eşik {threshold:.2f})", y, cascade(rows, preds, threshold, rules)))
+        lines.append(score_row("Kurallar + ML (eşiksiz)", y, cascade(rows, preds, 0.0, rules)))
+    llm_results = None
     if llm is not None:
-        low = [dict(it, id=str(k)) for k, (it, (_, c)) in enumerate(zip(dataset.items(rows), preds)) if c < threshold]
-        res = llm.classify(low)
-        with_llm = [p if c >= threshold else (res[str(k)].category if str(k) in res else fallback_for(r["direction"]))
-                    for k, ((p, c), r) in enumerate(zip(preds, rows))]
-        lines.append(f"| ML → LLM → none | {accuracy_score(y, with_llm):.3f} | {macro_f1(y, with_llm):.3f} |")
-        lines.append(f"\nLLM'e giden: {len(low)}, yanıt alınan: {len(res)}.")
-    lines += ["", "| Eşik | Kapsama | Kapsanan doğruluk |", "|---|---|---|"]
+        llm_results = ask_llm(llm, rows, preds, threshold, rules)
+        lines.append(score_row(f"**Kurallar + ML + LLM** (eşik {threshold:.2f})", y,
+                               cascade(rows, preds, threshold, rules, llm_results)))
+    else:
+        lines.append("| Kurallar + ML + LLM | – | – |")
+    lines.append("")
+    if llm is None:
+        lines += ["LLM skoru için: `AI_LLM_ENABLED=true`, `GEMINI_API_KEY` ve `python -m eval.evaluate --llm`.", ""]
+    else:
+        lines += [f"LLM'e giden kalem yanıtı: {len(llm_results)}.", ""]
+
+    if rules is not None:
+        decided = [k for k, r in enumerate(rules) if r is not None]
+        correct = sum(rules[k] == y[k] for k in decided)
+        lines += [f"Kurallar {len(decided)} satıra ({len(decided) / len(rows):.1%}) karar verdi, "
+                  f"doğruluğu {correct / max(1, len(decided)):.3f}. Kalan {len(rows) - len(decided)} satır ML'e gitti.", ""]
+    rest = [k for k in range(len(rows)) if rules is None or rules[k] is None]
+    lines += ["Eşik tablosu (ML'e giden satırlarda kapsama ve doğruluk; son sütun kurallar + ML kaskadı):", "",
+              "| Eşik | ML kapsama | ML kapsanan doğruluk | Kaskad doğruluk |", "|---|---|---|---|"]
     for t in THRESHOLDS:
-        covered = [(p, yt) for (p, c), yt in zip(preds, y) if c >= t]
-        acc = sum(p == yt for p, yt in covered) / len(covered) if covered else 0
-        lines.append(f"| {t:.1f} | {len(covered) / len(y):.1%} | {acc:.3f} |")
-    errors = Counter((yt, p) for yt, p in zip(y, ml) if yt != p).most_common(10)
+        covered = [k for k in rest if preds[k][1] >= t]
+        acc = sum(preds[k][0] == y[k] for k in covered) / len(covered) if covered else 0
+        full = accuracy_score(y, cascade(rows, preds, t, rules))
+        lines.append(f"| {t:.1f} | {len(covered) / max(1, len(rest)):.1%} | {acc:.3f} | {full:.3f} |")
+
+    final = cascade(rows, preds, threshold, rules, llm_results)
+    errors = Counter((yt, p) for yt, p in zip(y, final) if yt != p).most_common(12)
     if errors:
-        lines += ["", "En sık karışanlar (gerçek → tahmin):", ""]
+        lines += ["", "En sık hatalar, son kaskad (gerçek → tahmin):", ""]
         lines += [f"- {a} → {b}: {n}" for (a, b), n in errors]
-    lines += ["", "<details><summary>Sınıf bazında (yalnız ML)</summary>", "", "```",
-              classification_report(y, ml, labels=sorted(set(y)), zero_division=0), "```", "</details>", ""]
+    lines += ["", "<details><summary>Sınıf bazında (son kaskad)</summary>", "", "```",
+              classification_report(y, final, labels=sorted(set(y)), zero_division=0), "```", "</details>", ""]
     return lines
 
 
-def write_confusion(path: Path, rows, preds):
-    y = dataset.labels(rows)
-    ml = [p for p, _ in preds]
-    labels = sorted(set(y) | set(ml))
-    m = confusion_matrix(y, ml, labels=labels)
+def write_confusion(path: Path, y, pred):
+    labels = sorted(set(y) | set(pred))
+    m = confusion_matrix(y, pred, labels=labels)
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["gercek\\tahmin", *labels])
@@ -86,12 +164,23 @@ def write_confusion(path: Path, rows, preds):
             w.writerow([label, *row])
 
 
+def overlap_note(training: list[dict], manual: list[dict]) -> list[str]:
+    """Birebir kesişim 0 olmalı (testle denetlenir); ilk sözcük ortaklığı yalnızca bilgi için."""
+    train_texts = {text_of(r["description"], None) for r in training}
+    exact = sum(text_of(r["description"], None) in train_texts for r in manual)
+    first = {t.split()[0] for t in train_texts if t}
+    shared = sum((normalize(r["description"]).split() or [""])[0] in first for r in manual)
+    return [f"Eğitim–elle set kesişimi: normalize açıklama birebir {exact}; ilk sözcüğü eğitimde geçen "
+            f"{shared}/{len(manual)} (marka ya da sektör sözcüğü olabilir, bilgi amaçlı).", ""]
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Kategorizasyon modelini değerlendirir.")
+    ap = argparse.ArgumentParser(description="Kategorizasyonu değerlendirir.")
     ap.add_argument("--c", type=float, default=4.0)
     ap.add_argument("--threshold", type=float, default=float(os.environ.get("AI_ML_THRESHOLD", "0.60")))
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--llm", action="store_true", help="eşik altını gerçekten Gemini'ye gönder")
+    ap.add_argument("--no-rules", action="store_true", help=".NET kural aracını çalıştırma")
     ap.add_argument("--out", type=Path, default=HERE / "report.md")
     args = ap.parse_args(argv)
 
@@ -103,40 +192,46 @@ def main(argv=None) -> int:
             llm = None
 
     synthetic = dataset.load(dataset.SYNTHETIC)
+    extra = augment.build()
+    training = synthetic + extra
     groups = [r["group"] for r in synthetic]
+
     preds: list = [None] * len(synthetic)
-    unseen: set[str] = set()
     for train_idx, test_idx in GroupKFold(n_splits=args.folds).split(synthetic, groups=groups):
-        tr = [synthetic[i] for i in train_idx]
-        te = [synthetic[i] for i in test_idx]
-        unseen |= {r["label"] for r in te} - {r["label"] for r in tr}
-        for i, p in zip(test_idx, predict(train(tr, args.c), te)):
+        model = train([synthetic[i] for i in train_idx] + extra, args.c)
+        for i, p in zip(test_idx, predict(model, [synthetic[i] for i in test_idx])):
             preds[i] = p
 
-    report = ["# Kategorizasyon modeli değerlendirmesi", "",
-              f"Model: TF-IDF (karakter 2–5 + kelime 1–2) + yapısal alanlar → LogisticRegression (C={args.c}). "
-              f"Eşik {args.threshold:.2f}. Veri: `{dataset.SYNTHETIC.name}` sha256 `{dataset.sha256(dataset.SYNTHETIC)[:12]}`.", ""]
+    names = "var" if augment.NAMES.exists() else "yok (python -m train.generate_names ile üretilir)"
+    report = ["# Kategorizasyon değerlendirmesi", "",
+              f"Hedef: tam kaskadda doğruluk ≥ {TARGET:.2f}. Model: TF-IDF (karakter 2–5 + kelime 1–2) + yapısal alanlar "
+              f"→ LogisticRegression (C={args.c}). ML eşiği {args.threshold:.2f}.", "",
+              f"Eğitim verisi: sentetik {len(synthetic)} satır ({len(set(groups))} şablon) + çoğaltma {len(extra)} satır "
+              f"(sözlük, kişi transferleri; LLM ad listesi {names}). Karma `{dataset.rows_sha256(training)[:12]}`.", ""]
 
-    report += section(f"1. Sentetik, şablon bazlı {args.folds} katlı çapraz doğrulama ({len(set(groups))} şablon; "
-                      "her tahmin, o şablonu görmemiş modelden)", synthetic, preds, args.threshold, llm)
-    if unseen:
-        report += ["Not: şu kategoriler bazı katlarda eğitim tarafında hiç yoktu (bütün örnekleri tek şablondan), "
-                   f"ML o katta bunları bilemez: {', '.join(sorted(unseen))}.", ""]
-    write_confusion(HERE / "confusion_synthetic.csv", synthetic, preds)
+    rules = None if args.no_rules else run_rules(synthetic)
+    report += section(f"1. Sentetik, şablon bazlı {args.folds} katlı çapraz doğrulama", synthetic, preds,
+                      args.threshold, rules, llm)
+    write_confusion(HERE / "confusion_synthetic.csv", dataset.labels(synthetic),
+                    cascade(synthetic, preds, args.threshold, rules))
 
     if dataset.HOLDOUT.exists():
         manual = dataset.load(dataset.HOLDOUT)
-        full = train(synthetic, args.c)
-        preds = predict(full, manual)
-        report += section("2. Elle yazılmış set (bütün sentetik veriyle eğitilmiş model)", manual, preds,
-                          args.threshold, llm)
-        checked = [(r, p) for r, p in zip(manual, preds) if r.get("checked", "").strip().lower() == "evet"]
+        model = train(training, args.c)
+        preds = predict(model, manual)
+        rules = None if args.no_rules else run_rules(manual)
+        report += section("2. Elle yazılmış set (bütün eğitim verisiyle eğitilmiş model)", manual, preds,
+                          args.threshold, rules, llm)
+        report += overlap_note(training, manual)
+        checked = [k for k, r in enumerate(manual) if r.get("checked", "").strip().lower() == "evet"]
         if checked:
-            report += section("2b. Elle set, etiketi kontrol edilmiş satırlar", [r for r, _ in checked],
-                              [p for _, p in checked], args.threshold)
+            report += section("2b. Elle set, etiketi kontrol edilmiş satırlar", [manual[k] for k in checked],
+                              [preds[k] for k in checked], args.threshold,
+                              None if rules is None else [rules[k] for k in checked], None)
         else:
             report += ["Elle setin etiketleri henüz kontrol edilmedi (checked=evet satır yok).", ""]
-        write_confusion(HERE / "confusion_manual.csv", manual, preds)
+        write_confusion(HERE / "confusion_manual.csv", dataset.labels(manual),
+                        cascade(manual, preds, args.threshold, rules))
 
     args.out.write_text("\n".join(report), encoding="utf-8")
     print(f"Rapor: {args.out}")

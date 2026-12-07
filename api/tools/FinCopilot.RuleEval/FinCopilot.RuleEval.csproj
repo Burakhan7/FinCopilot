@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Değerlendirme aracı: CSV'deki işlemlere gerçek kural aşamalarını (CategoryRules) uygular.
+    Seed'ler (kategoriler, MerchantCatalog) bellekte; veritabanı gerekmez. ai-service/eval/evaluate.py çağırır.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FinCopilot.Application\FinCopilot.Application.csproj" />
+    <ProjectReference Include="..\..\src\FinCopilot.Infrastructure\FinCopilot.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinCopilot.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -14,9 +14,9 @@ app/categorizer.py   ML → (LLM) → none kaskadı
 app/llm_fallback.py  K4: Gemini yedeği (varsayılan kapalı)
 app/pii.py           LLM'e gidecek metinden kişi adı, TCKN, IBAN, numara ayıklama
 app/categories.py    K1 kategori listesi (.NET CategoryCatalog ile aynı slug'lar)
-train/               veri okuma, eğitim
+train/               veri okuma, çoğaltma (lexicon.py sektör sözlüğü, augment.py), eğitim, generate_names.py (Gemini, bir kerelik)
 eval/                değerlendirme (rapor: eval/report.md)
-data/                labels_synthetic.csv (Mock üreteci), holdout_manual.csv (elle set)
+data/                labels_synthetic.csv (Mock üreteci), augment_names.csv (Gemini adları), holdout_manual.csv (elle set)
 models/              categorizer.joblib (git'e girmez; train ile üretilir)
 ```
 
@@ -82,13 +82,28 @@ olmayan kategori ya da bozuk yanıt atlanır, hata olursa kalemler `none` kalır
 
 ## Veri ve değerlendirme (K7)
 
+Eğitim verisi = sentetik + çoğaltma; elle set eğitime hiç girmez (ne de Docker imajına):
+
 - `data/labels_synthetic.csv`: `mock-hhs/scripts/export_labels.py` üretir. Etiket üretecin bildiği gerçek kategori,
-  `group` açıklamanın şablonu.
-- `data/holdout_manual.csv`: şablonlarda olmayan 279 açıklama; **eğitime girmez**. Etiketler Claude taslağıdır,
-  Mehmet kontrol edip `checked` sütununu `evet` yapar (rapor kontrol edilenleri ayrıca gösterir).
-- `python -m eval.evaluate` → `eval/report.md`: sentetikte şablon bazlı 5 katlı çapraz doğrulama (her satır kendi
-  şablonunu görmemiş modelden), elle sette bütün sentetikle eğitilmiş model; doğruluk, macro-F1, eşik tablosu,
-  karışıklıklar. `--llm` ile eşik altı gerçekten Gemini'ye gider. Kurallar dahil bütün kaskad İP4-7'de ölçülür.
+  `group` açıklamanın şablonu (110 şablon).
+- `train/lexicon.py` + `train/augment.py`: sektör sözlüğü (ECZANE, PETROL, KEBAP, OTEL, KIRTASIYE…; kategori bilgisinden
+  yazıldı) ad kökleriyle birleşip POS biçimine sokulur; kişiye/kişiden havale-EFT-FAST satırları. Deterministik.
+- `data/augment_names.csv`: Gemini ile **bir kez** üretilen kategori başına gerçekçi işyeri adları, repoya girer;
+  eğitim LLM'e bağlı değildir. Üretmek için:
+  ```powershell
+  $env:GEMINI_API_KEY = "..."
+  python -m train.generate_names        # elle setle birebir aynı çıkan adları atar, sayısını yazar
+  ```
+- `data/holdout_manual.csv`: şablonlarda olmayan 279 açıklama. Etiketler Claude taslağıdır, Mehmet kontrol edip
+  `checked` sütununu `evet` yapar (rapor kontrol edilenleri ayrıca gösterir). Eğitim ile elle setin normalize açıklama
+  kesişimi 0 olmalı: `tests/test_training.py` denetler.
+
+`python -m eval.evaluate` → `eval/report.md` (hedef: tam kaskadda doğruluk ≥ 0,90). Üç skor ayrı raporlanır:
+**yalnız ML**, **kurallar + ML**, **kurallar + ML + LLM** (`--llm`: eşik altı gerçekten Gemini'ye gider;
+`AI_LLM_ENABLED=true` ve `GEMINI_API_KEY` gerekir). Kurallar .NET'teki gerçek kural aşamalarıdır:
+`api/tools/FinCopilot.RuleEval` (`dotnet run` ile çağrılır, seed'ler bellekte, SQL gerekmez; .NET SDK yoksa ya da
+`--no-rules` ile kural skorları atlanır). Sentetikte şablon bazlı 5 katlı çapraz doğrulama (her satır kendi şablonunu
+görmemiş modelden), elle sette bütün eğitim verisiyle eğitilmiş model; eşik tablosu ve en sık hatalar.
 
 ## Doğrulanması gerekenler
 

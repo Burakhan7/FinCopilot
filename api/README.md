@@ -14,6 +14,9 @@ tests/
   FinCopilot.UnitTests        Docker gerektirmez
   FinCopilot.IntegrationTests Testcontainers ile gerçek SQL Server 2022, HHS sahte (FakeHhsClient)
   FinCopilot.E2ETests         Gerçek Mock HHS (mock-hhs/Dockerfile'dan container) + SQL Server + Api (Kestrel) + Hangfire
+tools/
+  FinCopilot.RuleEval         CSV'deki işlemlere gerçek kategori kurallarını uygular (seed'ler bellekte, DB yok);
+                              ai-service/eval/evaluate.py çağırır. CI'da derlenir, çalıştırılmaz
 ```
 Paket sürümleri tek yerde: `Directory.Packages.props`. Uyarılar hata sayılır (açıklı paketler dahil).
 

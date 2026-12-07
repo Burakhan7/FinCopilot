@@ -16,8 +16,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="session")
 def model_path(tmp_path_factory) -> Path:
-    """Bütün sentetik veriyle eğitilmiş model (oturum başına bir kez, ~10 sn)."""
-    rows = dataset.load(dataset.SYNTHETIC)
+    """Bütün eğitim verisiyle (sentetik + çoğaltma) eğitilmiş model (oturum başına bir kez, ~15 sn)."""
+    rows = dataset.training_rows()
     path = tmp_path_factory.mktemp("model") / "categorizer.joblib"
     joblib.dump({"pipeline": train(rows, 4.0), "version": "cat-test", "sklearn": sklearn.__version__}, path)
     return path

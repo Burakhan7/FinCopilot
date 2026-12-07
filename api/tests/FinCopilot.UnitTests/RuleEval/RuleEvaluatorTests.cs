@@ -1,0 +1,57 @@
+using FinCopilot.RuleEval;
+
+namespace FinCopilot.UnitTests.RuleEval;
+
+/// <summary>ai-service değerlendirmesinin kullandığı kural aracı (api/tools/FinCopilot.RuleEval).</summary>
+public class RuleEvaluatorTests
+{
+    private static List<Dictionary<string, string>> Evaluate(string csv)
+    {
+        var output = new StringWriter();
+        RuleEvaluator.Run(new StringReader(csv), output);
+        return Csv.Read(new StringReader(output.ToString()));
+    }
+
+    [Fact]
+    public void Applies_rule_stages_and_leaves_undecided_rows_empty()
+    {
+        var rows = Evaluate("""
+            id,kind,description,counterparty,islTur,islAmc,direction,owner
+            1,card,"MIGROS 4521 KADIKOY TR",,ALISVERIS,,B,
+            2,account,"EFT - DORUK YAZILIM - MAAS ODEMESI",DORUK YAZILIM TEKNOLOJI AS,EFT,05,A,
+            3,account,"KREDI KARTI ODEMESI PLATINUM ****7731",,KK_ODEMESI,,B,
+            4,account,"FAST - MEHMET KAYA - aktarim",MEHMET KAYA,FAST,,A,MEHMET KAYA
+            5,card,"BILINMEYEN ISYERI, KADIKOY",,ALISVERIS,,B,
+            6,card,"TRENDYOL.COM",,ALISVERIS,,B,
+            """);
+
+        Assert.Equal(["1", "2", "3", "4", "5", "6"], rows.Select(r => r["id"]));
+        Assert.Equal(("market", "alias", "1"), Row(rows[0]));
+        Assert.Equal(("maas", "islAmc", "1"), Row(rows[1]));
+        Assert.Equal(("kredi-karti-odemesi", "islTur", "1"), Row(rows[2]));
+        Assert.Equal(("kendi-hesaplari-arasi", "rule", "1"), Row(rows[3]));
+        Assert.Equal(("", "", ""), Row(rows[4]));
+        Assert.Equal(("", "", ""), Row(rows[5])); // pazar yeri: işyeri bulunur, kategori ML'e kalır
+    }
+
+    [Fact]
+    public void Csv_round_trips_quotes_commas_and_newlines()
+    {
+        var output = new StringWriter();
+        Csv.Write(output, ["a", "b"], [["x,y", "say \"hi\""], ["satir\nsonu", null]]);
+        var rows = Csv.Read(new StringReader(output.ToString()));
+        Assert.Equal("x,y", rows[0]["a"]);
+        Assert.Equal("say \"hi\"", rows[0]["b"]);
+        Assert.Equal("satir\nsonu", rows[1]["a"]);
+        Assert.Equal("", rows[1]["b"]);
+    }
+
+    [Fact]
+    public void Rejects_missing_columns()
+    {
+        Assert.Throws<FormatException>(() => Evaluate("id,kind\n1,card\n"));
+    }
+
+    private static (string, string, string) Row(Dictionary<string, string> r) =>
+        (r["rule_category"], r["rule_source"], r["confidence"]);
+}

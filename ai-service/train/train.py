@@ -1,4 +1,4 @@
-"""Modeli bütün sentetik veriyle eğitir ve kaydeder.
+"""Modeli bütün eğitim verisiyle (sentetik + çoğaltma, train/augment.py) eğitir ve kaydeder.
 
     cd ai-service
     python -m train.train                       # → models/categorizer.joblib
@@ -30,15 +30,15 @@ def train(rows: list[dict], c: float):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Kategorizasyon modelini eğitir.")
-    ap.add_argument("--data", type=Path, default=dataset.SYNTHETIC)
+    ap.add_argument("--data", type=Path, default=dataset.SYNTHETIC, help="sentetik CSV (çoğaltma her zaman eklenir)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--c", type=float, default=4.0, help="LogisticRegression C (düzenlileştirme tersi)")
     args = ap.parse_args(argv)
 
-    rows = dataset.load(args.data)
+    rows = dataset.training_rows(args.data)
     pipeline = train(rows, args.c)
     now = datetime.now(timezone.utc)
-    data_sha = dataset.sha256(args.data)
+    data_sha = dataset.rows_sha256(rows)
     bundle = {
         "pipeline": pipeline,
         "version": f"cat-{now:%Y-%m-%d}-{data_sha[:8]}",

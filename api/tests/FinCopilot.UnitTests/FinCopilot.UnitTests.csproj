@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FinCopilot.Application\FinCopilot.Application.csproj" />
     <ProjectReference Include="..\..\src\FinCopilot.Infrastructure\FinCopilot.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\tools\FinCopilot.RuleEval\FinCopilot.RuleEval.csproj" />
   </ItemGroup>
 
 </Project>

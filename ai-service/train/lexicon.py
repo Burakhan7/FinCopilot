@@ -1,0 +1,116 @@
+"""Sektör sözlüğü: işyeri adlarında kategoriyi ele veren sözcükler (normalize yazım).
+
+Kategori tanımlarından ve genel Türk işyeri adlandırma alışkanlıklarından yazıldı; değerlendirme setine
+(data/holdout_manual.csv) bakılarak değil. Eğitim ve elle set arasında normalize açıklama kesişimi olmaması
+tests/test_training.py'de denetlenir.
+
+Her kategori: (sözcükler, tutar aralığı TL). Sözcük, ad kökleriyle birleştirilerek işyeri adı olur
+(train/augment.py): "BEREKET" + "SARKUTERI" → "BEREKET SARKUTERI 0412".
+Normalizer'ın sildiği sözcükler (il/ilçe adları, TR/TUR ekleri) burada kullanılmaz.
+"""
+from __future__ import annotations
+
+LEXICON: dict[str, tuple[list[str], tuple[int, int]]] = {
+    "market": ([
+        "MARKET", "MARKETLERI", "SUPERMARKET", "HIPERMARKET", "GIDA", "GIDA PAZARLAMA", "BAKKAL", "BAKKALIYESI",
+        "SARKUTERI", "MANAV", "MANAVI", "KASAP", "KASABI", "ET URUNLERI", "TAVUKCULUK", "SUT URUNLERI", "KURUYEMIS",
+        "TOPTAN GIDA", "PAZARI", "BAHARAT", "ORGANIK GIDA", "DOGAL URUNLER", "BALIK HALI", "PEYNIRCI", "SEBZE MEYVE",
+    ], (40, 1800)),
+    "yeme-icme": ([
+        "RESTORAN", "RESTAURANT", "LOKANTASI", "LOKANTA", "CAFE", "KAFE", "KAFETERYA", "KAHVECI", "COFFEE", "KAHVE",
+        "BUFE", "BUFESI", "KEBAP", "KEBAPCI", "DONER", "DONERCI", "PIDE", "PIDECI", "LAHMACUN", "PIZZA", "PIZZERIA",
+        "BURGER", "PASTANE", "PASTANESI", "FIRIN", "FIRINI", "UNLU MAMULLER", "TATLICI", "BAKLAVA", "MUHALLEBICI",
+        "DONDURMA", "CIGKOFTE", "KOFTECI", "OCAKBASI", "MEYHANE", "BALIK RESTORAN", "EV YEMEKLERI", "CORBACI",
+        "BISTRO", "STEAKHOUSE", "SUSHI", "MANTI", "TOST", "SIMIT", "CAY OCAGI", "NARGILE CAFE",
+    ], (25, 1500)),
+    "akaryakit": ([
+        "PETROL", "PETROLCULUK", "AKARYAKIT", "AKARYAKIT ISTASYONU", "OTOGAZ", "LPG", "ENERJI ISTASYON",
+        "PETROL URUNLERI", "AKARYAKIT DAGITIM", "BENZIN ISTASYONU", "MOTORIN",
+    ], (300, 3500)),
+    "ulasim": ([
+        "TAKSI", "TAKSI DURAGI", "OTOPARK", "OTOPARKI", "KENT KART", "ULASIM KART", "KART DOLUM", "OTOBUS BILETI",
+        "TURIZM SEYAHAT OTOBUS", "OTOGAR", "VAPUR", "DENIZ OTOBUSU", "FERIBOT", "METRO ISTASYONU", "TRAMVAY", "TELEFERIK",
+        "KOPRU OTOYOL", "OTOYOL GECIS", "HGS", "OGS", "SCOOTER", "BISIKLET KIRALAMA", "TREN BILETI", "DOLMUS",
+        "SERVIS TASIMACILIK", "ARAC MUAYENE", "VALE",
+    ], (15, 1500)),
+    "giyim": ([
+        "GIYIM", "TEKSTIL", "KONFEKSIYON", "MODA", "BUTIK", "AYAKKABI", "AYAKKABICI", "CANTA", "DERI", "DERI GIYIM",
+        "ESOFMAN", "SPOR GIYIM", "COCUK GIYIM", "ERKEK GIYIM", "KADIN GIYIM", "IC GIYIM", "CORAP", "TRIKO", "JEANS",
+        "DENIM", "GOMLEK", "TAKIM ELBISE", "GELINLIK", "OUTLET", "SHOES", "FASHION", "STORE GIYIM",
+    ], (150, 5000)),
+    "elektronik": ([
+        "ELEKTRONIK", "BILGISAYAR", "TEKNOLOJI MAGAZASI", "TELEFON", "TELEFONCU", "GSM AKSESUAR", "CEP TELEFONU",
+        "BEYAZ ESYA", "ELEKTRIKLI EV ALETLERI", "DIJITAL MAGAZA", "TEKNIK SERVIS", "OYUN KONSOLU", "KAMERA",
+        "FOTOGRAF", "AUDIO", "SES SISTEMLERI", "YAZICI", "BILISIM", "DONANIM", "TABLET",
+    ], (250, 40000)),
+    "saglik-kozmetik": ([
+        "ECZANE", "ECZANESI", "HASTANE", "HASTANESI", "TIP MERKEZI", "POLIKLINIK", "SAGLIK", "KLINIK",
+        "DIS KLINIGI", "AGIZ VE DIS", "DIS HEKIMI", "LABORATUVAR", "TAHLIL", "OPTIK", "GOZLUK", "KOZMETIK",
+        "PARFUMERI", "PARFUM", "KUAFOR", "BERBER", "GUZELLIK SALONU", "GUZELLIK MERKEZI", "MEDIKAL", "ORTOPEDI",
+        "FIZYOTERAPI", "PSIKOLOJIK DANISMANLIK", "MAKYAJ", "CILT BAKIM",
+    ], (60, 5000)),
+    "eglence": ([
+        "SINEMA", "SINEMALARI", "CINEMA", "TIYATRO", "KONSER", "BILET", "ETKINLIK", "BOWLING", "BILARDO",
+        "OYUN SALONU", "OYUN MERKEZI", "LUNAPARK", "EGLENCE MERKEZI", "AKVARYUM", "MUZE", "SERGI", "FESTIVAL",
+        "KARAOKE", "ESCAPE ROOM", "PAINTBALL", "KARTING", "AQUAPARK", "GAMES", "GAME STORE", "STADYUM",
+    ], (60, 2500)),
+    "ev-yasam": ([
+        "MOBILYA", "MOBILYALARI", "EV TEKSTILI", "EV GERECLERI", "ZUCCACIYE", "HIRDAVAT", "NALBUR", "YAPI MARKET",
+        "BOYA", "AYDINLATMA", "PERDE", "HALI", "HALICILIK", "MUTFAK", "BANYO", "DEKORASYON", "HOME", "CICEKCI",
+        "CICEKCILIK", "BAHCE", "FIDANLIK", "TEMIZLIK URUNLERI", "ELEKTRIK MALZEMESI", "TESISAT", "CAM AYNA",
+        "YATAK", "BAZA",
+    ], (80, 25000)),
+    "seyahat": ([
+        "OTEL", "OTELI", "HOTEL", "RESORT", "PANSIYON", "APART", "HOSTEL", "TATIL KOYU", "TURIZM", "SEYAHAT ACENTASI",
+        "TURLARI", "HAVAYOLLARI", "HAVA YOLLARI", "AIRLINES", "UCAK BILETI", "RENT A CAR", "OTO KIRALAMA",
+        "ARAC KIRALAMA", "TERMAL", "KAMP", "BUNGALOV", "DUTY FREE", "VIZE HIZMETLERI",
+    ], (400, 30000)),
+    "abonelik": ([
+        "PREMIUM", "ABONELIK", "AYLIK UYELIK", "UYELIK", "SUBSCRIPTION", "MONTHLY", "PLUS", "PRO PLAN",
+        "STREAMING", "DIJITAL PLATFORM", "MUZIK", "TV PAKETI", "BULUT DEPOLAMA", "CLOUD STORAGE", "FITNESS",
+        "SPOR SALONU", "SPOR KULUBU", "GYM", "YAZILIM LISANS", "DERGI ABONELIK", "GAZETE ABONELIK",
+    ], (30, 2500)),
+    "elektrik": ([
+        "ELEKTRIK PERAKENDE", "ELEKTRIK DAGITIM", "ELEKTRIK FATURA", "EDAS", "ELEKTRIK PERAKENDE SATIS",
+        "ENERJI PERAKENDE", "ELEKTRIK ENERJISI",
+    ], (200, 3000)),
+    "dogalgaz": ([
+        "DOGALGAZ", "DOGALGAZ DAGITIM", "GAZ DAGITIM", "DOGAL GAZ", "GAZ FATURA", "DOGALGAZ FATURA",
+    ], (150, 5000)),
+    "su": ([
+        "SU IDARESI", "SU VE KANALIZASYON", "SU FATURA", "SU ISLERI", "SU KANALIZASYON IDARESI",
+    ], (80, 900)),
+    "telefon-internet": ([
+        "TELEKOM", "TELEKOMUNIKASYON", "INTERNET", "FIBER INTERNET", "GSM FATURA", "MOBIL", "ILETISIM",
+        "GENISBANT", "KABLO TV INTERNET", "HAT FATURA", "FATURA ODEME GSM",
+    ], (150, 1500)),
+    "egitim": ([
+        "KIRTASIYE", "KIRTASIYESI", "KITABEVI", "KITAP", "YAYINEVI", "KURS", "KURSU", "DIL KURSU", "DERSHANE",
+        "ETUT MERKEZI", "KOLEJ", "KOLEJI", "OKUL", "OKULLARI", "UNIVERSITE", "UNIVERSITESI", "AKADEMI",
+        "EGITIM KURUMLARI", "ANAOKULU", "KRES", "SURUCU KURSU", "MUZIK OKULU", "SINAV UCRETI", "ONLINE EGITIM",
+    ], (40, 20000)),
+    "nakit-cekim": ([
+        "ATM", "ATM PARA CEKME", "NAKIT CEKIM", "PARA CEKME", "ORTAK ATM", "BANKAMATIK",
+    ], (100, 5000)),
+    "diger": ([
+        "KARGO", "KARGO SUBE", "KURYE", "NOTER", "NOTERLIGI", "VETERINER", "PET SHOP", "PETSHOP", "TERZI",
+        "KURU TEMIZLEME", "OTO YIKAMA", "OTO SERVIS", "OTO YEDEK PARCA", "LASTIK", "ANAHTARCI", "FOTOKOPI",
+        "BAGIS", "VAKFI", "DERNEGI", "SIGORTA", "EMLAK", "MUHASEBE", "AVUKATLIK", "KUYUMCU", "SAATCI",
+        "TAMIR ATOLYESI", "MATBAA",
+    ], (50, 4000)),
+}
+
+# İşyeri adı kökleri: kategori anlamı taşımayan yaygın ad parçaları ve soyadları.
+STEMS = [
+    "YILDIZ", "GUNES", "DOGA", "EFE", "ADA", "KARDESLER", "YENI", "ALTIN", "BEREKET", "AKDENIZ", "EGE", "KARADENIZ",
+    "ANADOLU", "MAVI", "YESIL", "LALE", "PINAR", "TOROS", "UMUT", "IPEK", "SEVGI", "HUZUR", "NUR", "DERYA", "KUZEY",
+    "GUNEY", "MERKEZ", "SEHIR", "KOSE", "MEYDAN", "CINAR", "ZEYTIN", "NAR", "INCI", "ELIF", "DEFNE", "ASLAN", "KARTAL",
+    "SAHIN", "KAYA", "YILMAZ", "DEMIR", "CELIK", "OZTURK", "ARSLAN", "KOC", "KURT", "OZDEMIR", "POLAT",
+    "ERDOGAN", "TURAN", "KILIC", "AKSOY", "KARACA", "SIMSEK", "OZKAN", "BULUT", "TEKIN", "DURMAZ", "GUL", "YUCEL",
+    "ATLAS", "VEGA", "NOVA", "PARK", "LIFE", "STAR", "GOLD", "BEST", "SMART", "CITY", "MEGA", "MODERN",
+    "ASIL", "OZEL", "TURKUAZ", "SAFIR", "ZUMRUT", "ORKIDE", "MANOLYA", "MIMOZA", "KAMELYA", "BAHAR", "YAZ", "KIS",
+    "SAHIL", "LIMAN", "VADI", "TEPE", "KOY", "OBA", "TARLA", "BAG", "BOSTAN", "CESME", "SAKIZ", "LAVANTA",
+]
+
+COMPANY_SUFFIXES = ["", "", "", "LTD STI", "LTD. STI.", "A.S.", "TIC. LTD. STI.", "SAN. VE TIC.", "TICARET"]
+ONLINE_PREFIXES = ["IYZICO*", "PAYTR*", "PARAM*", "SANALPOS*", "IYZ*"]

@@ -1,4 +1,5 @@
-# İmaja app/, train/, data/ ve requirements.lock girer; model imaj oluşturulurken eğitilir (bkz. Dockerfile).
+# İmaja app/, train/, eğitim verisi (data/) ve requirements.lock girer; model imaj oluşturulurken eğitilir.
+# Elle değerlendirme seti eğitime girmez, imaja da girmez.
 .venv/
 venv/
 __pycache__/
@@ -8,3 +9,4 @@ models/
 tests/
 eval/
 .env
+data/holdout_manual.csv

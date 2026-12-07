@@ -141,6 +141,8 @@ Nötr:   kendi-hesaplari-arasi
   - Yanıta `mlCategory`/`mlConfidence` eklendi (aşama bazlı değerlendirme, eşik ayarı, `category_corrections`).
   - Model Docker imajı oluşturulurken eğitilir; port 8070; ortam değişkenleri `AI_` önekli (README).
 - **İlk ölçüm (eval/report.md):** şablon dışı açıklamada yalnız ML doğruluğu sentetik 0,39 / elle set 0,34; eşik 0,60'ta elle setin %25'ine %75 doğrulukla karar veriyor. Model ayarı (C, özellik seçimi) bunu değiştirmiyor; sorun eğitim verisinin çeşitliliği.
+- **Karar (Burakhan, 07.12.2026):** sözlükle çoğaltma + Gemini ile bir kerelik işyeri adı listesi (`data/augment_names.csv`, repoya girer, eğitim deterministik). Sözlük kategori bilgisinden yazılır, elle sete bakılmaz; eğitim–elle set normalize kesişimi 0 testle denetlenir. Değerlendirmede üç skor ayrı: yalnız ML, kurallar + ML, kurallar + ML + LLM; hedef tam kaskad ≥ 0,90. Kurallar `api/tools/FinCopilot.RuleEval` (.NET konsol aracı, seed'ler bellekte) ile çalışır; CI'da derlenir, çalıştırılmaz.
+- **Dikkat:** elle seti de, sözlüğü de aynı yazar (Claude) hazırladı; birebir kesişim 0 olsa da bağımsızlık tam değil. Mehmet'in kontrolü sırasında kendi yazdığı satırları eklemesi ölçümü güçlendirir.
 
 ### İP4-4 · .NET ↔ ai-service entegrasyonu ve senkron sonrası iş
 - `IAiCategorizer` (Application) → `AiServiceCategorizer` (Infrastructure, typed HttpClient + Microsoft.Extensions.Http.Resilience: 2 deneme, 10 sn zaman aşımı).
