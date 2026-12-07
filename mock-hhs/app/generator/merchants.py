@@ -29,7 +29,7 @@ CATEGORIES = {
     },
     "giyim": {
         "templates": ["LC WAIKIKI {ilce}", "DEFACTO {ilce} {n}", "KOTON {ilce}", "ZARA {ilce} AVM"],
-        "online_templates": ["TRENDYOL.COM", "IYZICO*TRENDYOL", "HEPSIBURADA.COM"],
+        "online_templates": ["TRENDYOL.COM", "IYZICO*TRENDYOL", "HEPSIBURADA.COM", "FLO*ONLINE"],
         "avg": 1400, "sigma": 0.6,
     },
     "elektronik": {
@@ -39,7 +39,7 @@ CATEGORIES = {
     },
     "saglik_kozmetik": {
         "templates": ["ECZANE {ilce} {n}", "GRATIS {ilce}", "WATSONS {ilce}", "ROSSMANN {ilce}"],
-        "online_templates": ["TRENDYOL.COM", "FLO*ONLINE"],
+        "online_templates": ["TRENDYOL.COM", "WATSONS ONLINE"],
         "avg": 450, "sigma": 0.6,
     },
     "eglence": {
