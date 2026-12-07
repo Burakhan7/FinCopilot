@@ -127,3 +127,57 @@ def test_settings_validation():
         Settings.from_env({"AI_SERVICE_KEY": "k", "AI_ML_THRESHOLD": "1.5"})
     s = Settings.from_env({"AI_SERVICE_KEY": "k"})
     assert s.ml_threshold == 0.6 and not s.llm_enabled and s.model_path.name == "categorizer.joblib"
+
+
+# ---------------------------------------------------------------- geçici hatalarda tekrar deneme
+def _server_error(code):
+    from google.genai import errors
+    body = {"error": {"code": code, "message": "yogun", "status": "X"}}
+    return errors.ServerError(code, body) if code >= 500 else errors.ClientError(code, body)
+
+
+ITEM = {"id": "a", "kind": "card", "description": "KITAPYURDU", "islTur": "ALISVERIS", "direction": "B",
+        "amount": "1", "counterparty": None}
+OK = json.dumps([{"i": 0, "category": "egitim", "confidence": 0.9, "merchantName": "KITAPYURDU"}])
+
+
+def scripted(steps):
+    steps = list(steps)
+
+    def behaviour(_):
+        step = steps.pop(0)
+        if isinstance(step, int):
+            raise _server_error(step)
+        return FakeResponse(step)
+    return behaviour
+
+
+def test_gemini_retries_transient_errors():
+    llm, fake = gemini_with(scripted([503, 429, OK]))
+    waits = []
+    llm.sleep = waits.append
+    assert llm.classify([ITEM])["a"].category == "egitim"
+    assert waits == [1.0, 3.0] and len(fake.calls) == 3
+    assert llm.last_stats == {"sent": 1, "answered": 1, "failed": 0, "ineligible": 0}
+
+
+def test_gemini_gives_up_after_retries_and_reports_failure():
+    llm, fake = gemini_with(scripted([503, 503, 503]))
+    llm.sleep = lambda s: None
+    assert llm.classify([ITEM]) == {}
+    assert len(fake.calls) == 3 and llm.last_stats["failed"] == 1
+
+
+def test_gemini_does_not_retry_client_errors():
+    llm, fake = gemini_with(scripted([400]))
+    llm.sleep = lambda s: (_ for _ in ()).throw(AssertionError("beklememeli"))
+    assert llm.classify([ITEM]) == {} and len(fake.calls) == 1
+
+
+def test_ineligible_items_are_counted_not_sent():
+    llm, fake = gemini_with(scripted([OK]))
+    person = {"id": "p", "kind": "account", "description": "FAST GIDEN - ALI VELI", "islTur": "FAST",
+              "direction": "B", "amount": "1", "counterparty": "ALI VELI"}
+    llm.classify([ITEM, person])
+    assert llm.last_stats == {"sent": 1, "answered": 1, "failed": 0, "ineligible": 1}
+    assert len(fake.calls[0]) == 1

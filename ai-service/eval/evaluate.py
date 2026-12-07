@@ -128,7 +128,12 @@ def section(title, rows, preds, threshold, rules, llm) -> list[str]:
     if llm is None:
         lines += ["LLM skoru için: `AI_LLM_ENABLED=true`, `GEMINI_API_KEY` ve `python -m eval.evaluate --llm`.", ""]
     else:
-        lines += [f"LLM'e giden kalem yanıtı: {len(llm_results)}.", ""]
+        st = getattr(llm, "last_stats", {})
+        lines += [f"LLM: gönderilen {st.get('sent', '?')}, yanıt alınan {st.get('answered', len(llm_results))}, "
+                  f"hata nedeniyle yanıtsız {st.get('failed', '?')}, kişi/kimlik nedeniyle gönderilmeyen "
+                  f"{st.get('ineligible', '?')}.", ""]
+        if st.get("failed"):
+            lines += ["**Uyarı: bazı LLM çağrıları başarısız oldu; bu LLM skoru eksik ölçümdür.**", ""]
 
     if rules is not None:
         decided = [k for k, r in enumerate(rules) if r is not None]
@@ -186,7 +191,9 @@ def main(argv=None) -> int:
 
     llm = None
     if args.llm:
-        llm = llm_fallback.build(Settings.from_env({**os.environ, "AI_SERVICE_KEY": "eval"}))
+        # Değerlendirmede geçici hatalara uzun bekleme: ölçüm yarım kalmasın.
+        llm = llm_fallback.build(Settings.from_env({**os.environ, "AI_SERVICE_KEY": "eval"}),
+                                 retry_waits=(10, 20, 40, 60, 60))
         if not llm.enabled:
             print("LLM kapalı (AI_LLM_ENABLED / GEMINI_API_KEY); --llm yok sayıldı.")
             llm = None

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -107,25 +108,34 @@ def parse_response(raw: str, batch: list[dict]) -> dict[str, LlmResult]:
     return out
 
 
+RETRYABLE = {429, 500, 502, 503, 504}
+SERVICE_RETRY_WAITS = (1.0, 3.0)  # istek içinde: kısa (çağıran .NET'in zaman aşımı var)
+
+
 class GeminiLlm:
+    """Geçici hatalarda (429, 5xx) `retry_waits` saniye bekleyip tekrar dener; diğer hatalarda parti `none` kalır.
+
+    `last_stats`: son `classify` çağrısının sayıları (gönderilen, yanıt alınan, başarısız kalem, uygun olmayan).
+    """
     enabled = True
 
-    def __init__(self, api_key: str, model: str, timeout_ms: int):
+    def __init__(self, api_key: str, model: str, timeout_ms: int, retry_waits=SERVICE_RETRY_WAITS):
         from google import genai
         from google.genai import types
 
         self._types = types
         self._model = model
         self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
+        self.retry_waits = tuple(retry_waits)
+        self.sleep = time.sleep
+        self.last_stats = {"sent": 0, "answered": 0, "failed": 0, "ineligible": 0}
 
-    def classify(self, items: list[dict]) -> dict[str, LlmResult]:
-        results: dict[str, LlmResult] = {}
-        candidates = [i for i in items if eligible(i)]
-        for start in range(0, len(candidates), BATCH):
-            batch = candidates[start:start + BATCH]
-            prompt = json.dumps([to_prompt_item(k, it) for k, it in enumerate(batch)], ensure_ascii=False)
+    def _call(self, prompt: str):
+        from google.genai import errors
+
+        for attempt in range(len(self.retry_waits) + 1):
             try:
-                response = self._client.models.generate_content(
+                return self._client.models.generate_content(
                     model=self._model,
                     contents=prompt,
                     config=self._types.GenerateContentConfig(
@@ -135,16 +145,35 @@ class GeminiLlm:
                         response_json_schema=RESPONSE_SCHEMA,
                     ),
                 )
-                results.update(parse_response(response.text, batch))
+            except errors.APIError as exc:
+                if exc.code not in RETRYABLE or attempt == len(self.retry_waits):
+                    raise
+                log.info("LLM geçici hata %s, %.0f sn sonra tekrar", exc.code, self.retry_waits[attempt])
+                self.sleep(self.retry_waits[attempt])
+        raise AssertionError("ulaşılamaz")
+
+    def classify(self, items: list[dict]) -> dict[str, LlmResult]:
+        results: dict[str, LlmResult] = {}
+        candidates = [i for i in items if eligible(i)]
+        stats = {"sent": len(candidates), "answered": 0, "failed": 0, "ineligible": len(items) - len(candidates)}
+        for start in range(0, len(candidates), BATCH):
+            batch = candidates[start:start + BATCH]
+            prompt = json.dumps([to_prompt_item(k, it) for k, it in enumerate(batch)], ensure_ascii=False)
+            try:
+                results.update(parse_response(self._call(prompt).text, batch))
             except Exception as exc:  # ağ, kota, yetki: yedek düşer, kalemler `none` kalır
-                log.warning("LLM çağrısı başarısız (%d kalem): %s", len(batch), type(exc).__name__)
+                stats["failed"] += len(batch)
+                log.warning("LLM çağrısı başarısız (%d kalem): %s %s", len(batch), type(exc).__name__,
+                            getattr(exc, "code", ""))
+        stats["answered"] = len(results)
+        self.last_stats = stats
         return results
 
 
-def build(settings) -> LlmFallback:
+def build(settings, retry_waits=SERVICE_RETRY_WAITS) -> LlmFallback:
     if not settings.llm_enabled:
         return NoopLlm()
     if not settings.gemini_api_key:
         log.warning("AI_LLM_ENABLED=true ama GEMINI_API_KEY yok; LLM yedeği kapalı çalışıyor.")
         return NoopLlm()
-    return GeminiLlm(settings.gemini_api_key, settings.llm_model, settings.llm_timeout_ms)
+    return GeminiLlm(settings.gemini_api_key, settings.llm_model, settings.llm_timeout_ms, retry_waits)

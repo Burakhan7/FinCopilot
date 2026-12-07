@@ -1,0 +1,1017 @@
+category,name,model
+market,MIGROS TICARET,gemini-3.5-flash-lite
+market,CARREFOURSA,gemini-3.5-flash-lite
+market,BIM BIRLESIK MAGAZALAR,gemini-3.5-flash-lite
+market,A 101 YENI MAGAZACILIK,gemini-3.5-flash-lite
+market,SOK MARKETLER,gemini-3.5-flash-lite
+market,MAKRO MARKET,gemini-3.5-flash-lite
+market,FILE MARKET,gemini-3.5-flash-lite
+market,GETIR YEMEK GIDA,gemini-3.5-flash-lite
+market,YEMEKSEPETI,gemini-3.5-flash-lite
+market,ISTEGEC,gemini-3.5-flash-lite
+market,IYZICO*GIDA PAZARLAMA,gemini-3.5-flash-lite
+market,PAYTR*SANAL MARKET,gemini-3.5-flash-lite
+market,OZKAN KASAP,gemini-3.5-flash-lite
+market,YILDIZ MANAV,gemini-3.5-flash-lite
+market,GUNES KURUYEMIS,gemini-3.5-flash-lite
+market,KORU SARKUTERI,gemini-3.5-flash-lite
+market,DEMIR BAKKAL,gemini-3.5-flash-lite
+market,YILMAZ GIDA LTD STI,gemini-3.5-flash-lite
+market,CELIK KARDESLER GIDA A.S.,gemini-3.5-flash-lite
+market,AKGUNLER MARKET,gemini-3.5-flash-lite
+market,CAN GIDA PAZARI,gemini-3.5-flash-lite
+market,EROL KASAP VE ET,gemini-3.5-flash-lite
+market,GUL MANAVIM,gemini-3.5-flash-lite
+market,SEN TURKSU KURUYEMIS,gemini-3.5-flash-lite
+market,ALTIN SARKUTERI,gemini-3.5-flash-lite
+market,KAHRAMAN BAKKAL,gemini-3.5-flash-lite
+market,OZCANLAR GIDA TICARET,gemini-3.5-flash-lite
+market,BOZKURT MARKET,gemini-3.5-flash-lite
+market,YILDIZLAR GIDA SANAYI,gemini-3.5-flash-lite
+market,AKDENIZ SARKUTERI,gemini-3.5-flash-lite
+market,TOROS MANAV,gemini-3.5-flash-lite
+market,GUVEN KASAP,gemini-3.5-flash-lite
+market,BASAK KURUYEMIS,gemini-3.5-flash-lite
+market,MERKEZ BAKKAL,gemini-3.5-flash-lite
+market,KOC GIDA LTD STI,gemini-3.5-flash-lite
+market,POLAT MARKET,gemini-3.5-flash-lite
+market,SIMSEK KARDESLER,gemini-3.5-flash-lite
+market,SAHIN SARKUTERI,gemini-3.5-flash-lite
+market,KIRMIZI MANAV,gemini-3.5-flash-lite
+market,TOPCU KURUYEMIS,gemini-3.5-flash-lite
+market,OZTURK BAKKAL,gemini-3.5-flash-lite
+market,KAYA GIDA TICARET,gemini-3.5-flash-lite
+market,ERDEM MARKET,gemini-3.5-flash-lite
+market,AKASYA GIDA A.S.,gemini-3.5-flash-lite
+market,DEMIROGLU SARKUTERI,gemini-3.5-flash-lite
+market,GURSOY MANAV,gemini-3.5-flash-lite
+market,POLATLI KASAP,gemini-3.5-flash-lite
+market,SARAY KURUYEMIS,gemini-3.5-flash-lite
+market,BIRLIK BAKKAL,gemini-3.5-flash-lite
+market,YURT GIDA PAZARLAMA,gemini-3.5-flash-lite
+market,DERYA MARKET,gemini-3.5-flash-lite
+market,OZCELIK GIDA,gemini-3.5-flash-lite
+market,KANDIL SARKUTERI,gemini-3.5-flash-lite
+market,YAGMUR MANAV,gemini-3.5-flash-lite
+market,ATES KASAP,gemini-3.5-flash-lite
+market,TURGUT KURUYEMIS,gemini-3.5-flash-lite
+market,KOSE BAKKAL,gemini-3.5-flash-lite
+market,YALCIN GIDA TIC,gemini-3.5-flash-lite
+market,GOKTURK MARKET,gemini-3.5-flash-lite
+market,AKSU GIDA SAN,gemini-3.5-flash-lite
+market,KAPITAL SARKUTERI,gemini-3.5-flash-lite
+market,BAHCECILER MANAV,gemini-3.5-flash-lite
+market,AKIN KASAP,gemini-3.5-flash-lite
+market,ZIRVE KURUYEMIS,gemini-3.5-flash-lite
+market,DAGISTAN BAKKAL,gemini-3.5-flash-lite
+market,KORKMAZ GIDA LTD,gemini-3.5-flash-lite
+market,KORFEZ MARKET,gemini-3.5-flash-lite
+market,UNLU GIDA TICARET,gemini-3.5-flash-lite
+market,GOKDENIZ SARKUTERI,gemini-3.5-flash-lite
+market,YESILOVA MANAV,gemini-3.5-flash-lite
+market,KIRAL KASAP,gemini-3.5-flash-lite
+market,SAFAK KURUYEMIS,gemini-3.5-flash-lite
+market,KARDESLER BAKKAL,gemini-3.5-flash-lite
+market,ERCAN GIDA PAZAR,gemini-3.5-flash-lite
+market,GUNEY MARKET,gemini-3.5-flash-lite
+market,ASLAN GIDA A.S.,gemini-3.5-flash-lite
+market,HUZUR SARKUTERI,gemini-3.5-flash-lite
+market,OZGUR MANAV,gemini-3.5-flash-lite
+market,TURAN KASAP,gemini-3.5-flash-lite
+market,ALTINBAS KURUYEMIS,gemini-3.5-flash-lite
+yeme-icme,BURGER KING,gemini-3.5-flash-lite
+yeme-icme,SIMIT SARAYI,gemini-3.5-flash-lite
+yeme-icme,MADO,gemini-3.5-flash-lite
+yeme-icme,PIDEBAZ,gemini-3.5-flash-lite
+yeme-icme,USLU KEBAP,gemini-3.5-flash-lite
+yeme-icme,OZKAN RESTORAN,gemini-3.5-flash-lite
+yeme-icme,GUNES FIRIN,gemini-3.5-flash-lite
+yeme-icme,YILDIZ LOKANTASI,gemini-3.5-flash-lite
+yeme-icme,CAFE DE PARIS,gemini-3.5-flash-lite
+yeme-icme,BODRUM MANTI,gemini-3.5-flash-lite
+yeme-icme,ANADOLU LEZZETLERI,gemini-3.5-flash-lite
+yeme-icme,KORKMAZ KASAP,gemini-3.5-flash-lite
+yeme-icme,DENIZ BALIK,gemini-3.5-flash-lite
+yeme-icme,SARAY TATLICILIK,gemini-3.5-flash-lite
+yeme-icme,GURME BURGER,gemini-3.5-flash-lite
+yeme-icme,SOSYAL CAFE,gemini-3.5-flash-lite
+yeme-icme,DOSTLAR KAHVESI,gemini-3.5-flash-lite
+yeme-icme,MERKEZ PIDE,gemini-3.5-flash-lite
+yeme-icme,TATLIPINAR PASTAHANESI,gemini-3.5-flash-lite
+yeme-icme,KAPALICARSI KEBAP,gemini-3.5-flash-lite
+yeme-icme,TOPKAPI RESTORAN,gemini-3.5-flash-lite
+yeme-icme,BOGAZICI BALIK,gemini-3.5-flash-lite
+yeme-icme,SELALE CAFE,gemini-3.5-flash-lite
+yeme-icme,OZLEM UNLU MAMULLERI,gemini-3.5-flash-lite
+yeme-icme,GETIR YEMEK,gemini-3.5-flash-lite
+yeme-icme,TRENDYOL GO,gemini-3.5-flash-lite
+yeme-icme,IYZICO*BURGER KULE,gemini-3.5-flash-lite
+yeme-icme,PAYTR*SIMIT DUNYASI,gemini-3.5-flash-lite
+yeme-icme,POS*KALYONCAFE,gemini-3.5-flash-lite
+yeme-icme,NET*GURME KEBAP,gemini-3.5-flash-lite
+yeme-icme,SANAL*GURME GIDA,gemini-3.5-flash-lite
+yeme-icme,AKDENIZ DONDURMA,gemini-3.5-flash-lite
+yeme-icme,KARADENIZ PIDE,gemini-3.5-flash-lite
+yeme-icme,CIG KOFTECIM,gemini-3.5-flash-lite
+yeme-icme,MEKIK BOREK,gemini-3.5-flash-lite
+yeme-icme,TATLI D DNYASI,gemini-3.5-flash-lite
+yeme-icme,ALTIN TAVA,gemini-3.5-flash-lite
+yeme-icme,GIZEM PIZZA,gemini-3.5-flash-lite
+yeme-icme,KIRMIZI KEDI CAFE,gemini-3.5-flash-lite
+yeme-icme,YESIL VADI RESTORAN,gemini-3.5-flash-lite
+yeme-icme,MAVI DENIZ BALIK,gemini-3.5-flash-lite
+yeme-icme,GULER UNLU MAMULLER,gemini-3.5-flash-lite
+yeme-icme,KUTAHYA PORSELEN CAFE,gemini-3.5-flash-lite
+yeme-icme,ANADOLU CORBACISI,gemini-3.5-flash-lite
+yeme-icme,ISKENDER USTA,gemini-3.5-flash-lite
+yeme-icme,ADANA KEBAP SALONU,gemini-3.5-flash-lite
+yeme-icme,URFA SIRA GECESI,gemini-3.5-flash-lite
+yeme-icme,GAZIANTEP BAKLAVALARI,gemini-3.5-flash-lite
+yeme-icme,TRABZON PIDECISI,gemini-3.5-flash-lite
+yeme-icme,KAYSERI MANTIMCISI,gemini-3.5-flash-lite
+yeme-icme,HATAY DUNE,gemini-3.5-flash-lite
+yeme-icme,IZMIR KUMRU,gemini-3.5-flash-lite
+yeme-icme,ANKARA SIMITCISI,gemini-3.5-flash-lite
+yeme-icme,ISTANBUL KAHVECISI,gemini-3.5-flash-lite
+yeme-icme,BEYOGLU PASTAHANESI,gemini-3.5-flash-lite
+yeme-icme,KADIKOY BUFE,gemini-3.5-flash-lite
+yeme-icme,BESIKTAS KEBAP,gemini-3.5-flash-lite
+yeme-icme,USKUDAR BALIK,gemini-3.5-flash-lite
+yeme-icme,BAKIRKOY CAFE,gemini-3.5-flash-lite
+yeme-icme,SISLI RESTORAN,gemini-3.5-flash-lite
+yeme-icme,ETILER MARMARIS,gemini-3.5-flash-lite
+yeme-icme,LEVENT BOREK,gemini-3.5-flash-lite
+yeme-icme,NISANTASI GURME,gemini-3.5-flash-lite
+yeme-icme,BEBEK WAFFLE,gemini-3.5-flash-lite
+yeme-icme,ORTAKOY KUMPIR,gemini-3.5-flash-lite
+yeme-icme,SARIYER BOREKCISI,gemini-3.5-flash-lite
+yeme-icme,MODA WAFFLE,gemini-3.5-flash-lite
+yeme-icme,KIZILAY BISTRO,gemini-3.5-flash-lite
+yeme-icme,TUNALI CAFE,gemini-3.5-flash-lite
+yeme-icme,AYRANCI PIDE,gemini-3.5-flash-lite
+yeme-icme,BALGAT KEBAP,gemini-3.5-flash-lite
+yeme-icme,CANKAYA LOKANTA,gemini-3.5-flash-lite
+yeme-icme,GOP RESTORAN,gemini-3.5-flash-lite
+akaryakit,PETROL OFISI,gemini-3.5-flash-lite
+akaryakit,SHELL,gemini-3.5-flash-lite
+akaryakit,OPET,gemini-3.5-flash-lite
+akaryakit,BP,gemini-3.5-flash-lite
+akaryakit,TOTAL,gemini-3.5-flash-lite
+akaryakit,POCO AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,LPG OTOGAZ MERKEZI,gemini-3.5-flash-lite
+akaryakit,YILDIZ PETROL,gemini-3.5-flash-lite
+akaryakit,OZKAN OTO GAZ,gemini-3.5-flash-lite
+akaryakit,GUNES AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,AYGAZ,gemini-3.5-flash-lite
+akaryakit,MILANGAZ,gemini-3.5-flash-lite
+akaryakit,TURK TELEKOM AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,KOCAK PETROL,gemini-3.5-flash-lite
+akaryakit,SEN PETROL A.S.,gemini-3.5-flash-lite
+akaryakit,DEMIR PETROL LTD STI,gemini-3.5-flash-lite
+akaryakit,IYZICO*GUL PETROL,gemini-3.5-flash-lite
+akaryakit,PAYTR*AKYOL AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,CAN PETROL,gemini-3.5-flash-lite
+akaryakit,AKGUNLER PETROL,gemini-3.5-flash-lite
+akaryakit,SARI OTO GAZ,gemini-3.5-flash-lite
+akaryakit,TURKUAZ PETROL,gemini-3.5-flash-lite
+akaryakit,MERKEZ AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,SANAYI PETROL,gemini-3.5-flash-lite
+akaryakit,BATI PETROL,gemini-3.5-flash-lite
+akaryakit,KUZEY OTOGAZ,gemini-3.5-flash-lite
+akaryakit,ANADOLU PETROL,gemini-3.5-flash-lite
+akaryakit,TOROS PETROL,gemini-3.5-flash-lite
+akaryakit,FIRAT PETROL,gemini-3.5-flash-lite
+akaryakit,ARAS AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,DICLE PETROL,gemini-3.5-flash-lite
+akaryakit,GECIT PETROL,gemini-3.5-flash-lite
+akaryakit,SAYGIN PETROL A.S.,gemini-3.5-flash-lite
+akaryakit,GURSOY PETROL LTD,gemini-3.5-flash-lite
+akaryakit,SENOL PETROL,gemini-3.5-flash-lite
+akaryakit,CELIK PETROL,gemini-3.5-flash-lite
+akaryakit,KAYA PETROL,gemini-3.5-flash-lite
+akaryakit,KOC PETROL,gemini-3.5-flash-lite
+akaryakit,YILMAZLAR PETROL,gemini-3.5-flash-lite
+akaryakit,ALTIN PETROL,gemini-3.5-flash-lite
+akaryakit,GUMUS PETROL,gemini-3.5-flash-lite
+akaryakit,BRONZ PETROL,gemini-3.5-flash-lite
+akaryakit,ZIRVE PETROL,gemini-3.5-flash-lite
+akaryakit,TEPE PETROL,gemini-3.5-flash-lite
+akaryakit,VADEPETROL,gemini-3.5-flash-lite
+akaryakit,KENT PETROL,gemini-3.5-flash-lite
+akaryakit,SEHIR PETROL,gemini-3.5-flash-lite
+akaryakit,KOYPETROL,gemini-3.5-flash-lite
+akaryakit,BOSPHORUS PETROL,gemini-3.5-flash-lite
+akaryakit,MARMARA PETROL,gemini-3.5-flash-lite
+akaryakit,EGE PETROL,gemini-3.5-flash-lite
+akaryakit,AKDENIZ PETROL,gemini-3.5-flash-lite
+akaryakit,KARADENIZ PETROL,gemini-3.5-flash-lite
+akaryakit,IC ANADOLU PETROL,gemini-3.5-flash-lite
+akaryakit,DOGU PETROL,gemini-3.5-flash-lite
+akaryakit,GUNEY PETROL,gemini-3.5-flash-lite
+akaryakit,AVRASYA PETROL,gemini-3.5-flash-lite
+akaryakit,GLOBAL PETROL,gemini-3.5-flash-lite
+akaryakit,ENERJI PETROL,gemini-3.5-flash-lite
+akaryakit,YAKIT MERKEZI,gemini-3.5-flash-lite
+akaryakit,OTOMARKET AKARYAKIT,gemini-3.5-flash-lite
+akaryakit,YOLBOYU PETROL,gemini-3.5-flash-lite
+akaryakit,SEYAHAT PETROL,gemini-3.5-flash-lite
+akaryakit,TRANS PETROL,gemini-3.5-flash-lite
+akaryakit,LOGER PETROL,gemini-3.5-flash-lite
+akaryakit,EXPRESS PETROL,gemini-3.5-flash-lite
+akaryakit,FAST PETROL,gemini-3.5-flash-lite
+akaryakit,PRO PETROL,gemini-3.5-flash-lite
+akaryakit,MAX PETROL,gemini-3.5-flash-lite
+akaryakit,MEGA PETROL,gemini-3.5-flash-lite
+akaryakit,ULTRA PETROL,gemini-3.5-flash-lite
+akaryakit,SUPER PETROL,gemini-3.5-flash-lite
+akaryakit,STAR PETROL,gemini-3.5-flash-lite
+akaryakit,SUN PETROL,gemini-3.5-flash-lite
+akaryakit,MOON PETROL,gemini-3.5-flash-lite
+akaryakit,SKY PETROL,gemini-3.5-flash-lite
+akaryakit,EARTH PETROL,gemini-3.5-flash-lite
+akaryakit,WORLD PETROL,gemini-3.5-flash-lite
+akaryakit,GLOBAL AKARYAKIT A.S.,gemini-3.5-flash-lite
+akaryakit,UNIVERSAL PETROL LTD,gemini-3.5-flash-lite
+ulasim,METRO TURIZM,gemini-3.5-flash-lite
+ulasim,KHAMIL KOC,gemini-3.5-flash-lite
+ulasim,ISPARTA PETROL,gemini-3.5-flash-lite
+ulasim,KAMIL KOC,gemini-3.5-flash-lite
+ulasim,VARAN TURIZM,gemini-3.5-flash-lite
+ulasim,NILUFER TURIZM,gemini-3.5-flash-lite
+ulasim,METRO TURIZM TIC A S,gemini-3.5-flash-lite
+ulasim,ULUDAG TURIZM,gemini-3.5-flash-lite
+ulasim,ESENLER OTOBUS,gemini-3.5-flash-lite
+ulasim,ISTANBUL KART,gemini-3.5-flash-lite
+ulasim,ANKARAKART,gemini-3.5-flash-lite
+ulasim,IZMIRIM KART,gemini-3.5-flash-lite
+ulasim,BURKART,gemini-3.5-flash-lite
+ulasim,BUKART,gemini-3.5-flash-lite
+ulasim,ESKART,gemini-3.5-flash-lite
+ulasim,KONYAKART,gemini-3.5-flash-lite
+ulasim,ANTALYA KART,gemini-3.5-flash-lite
+ulasim,MERSIN KART,gemini-3.5-flash-lite
+ulasim,ADANA KART,gemini-3.5-flash-lite
+ulasim,ISTANBUL OTOPARK ISLETMELERI,gemini-3.5-flash-lite
+ulasim,ISPARK,gemini-3.5-flash-lite
+ulasim,BALKAPANI OTOPARK,gemini-3.5-flash-lite
+ulasim,SEHIR OTOPARK,gemini-3.5-flash-lite
+ulasim,MERKEZ OTOPARK,gemini-3.5-flash-lite
+ulasim,GUMRUK OTOPARK,gemini-3.5-flash-lite
+ulasim,GUVEN OTOPARK,gemini-3.5-flash-lite
+ulasim,YILDIZ OTOPARK,gemini-3.5-flash-lite
+ulasim,KAYA OTOPARK LTD STI,gemini-3.5-flash-lite
+ulasim,TARIHI TAKSI,gemini-3.5-flash-lite
+ulasim,GUVEN TAKSI,gemini-3.5-flash-lite
+ulasim,YENI TAKSI,gemini-3.5-flash-lite
+ulasim,MERKEZ TAKSI,gemini-3.5-flash-lite
+ulasim,SAHIL TAKSI,gemini-3.5-flash-lite
+ulasim,GARAJ TAKSI,gemini-3.5-flash-lite
+ulasim,ISTANBUL TAKSI,gemini-3.5-flash-lite
+ulasim,ANKARA TAKSI,gemini-3.5-flash-lite
+ulasim,IZMIR TAKSI,gemini-3.5-flash-lite
+ulasim,DURAK TAKSI,gemini-3.5-flash-lite
+ulasim,SEHIR HATTI VAPUR,gemini-3.5-flash-lite
+ulasim,TURYOL VAPUR,gemini-3.5-flash-lite
+ulasim,DENTUR,gemini-3.5-flash-lite
+ulasim,IDO ISKELE,gemini-3.5-flash-lite
+ulasim,BUDO,gemini-3.5-flash-lite
+ulasim,KADIKOY VAPUR,gemini-3.5-flash-lite
+ulasim,BOSPHORUS FERRIES,gemini-3.5-flash-lite
+ulasim,MARMARA DENIZ,gemini-3.5-flash-lite
+ulasim,FERIBOT ISKELE,gemini-3.5-flash-lite
+ulasim,DENIZ OTOBUSU,gemini-3.5-flash-lite
+ulasim,MARTI SCOOTER,gemini-3.5-flash-lite
+ulasim,TAG ULASIM,gemini-3.5-flash-lite
+ulasim,BITCI SCOOTER,gemini-3.5-flash-lite
+ulasim,HOOP SCOOTER,gemini-3.5-flash-lite
+ulasim,ZUBIZU ULASIM,gemini-3.5-flash-lite
+ulasim,KGM OTOYOL,gemini-3.5-flash-lite
+ulasim,KUZEY MARMARA OTOYOLU,gemini-3.5-flash-lite
+ulasim,AVRASYA TUNELI,gemini-3.5-flash-lite
+ulasim,KOPRUDEN GECIS,gemini-3.5-flash-lite
+ulasim,IYZICO*METRO TURIZM,gemini-3.5-flash-lite
+ulasim,PAYTR*KAMIL KOC,gemini-3.5-flash-lite
+ulasim,POSNET*ISPARK,gemini-3.5-flash-lite
+ulasim,PAYU*ISTANBULKART,gemini-3.5-flash-lite
+ulasim,PARAM*MARTI SCOOTER,gemini-3.5-flash-lite
+ulasim,VALLET*GUVEN TAKSI,gemini-3.5-flash-lite
+ulasim,MOKA*IZMIRIM KART,gemini-3.5-flash-lite
+ulasim,STRIPE*AVRASYA TUNELI,gemini-3.5-flash-lite
+ulasim,G PAY*KGM OTOYOL,gemini-3.5-flash-lite
+ulasim,OZKAN OTOYOL,gemini-3.5-flash-lite
+ulasim,GUNES ULAŞIM,gemini-3.5-flash-lite
+ulasim,YILDIZ TAKSI,gemini-3.5-flash-lite
+ulasim,KOC OTOPARK,gemini-3.5-flash-lite
+ulasim,SAHIN OTOPARK,gemini-3.5-flash-lite
+ulasim,DEMIR TAKSI,gemini-3.5-flash-lite
+ulasim,ALTIN OTOBUS,gemini-3.5-flash-lite
+ulasim,GUC ULAŞIM,gemini-3.5-flash-lite
+ulasim,CANKAYA TAKSI,gemini-3.5-flash-lite
+ulasim,KADIKOY OTOPARK,gemini-3.5-flash-lite
+giyim,LC WAIKIKI,gemini-3.5-flash-lite
+giyim,DEFACTO,gemini-3.5-flash-lite
+giyim,MAVI,gemini-3.5-flash-lite
+giyim,KOTON,gemini-3.5-flash-lite
+giyim,ADIDAS,gemini-3.5-flash-lite
+giyim,NIKE,gemini-3.5-flash-lite
+giyim,PUMA,gemini-3.5-flash-lite
+giyim,ZARA,gemini-3.5-flash-lite
+giyim,MANGO,gemini-3.5-flash-lite
+giyim,FLO,gemini-3.5-flash-lite
+giyim,BOYNER,gemini-3.5-flash-lite
+giyim,DECATHLON,gemini-3.5-flash-lite
+giyim,DERIMOD,gemini-3.5-flash-lite
+giyim,DIVARESE,gemini-3.5-flash-lite
+giyim,VIKO,gemini-3.5-flash-lite
+giyim,ALTINYILDIZ,gemini-3.5-flash-lite
+giyim,SARAR,gemini-3.5-flash-lite
+giyim,KAMPUS GIYIM,gemini-3.5-flash-lite
+giyim,YILDIZ BUTIK,gemini-3.5-flash-lite
+giyim,OZKAN TEKSTIL,gemini-3.5-flash-lite
+giyim,GUNES AYAKKABI,gemini-3.5-flash-lite
+giyim,DEMIR GIYIM LTD,gemini-3.5-flash-lite
+giyim,CAN ÇANTA,gemini-3.5-flash-lite
+giyim,AKGUNLER MODA,gemini-3.5-flash-lite
+giyim,GOKSEL SPOR,gemini-3.5-flash-lite
+giyim,YILMAZLAR GIYIM,gemini-3.5-flash-lite
+giyim,OZTURK TEKSTIL AS,gemini-3.5-flash-lite
+giyim,GULER BUTIK,gemini-3.5-flash-lite
+giyim,SAHIN GIYIM,gemini-3.5-flash-lite
+giyim,KOCAK AYAKKABI,gemini-3.5-flash-lite
+giyim,EROL GIYIM,gemini-3.5-flash-lite
+giyim,CELIKLER MODA,gemini-3.5-flash-lite
+giyim,KAYA TEKSTIL,gemini-3.5-flash-lite
+giyim,ATES GIYIM,gemini-3.5-flash-lite
+giyim,POLAT AYAKKABI,gemini-3.5-flash-lite
+giyim,ARSLAN BUTIK,gemini-3.5-flash-lite
+giyim,KILIC GIYIM,gemini-3.5-flash-lite
+giyim,DURMAZ TEKSTIL,gemini-3.5-flash-lite
+giyim,KORKMAZ MODA,gemini-3.5-flash-lite
+giyim,BASER GIYIM,gemini-3.5-flash-lite
+giyim,TURAN AYAKKABI,gemini-3.5-flash-lite
+giyim,GENC BUTIK,gemini-3.5-flash-lite
+giyim,MODA MERKEZI,gemini-3.5-flash-lite
+giyim,TREND GIYIM,gemini-3.5-flash-lite
+giyim,SERHAT TEKSTIL,gemini-3.5-flash-lite
+giyim,ASLAN MODA,gemini-3.5-flash-lite
+giyim,UCAR GIYIM,gemini-3.5-flash-lite
+giyim,BAYRAM AYAKKABI,gemini-3.5-flash-lite
+giyim,AKSU BUTIK,gemini-3.5-flash-lite
+giyim,CELIK GIYIM,gemini-3.5-flash-lite
+giyim,OZCAN TEKSTIL,gemini-3.5-flash-lite
+giyim,GURSOY MODA,gemini-3.5-flash-lite
+giyim,KAPLAN GIYIM,gemini-3.5-flash-lite
+giyim,ERDEM AYAKKABI,gemini-3.5-flash-lite
+giyim,YAVUZ BUTIK,gemini-3.5-flash-lite
+giyim,KOC GIYIM,gemini-3.5-flash-lite
+giyim,SARI TEKSTIL,gemini-3.5-flash-lite
+giyim,AKIN MODA,gemini-3.5-flash-lite
+giyim,DEMIRCI GIYIM,gemini-3.5-flash-lite
+giyim,POLATLAR AYAKKABI,gemini-3.5-flash-lite
+giyim,IYZICO*MODA DUNYASI,gemini-3.5-flash-lite
+giyim,IYZICO*TARZ GIYIM,gemini-3.5-flash-lite
+giyim,IYZICO*AYAKKABI D</TD>V,gemini-3.5-flash-lite
+giyim,IYZICO*BUTIK 34,gemini-3.5-flash-lite
+giyim,IYZICO*SPOR GIYIM,gemini-3.5-flash-lite
+giyim,PAYTR*LIDER TEKSTIL,gemini-3.5-flash-lite
+giyim,PAYTR*ZAMAN MODA,gemini-3.5-flash-lite
+giyim,PAYTR*AKTIF GIYIM,gemini-3.5-flash-lite
+giyim,PAYTR*YENI NESIL BUTIK,gemini-3.5-flash-lite
+giyim,PAYTR*LUX GIYIM,gemini-3.5-flash-lite
+giyim,POSNET*EFE GIYIM,gemini-3.5-flash-lite
+giyim,POSNET*GUL TEKSTIL,gemini-3.5-flash-lite
+giyim,POSNET*CICEK MODA,gemini-3.5-flash-lite
+giyim,EST*ASIL GIYIM,gemini-3.5-flash-lite
+giyim,EST*PRESTIJ BUTIK,gemini-3.5-flash-lite
+giyim,VIRTUAL*ELIT GIYIM,gemini-3.5-flash-lite
+giyim,VIRTUAL*GLOBAL TEKSTIL,gemini-3.5-flash-lite
+giyim,ONLINE*HIZLI GIYIM,gemini-3.5-flash-lite
+giyim,ONLINE*MODA EVIM,gemini-3.5-flash-lite
+giyim,ONLINE*TARZ DUKKAN,gemini-3.5-flash-lite
+elektronik,TEKNOSA,gemini-3.5-flash-lite
+elektronik,MEDIA MARKT,gemini-3.5-flash-lite
+elektronik,VATAN BILGISAYAR,gemini-3.5-flash-lite
+elektronik,BIMEX,gemini-3.5-flash-lite
+elektronik,ARCELIK,gemini-3.5-flash-lite
+elektronik,BEKO,gemini-3.5-flash-lite
+elektronik,BOSCH,gemini-3.5-flash-lite
+elektronik,SIEMENS,gemini-3.5-flash-lite
+elektronik,SAMSUNG STORE,gemini-3.5-flash-lite
+elektronik,APPLE,gemini-3.5-flash-lite
+elektronik,XIAMI STORE,gemini-3.5-flash-lite
+elektronik,LG ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,PHILIPS,gemini-3.5-flash-lite
+elektronik,TURKCELL ILETISIM,gemini-3.5-flash-lite
+elektronik,VODAFONE,gemini-3.5-flash-lite
+elektronik,TURK TELEKOM,gemini-3.5-flash-lite
+elektronik,D&R ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,GAMA BILGISAYAR,gemini-3.5-flash-lite
+elektronik,ALFA TELEKOM,gemini-3.5-flash-lite
+elektronik,BETA ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,IYZICO*GOKSEL ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,PAYTR*OZCAN BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,POSNET*SERKAN GSM,gemini-3.5-flash-lite
+elektronik,EST*YILMAZ BILGISAYAR,gemini-3.5-flash-lite
+elektronik,METRO TELEKOM LTD STI,gemini-3.5-flash-lite
+elektronik,GLOBAL BILISIM A.S.,gemini-3.5-flash-lite
+elektronik,ANKARA TEKNIK ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,KUZEY BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,GUNEY BILGISAYAR,gemini-3.5-flash-lite
+elektronik,YILDIZ GSM,gemini-3.5-flash-lite
+elektronik,GUNES BILGISAYAR,gemini-3.5-flash-lite
+elektronik,OZKAN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,AYDIN TELEKOM,gemini-3.5-flash-lite
+elektronik,KAYA BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,DEMIR TEKNOLOJI,gemini-3.5-flash-lite
+elektronik,CELIK ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,KOC BILGISAYAR,gemini-3.5-flash-lite
+elektronik,ARSLAN GSM,gemini-3.5-flash-lite
+elektronik,DOGAN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,SAHIN BILGISAYAR,gemini-3.5-flash-lite
+elektronik,ASLAN TELEKOM,gemini-3.5-flash-lite
+elektronik,SIMSEK BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,KAPLAN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,KURT BILGISAYAR,gemini-3.5-flash-lite
+elektronik,ARSLAN TELEKOM,gemini-3.5-flash-lite
+elektronik,YAVUZ BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,TURAN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,CENGIZ BILGISAYAR,gemini-3.5-flash-lite
+elektronik,AKSOY GSM,gemini-3.5-flash-lite
+elektronik,POLAT TELEKOM,gemini-3.5-flash-lite
+elektronik,ERDEM ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,UFUK BILGISAYAR,gemini-3.5-flash-lite
+elektronik,DEMIRCI GSM,gemini-3.5-flash-lite
+elektronik,KORKMAZ BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,TOPRAK ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,BULUT BILGISAYAR,gemini-3.5-flash-lite
+elektronik,DENIZ TELEKOM,gemini-3.5-flash-lite
+elektronik,OGUT ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,ATES BILGISAYAR,gemini-3.5-flash-lite
+elektronik,KARA GSM,gemini-3.5-flash-lite
+elektronik,GULER BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,OZTURK ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,SEN BILGISAYAR,gemini-3.5-flash-lite
+elektronik,KOSE TELEKOM,gemini-3.5-flash-lite
+elektronik,KILIC ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,CETIN BILGISAYAR,gemini-3.5-flash-lite
+elektronik,GULER GSM,gemini-3.5-flash-lite
+elektronik,TASKIN BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,ERTUGRUL ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,SAKARCA BILGISAYAR,gemini-3.5-flash-lite
+elektronik,KORFEZ TELEKOM,gemini-3.5-flash-lite
+elektronik,SARUHAN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,BAYRAKTAR BILGISAYAR,gemini-3.5-flash-lite
+elektronik,ERENLER GSM,gemini-3.5-flash-lite
+elektronik,CAN BEYAZ ESYA,gemini-3.5-flash-lite
+elektronik,ATASEVER ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,BOZKURT BILGISAYAR,gemini-3.5-flash-lite
+elektronik,SANCAK TELEKOM,gemini-3.5-flash-lite
+elektronik,ALTIN ELEKTRONIK,gemini-3.5-flash-lite
+elektronik,GUMUS BILGISAYAR,gemini-3.5-flash-lite
+saglik-kozmetik,GRATIS,gemini-3.5-flash-lite
+saglik-kozmetik,WATTEN,gemini-3.5-flash-lite
+saglik-kozmetik,WAGS,gemini-3.5-flash-lite
+saglik-kozmetik,SEPHORA,gemini-3.5-flash-lite
+saglik-kozmetik,KORAY OPTIK,gemini-3.5-flash-lite
+saglik-kozmetik,GOLDEN ROSE,gemini-3.5-flash-lite
+saglik-kozmetik,YVES ROCHER,gemini-3.5-flash-lite
+saglik-kozmetik,ETİLER ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,MERKEZ ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,SEVGI ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,GUVEN ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,OZLEM ECZANESI LTD STI,gemini-3.5-flash-lite
+saglik-kozmetik,CICEK ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,UMUT ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,HAYAT ECZANESI,gemini-3.5-flash-lite
+saglik-kozmetik,GUNES ECZANESI A.S.,gemini-3.5-flash-lite
+saglik-kozmetik,DERA MEDIKAL,gemini-3.5-flash-lite
+saglik-kozmetik,MEDIPOL HASTANESI,gemini-3.5-flash-lite
+saglik-kozmetik,ACIBADEM SAGLIK,gemini-3.5-flash-lite
+saglik-kozmetik,MEMORIAL SAGLIK,gemini-3.5-flash-lite
+saglik-kozmetik,DUNYA GOZ HASTANESI,gemini-3.5-flash-lite
+saglik-kozmetik,LIV HASTANESI,gemini-3.5-flash-lite
+saglik-kozmetik,MEDICANA SAGLIK,gemini-3.5-flash-lite
+saglik-kozmetik,FLORENCE NIGHTINGALE,gemini-3.5-flash-lite
+saglik-kozmetik,MEDICAL PARK,gemini-3.5-flash-lite
+saglik-kozmetik,ANADOLU SAGLIK,gemini-3.5-flash-lite
+saglik-kozmetik,BAYINDIR HASTANESI,gemini-3.5-flash-lite
+saglik-kozmetik,DIS HEKIMI AHMET KAYA,gemini-3.5-flash-lite
+saglik-kozmetik,DENTAL CLINIC,gemini-3.5-flash-lite
+saglik-kozmetik,GULER DIS POLIKLINIGI,gemini-3.5-flash-lite
+saglik-kozmetik,ESTETIME PLASTIK CERRAHI,gemini-3.5-flash-lite
+saglik-kozmetik,DERMO COSMETICS,gemini-3.5-flash-lite
+saglik-kozmetik,ECZA DEPOSU,gemini-3.5-flash-lite
+saglik-kozmetik,SAFA TIP,gemini-3.5-flash-lite
+saglik-kozmetik,CAGDAK OPTIK,gemini-3.5-flash-lite
+saglik-kozmetik,GOZDE OPTIK,gemini-3.5-flash-lite
+saglik-kozmetik,NET OPTIK,gemini-3.5-flash-lite
+saglik-kozmetik,LALEZAR KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,ALTIN MAKAS KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,PRESTIJ KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,ELIT KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,MODA SAC TASARIM,gemini-3.5-flash-lite
+saglik-kozmetik,ROYAL KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,VIP KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,SARAY BERBERI,gemini-3.5-flash-lite
+saglik-kozmetik,BEYLER BERBERI,gemini-3.5-flash-lite
+saglik-kozmetik,STIL BERBER,gemini-3.5-flash-lite
+saglik-kozmetik,TARZ ERKEK KUAFORU,gemini-3.5-flash-lite
+saglik-kozmetik,KARIZMA BERBER,gemini-3.5-flash-lite
+saglik-kozmetik,BONJOUR KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,TREND SAC TASARIM,gemini-3.5-flash-lite
+saglik-kozmetik,CLASS KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*GRATIS,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*WATTEN,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*SEPHORA,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*FLORMAR,gemini-3.5-flash-lite
+saglik-kozmetik,POSNET*GOLDENROSE,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*YVESROCHER,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*DERMOKOZMETIK,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*KORAYOPTIK,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*ATASUN,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*MEDIPOL,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*ACIBADEM,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*LIV,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*MEMORIAL,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*DUNYAGOZ,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*MEDICANA,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*ESTETIME,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*DENTAL,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*ECZANE,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*SAGLIK,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*OPTİK,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*KOZMETIK,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*HASTANE,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*DIS,gemini-3.5-flash-lite
+saglik-kozmetik,IYZICO*KUAFOR,gemini-3.5-flash-lite
+saglik-kozmetik,PAYTR*BERBER,gemini-3.5-flash-lite
+eglence,CINEMAXIMUM,gemini-3.5-flash-lite
+eglence,BOYNER KULTUR SANAT,gemini-3.5-flash-lite
+eglence,BKM KM,gemini-3.5-flash-lite
+eglence,D&R KULTUR,gemini-3.5-flash-lite
+eglence,STEAM,gemini-3.5-flash-lite
+eglence,PLAYSTATION NETWORK,gemini-3.5-flash-lite
+eglence,UBISOFT,gemini-3.5-flash-lite
+eglence,EPIC GAMES,gemini-3.5-flash-lite
+eglence,XBOX GAMES,gemini-3.5-flash-lite
+eglence,BLIZZARD ENTERTAINMENT,gemini-3.5-flash-lite
+eglence,RIOT GAMES,gemini-3.5-flash-lite
+eglence,NINETENDO ESHOP,gemini-3.5-flash-lite
+eglence,BUNGEE BIR,gemini-3.5-flash-lite
+eglence,PARK CINEMA,gemini-3.5-flash-lite
+eglence,SAHNE 3,gemini-3.5-flash-lite
+eglence,DEVLET TIYATROSU,gemini-3.5-flash-lite
+eglence,MODA SAHNESI,gemini-3.5-flash-lite
+eglence,KADIKOY CINEMA,gemini-3.5-flash-lite
+eglence,BEYOGLU SİNEMASI,gemini-3.5-flash-lite
+eglence,CORLU KULTUR MERKEZI,gemini-3.5-flash-lite
+eglence,ANKARA DEVLET OPERASI,gemini-3.5-flash-lite
+eglence,IZMIR SANAT,gemini-3.5-flash-lite
+eglence,BURSA TİYATRO,gemini-3.5-flash-lite
+eglence,ANTALYA KULTUR MERKEZI,gemini-3.5-flash-lite
+eglence,ESKISEHIR SANAT,gemini-3.5-flash-lite
+eglence,ADANA DEVLET TIYATRO,gemini-3.5-flash-lite
+eglence,TRABZON KULTUR,gemini-3.5-flash-lite
+eglence,GAZIANTEP SANAT,gemini-3.5-flash-lite
+eglence,KONYA DEVLET TIYATRO,gemini-3.5-flash-lite
+eglence,SAMSUN SANAT MERKEZI,gemini-3.5-flash-lite
+eglence,BOYLING SALONU,gemini-3.5-flash-lite
+eglence,BOWL INN,gemini-3.5-flash-lite
+eglence,GALAXY BOWLING,gemini-3.5-flash-lite
+eglence,METROPOL BOWLING,gemini-3.5-flash-lite
+eglence,ANADOLU BOWLING,gemini-3.5-flash-lite
+eglence,YILDIZ BOWLING,gemini-3.5-flash-lite
+eglence,GURSEL BOWLING SALONU,gemini-3.5-flash-lite
+eglence,KING BOWL,gemini-3.5-flash-lite
+eglence,STRIKE BOWLING,gemini-3.5-flash-lite
+eglence,ARENA BOWLING,gemini-3.5-flash-lite
+eglence,MUSEUM PASS,gemini-3.5-flash-lite
+eglence,TOPKAPI SARAYI MUZESI,gemini-3.5-flash-lite
+eglence,AYASOFYA MUZESI,gemini-3.5-flash-lite
+eglence,EFES ANTIK KENT,gemini-3.5-flash-lite
+eglence,KAPADOKYA MUZE,gemini-3.5-flash-lite
+eglence,GAZIKOY MUZESI,gemini-3.5-flash-lite
+eglence,MUSEUM OF ILLUSIONS,gemini-3.5-flash-lite
+eglence,ISTANBUL MODERN SANAT,gemini-3.5-flash-lite
+eglence,PERA MUZESI,gemini-3.5-flash-lite
+eglence,SADBERK HANIM MUZESI,gemini-3.5-flash-lite
+eglence,BABYLON,gemini-3.5-flash-lite
+eglence,ZORLU PSM,gemini-3.5-flash-lite
+eglence,VODAFONE ARENA,gemini-3.5-flash-lite
+eglence,KUCUKCIFTLIK PARK,gemini-3.5-flash-lite
+eglence,VOLKSWAGEN ARENA,gemini-3.5-flash-lite
+eglence,METROPOLE EVENT,gemini-3.5-flash-lite
+eglence,PASALIMANI ETKINLIK,gemini-3.5-flash-lite
+eglence,GARDIROP SANAT,gemini-3.5-flash-lite
+eglence,BOGAZICI KULTUR,gemini-3.5-flash-lite
+eglence,MARMARA ETKINLIK,gemini-3.5-flash-lite
+eglence,IYZICO*CINEMA CLUB,gemini-3.5-flash-lite
+eglence,IYZICO*OYUN DUNYASI,gemini-3.5-flash-lite
+eglence,IYZICO*TIYATRO BIZ,gemini-3.5-flash-lite
+eglence,PAYTR*SANAT EVI,gemini-3.5-flash-lite
+eglence,PAYTR*BOWL CENTER,gemini-3.5-flash-lite
+eglence,PAYTR*MUSEUM,gemini-3.5-flash-lite
+eglence,POSNET*BILYET,gemini-3.5-flash-lite
+eglence,ESTPOS*DIGITAL,gemini-3.5-flash-lite
+eglence,VAKIFPOS*GELENK,gemini-3.5-flash-lite
+eglence,GARANTIPOS*OYUN,gemini-3.5-flash-lite
+eglence,AKBANK*SANAL ETK,gemini-3.5-flash-lite
+eglence,YAPIKREDI*KULTUR,gemini-3.5-flash-lite
+eglence,ZIRVE OYUN SALONU,gemini-3.5-flash-lite
+eglence,METROPOL OYUN MERKEZI,gemini-3.5-flash-lite
+eglence,NETS OYUN SALONU,gemini-3.5-flash-lite
+eglence,GLOBAL EGLENCE A.S.,gemini-3.5-flash-lite
+eglence,VADIKOY EGLENCE LTD STI,gemini-3.5-flash-lite
+eglence,KARDELEN EGLENCE A.S.,gemini-3.5-flash-lite
+eglence,GOKTURK EGLENCE LTD,gemini-3.5-flash-lite
+eglence,SARAY EGLENCE MERKEZI,gemini-3.5-flash-lite
+ev-yasam,IKEA,gemini-3.5-flash-lite
+ev-yasam,KOCTAS,gemini-3.5-flash-lite
+ev-yasam,TEPE HOME,gemini-3.5-flash-lite
+ev-yasam,YATAS,gemini-3.5-flash-lite
+ev-yasam,BELLONA,gemini-3.5-flash-lite
+ev-yasam,ISTIKBAL,gemini-3.5-flash-lite
+ev-yasam,ENGLISH HOME,gemini-3.5-flash-lite
+ev-yasam,KARACA,gemini-3.5-flash-lite
+ev-yasam,TACH,gemini-3.5-flash-lite
+ev-yasam,SURAL MOBILYA LTD STI,gemini-3.5-flash-lite
+ev-yasam,GUNEY YAPI MARKET,gemini-3.5-flash-lite
+ev-yasam,OZCAN ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,YILDIZ TICARET,gemini-3.5-flash-lite
+ev-yasam,GOKSEL HALI,gemini-3.5-flash-lite
+ev-yasam,UFUK PERDE,gemini-3.5-flash-lite
+ev-yasam,CELIKDEKOR,gemini-3.5-flash-lite
+ev-yasam,AKGUNLER NALBUR,gemini-3.5-flash-lite
+ev-yasam,GURSOY TICARET,gemini-3.5-flash-lite
+ev-yasam,IYZICO*EVTEKSTIL,gemini-3.5-flash-lite
+ev-yasam,PAYTR*DEKORASYON,gemini-3.5-flash-lite
+ev-yasam,SARIOGLU ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,OZKAYALAR YAPI,gemini-3.5-flash-lite
+ev-yasam,GULER CICEKCILIK,gemini-3.5-flash-lite
+ev-yasam,CAN MOBILYA,gemini-3.5-flash-lite
+ev-yasam,TURANLAR MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SUTCU YAPI,gemini-3.5-flash-lite
+ev-yasam,GUCTEKIN TICARET,gemini-3.5-flash-lite
+ev-yasam,AYDINLATMA DNY,gemini-3.5-flash-lite
+ev-yasam,CAATAK TICARET,gemini-3.5-flash-lite
+ev-yasam,GURCUOGLU CAM,gemini-3.5-flash-lite
+ev-yasam,SAMSUNLU NALBUR,gemini-3.5-flash-lite
+ev-yasam,OZDEN ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,GURSOYLAR HALI,gemini-3.5-flash-lite
+ev-yasam,UYSAL PERDE,gemini-3.5-flash-lite
+ev-yasam,AKSU DEKOR,gemini-3.5-flash-lite
+ev-yasam,GULER YAPI MARKET,gemini-3.5-flash-lite
+ev-yasam,CANAN CICEK,gemini-3.5-flash-lite
+ev-yasam,TURGUT MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SARI ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,OZDEMIRLER NALBUR,gemini-3.5-flash-lite
+ev-yasam,GOKTURK TICARET,gemini-3.5-flash-lite
+ev-yasam,UCAAR HALI,gemini-3.5-flash-lite
+ev-yasam,AKAY DEKORASYON,gemini-3.5-flash-lite
+ev-yasam,GURAY YAPI,gemini-3.5-flash-lite
+ev-yasam,CANKAYA ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,TURKOGLU MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SAYGIN PERDE,gemini-3.5-flash-lite
+ev-yasam,OZBEK YAPI,gemini-3.5-flash-lite
+ev-yasam,GUL TICARET,gemini-3.5-flash-lite
+ev-yasam,CANDAN CICEKCILIK,gemini-3.5-flash-lite
+ev-yasam,TURKSEL MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SAYER NALBUR,gemini-3.5-flash-lite
+ev-yasam,OZGUR ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,GURKAN DEKOR,gemini-3.5-flash-lite
+ev-yasam,UZEK HALI,gemini-3.5-flash-lite
+ev-yasam,AKDENIZ PERDE,gemini-3.5-flash-lite
+ev-yasam,GULEN YAPI,gemini-3.5-flash-lite
+ev-yasam,CANSU TICARET,gemini-3.5-flash-lite
+ev-yasam,TUTCU MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SAHINLER NALBUR,gemini-3.5-flash-lite
+ev-yasam,OZER ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,GURDEX DEKOR,gemini-3.5-flash-lite
+ev-yasam,UZER HALI,gemini-3.5-flash-lite
+ev-yasam,AKYOL PERDE,gemini-3.5-flash-lite
+ev-yasam,GULERLER YAPI,gemini-3.5-flash-lite
+ev-yasam,CANTURK TICARET,gemini-3.5-flash-lite
+ev-yasam,TUTUNCU MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SAHRA NALBUR,gemini-3.5-flash-lite
+ev-yasam,OZGUN ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,GURSEL DEKOR,gemini-3.5-flash-lite
+ev-yasam,UZUN HALI,gemini-3.5-flash-lite
+ev-yasam,AKSARAY PERDE,gemini-3.5-flash-lite
+ev-yasam,GULTEKIN YAPI,gemini-3.5-flash-lite
+ev-yasam,CAPITOL ZUCCACIYE,gemini-3.5-flash-lite
+ev-yasam,TAYFUN MOBILYA,gemini-3.5-flash-lite
+ev-yasam,SAHIN NALBUR,gemini-3.5-flash-lite
+ev-yasam,OZAN TICARET,gemini-3.5-flash-lite
+ev-yasam,GURSOY DEKOR,gemini-3.5-flash-lite
+seyahat,THY ONLINE,gemini-3.5-flash-lite
+seyahat,PEGASUS HAVA YOLLARI,gemini-3.5-flash-lite
+seyahat,SUNEXPRESS,gemini-3.5-flash-lite
+seyahat,ANADOLUJET,gemini-3.5-flash-lite
+seyahat,KANIOGLU TURIZM,gemini-3.5-flash-lite
+seyahat,AVIS RENT A CAR,gemini-3.5-flash-lite
+seyahat,BUDGET,gemini-3.5-flash-lite
+seyahat,ENTERPRISE,gemini-3.5-flash-lite
+seyahat,GOLDCAR,gemini-3.5-flash-lite
+seyahat,HURTZ OTO KIRALAMA,gemini-3.5-flash-lite
+seyahat,MARRIOTT HOTELS,gemini-3.5-flash-lite
+seyahat,HILTON HOTELS,gemini-3.5-flash-lite
+seyahat,DIVAN OTELCILIK,gemini-3.5-flash-lite
+seyahat,IBIS HOTEL,gemini-3.5-flash-lite
+seyahat,ETS TUR,gemini-3.5-flash-lite
+seyahat,TATILSEPETI,gemini-3.5-flash-lite
+seyahat,SETUR,gemini-3.5-flash-lite
+seyahat,IYZICO*METROPOL TUR,gemini-3.5-flash-lite
+seyahat,PAYTR*TATIL KAFASI,gemini-3.5-flash-lite
+seyahat,POSNET*GUNEY OTEL,gemini-3.5-flash-lite
+seyahat,ESTPOS*MAVIGOL PANSIYON,gemini-3.5-flash-lite
+seyahat,KAYA PANSIYON LTD STI,gemini-3.5-flash-lite
+seyahat,AKGUN OTELCILIK A.S.,gemini-3.5-flash-lite
+seyahat,EROL TURIZM SEYAHAT,gemini-3.5-flash-lite
+seyahat,YILDIZLAR TURIZM TICARET,gemini-3.5-flash-lite
+seyahat,OZ TURK OTO KIRALAMA,gemini-3.5-flash-lite
+seyahat,GOKTURK TURIZM TIC,gemini-3.5-flash-lite
+seyahat,ALTINBASAK APART OTEL,gemini-3.5-flash-lite
+seyahat,DENIZ PANSIYON,gemini-3.5-flash-lite
+seyahat,GULEN YUZLER TURIZM,gemini-3.5-flash-lite
+seyahat,CAKAR SEYAHAT ACENTASI,gemini-3.5-flash-lite
+seyahat,SAHIL OTEL,gemini-3.5-flash-lite
+seyahat,YESIL VADI KAMPING,gemini-3.5-flash-lite
+seyahat,DAG EVIM PANSIYON,gemini-3.5-flash-lite
+seyahat,ORMAN KOSTUKLERI,gemini-3.5-flash-lite
+seyahat,GUNELLI TATIL KOYU,gemini-3.5-flash-lite
+seyahat,BODRUM SEYAHAT,gemini-3.5-flash-lite
+seyahat,ANTALYA TUR,gemini-3.5-flash-lite
+seyahat,KAPADOKYA BALON TURU,gemini-3.5-flash-lite
+seyahat,EFES TURIZM,gemini-3.5-flash-lite
+seyahat,TRABZON YAYLA TUR,gemini-3.5-flash-lite
+seyahat,KARADENIZ GEZI REHBERI,gemini-3.5-flash-lite
+seyahat,MOMENTUM TURIZM,gemini-3.5-flash-lite
+seyahat,NOVA SEYAHAT,gemini-3.5-flash-lite
+seyahat,DELTA OTELCILIK,gemini-3.5-flash-lite
+seyahat,PARK OTEL,gemini-3.5-flash-lite
+seyahat,PALMIYE MOTEL,gemini-3.5-flash-lite
+seyahat,SUNSHINE HOTEL,gemini-3.5-flash-lite
+seyahat,BLUE SEA PANSIYON,gemini-3.5-flash-lite
+seyahat,GRAND OTEL,gemini-3.5-flash-lite
+seyahat,ISTANBUL TOURIST,gemini-3.5-flash-lite
+seyahat,BOSPHORUS CRUISE,gemini-3.5-flash-lite
+seyahat,TROY TUR,gemini-3.5-flash-lite
+seyahat,LAVENDER HOTEL,gemini-3.5-flash-lite
+seyahat,ROSE PENSION,gemini-3.5-flash-lite
+seyahat,OLIMPUS DAG EVLERI,gemini-3.5-flash-lite
+seyahat,CAPPADOCIA CAVE,gemini-3.5-flash-lite
+seyahat,TURKUAZ TURIZM,gemini-3.5-flash-lite
+seyahat,MERKEZ OTEL,gemini-3.5-flash-lite
+seyahat,SARAY PANSIYON,gemini-3.5-flash-lite
+seyahat,KIRMIZI OTO KIRALAMA,gemini-3.5-flash-lite
+seyahat,MAVI TUR SEYAHAT,gemini-3.5-flash-lite
+seyahat,AKDENIZ MOTEL,gemini-3.5-flash-lite
+seyahat,EGE TURIZM TICARET,gemini-3.5-flash-lite
+seyahat,MARMARA OTELCILIK,gemini-3.5-flash-lite
+seyahat,TOROSLAR DAG TURU,gemini-3.5-flash-lite
+seyahat,ANADOLU PANSIYON,gemini-3.5-flash-lite
+seyahat,BATI SEYAHAT,gemini-3.5-flash-lite
+seyahat,DOGU TURIZM,gemini-3.5-flash-lite
+seyahat,KUZEY OTO KIRALAMA,gemini-3.5-flash-lite
+seyahat,GURBETCI TURIZM,gemini-3.5-flash-lite
+seyahat,ZEYTIN DALIDATIL,gemini-3.5-flash-lite
+seyahat,BAMBOO HOTEL,gemini-3.5-flash-lite
+seyahat,PINE TREE PENSION,gemini-3.5-flash-lite
+seyahat,SUNSET MOTEL,gemini-3.5-flash-lite
+seyahat,GOLDEN HILL HOTEL,gemini-3.5-flash-lite
+seyahat,SILVER TRAVEL AGENCY,gemini-3.5-flash-lite
+abonelik,NETFLIX,gemini-3.5-flash-lite
+abonelik,SPOTIFY,gemini-3.5-flash-lite
+abonelik,YOUTUBE PREMIUM,gemini-3.5-flash-lite
+abonelik,APPLE.COM/BILL,gemini-3.5-flash-lite
+abonelik,GOOGLE STORAGE,gemini-3.5-flash-lite
+abonelik,MICROSOFT 365,gemini-3.5-flash-lite
+abonelik,EXXEN,gemini-3.5-flash-lite
+abonelik,BLUTV,gemini-3.5-flash-lite
+abonelik,MUBI,gemini-3.5-flash-lite
+abonelik,GETIR YEMEK ABONELIK,gemini-3.5-flash-lite
+abonelik,MACFIT UYELIK,gemini-3.5-flash-lite
+abonelik,CHAMPIONS GYM,gemini-3.5-flash-lite
+abonelik,FITNESS CLUB A.S.,gemini-3.5-flash-lite
+abonelik,CROSSFIT BOX,gemini-3.5-flash-lite
+abonelik,PILATES STUYDU,gemini-3.5-flash-lite
+abonelik,YASAM SPOR SALONU,gemini-3.5-flash-lite
+abonelik,DEMIR FITNES,gemini-3.5-flash-lite
+abonelik,ALTAY SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,IYZICO*NETFLIX,gemini-3.5-flash-lite
+abonelik,PAYTR*SPOTIFY,gemini-3.5-flash-lite
+abonelik,IYZICO*EXXEN,gemini-3.5-flash-lite
+abonelik,PAYTR*BLUTV,gemini-3.5-flash-lite
+abonelik,PARAM*MACFIT,gemini-3.5-flash-lite
+abonelik,ESTPOS*CHAMPIONS GYM,gemini-3.5-flash-lite
+abonelik,POSNET*YOUTUBE,gemini-3.5-flash-lite
+abonelik,VAKIF*APPLE,gemini-3.5-flash-lite
+abonelik,GARANTI*GOOGLE,gemini-3.5-flash-lite
+abonelik,AKBANK*MICROSOFT,gemini-3.5-flash-lite
+abonelik,CAN YILDIZ SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,OZKAN FITNESS SALONU,gemini-3.5-flash-lite
+abonelik,GUNES PILATES,gemini-3.5-flash-lite
+abonelik,KAYA YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,DEMIRCI CROSSFIT,gemini-3.5-flash-lite
+abonelik,CELIK GYM,gemini-3.5-flash-lite
+abonelik,YILMAZ SPOR LTD STI,gemini-3.5-flash-lite
+abonelik,ARSLAN FITTNESS A.S.,gemini-3.5-flash-lite
+abonelik,AKSOY SPOR TESISLERI,gemini-3.5-flash-lite
+abonelik,KOCAK PILATES STU,gemini-3.5-flash-lite
+abonelik,TURKMEN GYM,gemini-3.5-flash-lite
+abonelik,AYDIN SPOR KULUBU,gemini-3.5-flash-lite
+abonelik,SEN FITNES SALONU,gemini-3.5-flash-lite
+abonelik,POLAT SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,GOKTURK YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,KAPLAN CROSSFIT,gemini-3.5-flash-lite
+abonelik,ASLAN FITNES,gemini-3.5-flash-lite
+abonelik,KOC YOGA SALONU,gemini-3.5-flash-lite
+abonelik,YAVUZ SPOR TESIS,gemini-3.5-flash-lite
+abonelik,SAHIN GYM A.S.,gemini-3.5-flash-lite
+abonelik,DEMIR PILATES,gemini-3.5-flash-lite
+abonelik,OZDEMIR SPOR KULUBU,gemini-3.5-flash-lite
+abonelik,CELIKER FITNESS,gemini-3.5-flash-lite
+abonelik,KAYAOGLU GYM,gemini-3.5-flash-lite
+abonelik,YILDIZLAR SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,GOKSU YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,ALTINBAS SPOR SALONU,gemini-3.5-flash-lite
+abonelik,AKDENIZ FITNES,gemini-3.5-flash-lite
+abonelik,KARADENIZ GYM,gemini-3.5-flash-lite
+abonelik,ANADOLU SPOR KULUBU,gemini-3.5-flash-lite
+abonelik,TOROS PILATES STU,gemini-3.5-flash-lite
+abonelik,EGE YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,MARMARA SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,BOGAZICI GYM A.S.,gemini-3.5-flash-lite
+abonelik,ISTANBUL SPOR KULUBU,gemini-3.5-flash-lite
+abonelik,ANKARA FITNES LTD STI,gemini-3.5-flash-lite
+abonelik,IZMIR SPOR SALONU,gemini-3.5-flash-lite
+abonelik,BURSA GYM,gemini-3.5-flash-lite
+abonelik,ANTALYA PILATES,gemini-3.5-flash-lite
+abonelik,ADANA SPOR MERKEZI,gemini-3.5-flash-lite
+abonelik,KONYA YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,GAZIANTEP GYM,gemini-3.5-flash-lite
+abonelik,TRABZON FITNES,gemini-3.5-flash-lite
+abonelik,SAMSUN SPOR KULUBU,gemini-3.5-flash-lite
+abonelik,ESKISEHIR GYM,gemini-3.5-flash-lite
+abonelik,KAYSERI PILATES,gemini-3.5-flash-lite
+abonelik,DENIZLI SPOR SALONU,gemini-3.5-flash-lite
+abonelik,MERSIN FITNES,gemini-3.5-flash-lite
+abonelik,BODRUM YASAM KULUBU,gemini-3.5-flash-lite
+abonelik,FETHIYE SPOR MERKEZI,gemini-3.5-flash-lite
+egitim,DR KIRTASIYE,gemini-3.5-flash-lite
+egitim,NEO KITABEVI,gemini-3.5-flash-lite
+egitim,CAGRI KURS,gemini-3.5-flash-lite
+egitim,FINAL EGITIM,gemini-3.5-flash-lite
+egitim,KABATAS LISESI,gemini-3.5-flash-lite
+egitim,BILKENT UNIVERSITESI,gemini-3.5-flash-lite
+egitim,UDEMY ONLINE,gemini-3.5-flash-lite
+egitim,CORLU KIRTASIYE,gemini-3.5-flash-lite
+egitim,ANKARA KITAP,gemini-3.5-flash-lite
+egitim,GUNCEL KURSLAR,gemini-3.5-flash-lite
+egitim,TURKUAZ DERSHANE,gemini-3.5-flash-lite
+egitim,TED KOLEJI,gemini-3.5-flash-lite
+egitim,YEDITEPE UNIV,gemini-3.5-flash-lite
+egitim,COURSERA INC,gemini-3.5-flash-lite
+egitim,MEHMET KIRTASIYE,gemini-3.5-flash-lite
+egitim,CAN KITABEVI,gemini-3.5-flash-lite
+egitim,OZEL DERS MERKEZI,gemini-3.5-flash-lite
+egitim,BASARI KURS,gemini-3.5-flash-lite
+egitim,ATATURK ILKOKULU,gemini-3.5-flash-lite
+egitim,BOAZICI EGITIM,gemini-3.5-flash-lite
+egitim,IYZICO*KIRTASIYE DUNYASI,gemini-3.5-flash-lite
+egitim,PAYTR*ONLINE EGITIM,gemini-3.5-flash-lite
+egitim,DENIZ KIRTASIYE LTD STI,gemini-3.5-flash-lite
+egitim,YILDIZ KITABEVI AS,gemini-3.5-flash-lite
+egitim,GOKSEL KURS,gemini-3.5-flash-lite
+egitim,GULER DERSHANE,gemini-3.5-flash-lite
+egitim,BOSPHORUS ENGLISH,gemini-3.5-flash-lite
+egitim,ALPHA KODLAMA,gemini-3.5-flash-lite
+egitim,KUZEY KIRTASIYE,gemini-3.5-flash-lite
+egitim,GUNES KIRTASIYE,gemini-3.5-flash-lite
+egitim,TOPRAK KIRTASIYE,gemini-3.5-flash-lite
+egitim,ORDEK KIRTASIYE,gemini-3.5-flash-lite
+egitim,BULUT KIRTASIYE,gemini-3.5-flash-lite
+egitim,DENGE KITABEVI,gemini-3.5-flash-lite
+egitim,NOKTACI KIRTASIYE,gemini-3.5-flash-lite
+egitim,AKADEMI KIRTASIYE,gemini-3.5-flash-lite
+egitim,STUDY CENTER,gemini-3.5-flash-lite
+egitim,KAMPUS KITAP,gemini-3.5-flash-lite
+egitim,PENSE KIRTASIYE,gemini-3.5-flash-lite
+egitim,DEFTER KIRTASIYE,gemini-3.5-flash-lite
+egitim,KALEM KIRTASIYE,gemini-3.5-flash-lite
+egitim,SILGI KIRTASIYE,gemini-3.5-flash-lite
+egitim,CANTA KIRTASIYE,gemini-3.5-flash-lite
+egitim,BOYA KIRTASIYE,gemini-3.5-flash-lite
+egitim,FIRCA KIRTASIYE,gemini-3.5-flash-lite
+egitim,CETVEL KIRTASIYE,gemini-3.5-flash-lite
+egitim,PERGEL KIRTASIYE,gemini-3.5-flash-lite
+egitim,SOZLUK KIRTASIYE,gemini-3.5-flash-lite
+egitim,ANSIIKLOPEDI KIRTASIYE,gemini-3.5-flash-lite
+egitim,ROBOTIK KURS,gemini-3.5-flash-lite
+egitim,MATEMATIK EVI,gemini-3.5-flash-lite
+egitim,FIZIK KURSU,gemini-3.5-flash-lite
+egitim,KIMYA ATOLYESI,gemini-3.5-flash-lite
+egitim,BIYOLOJI MERKEZI,gemini-3.5-flash-lite
+egitim,TARIH KURS,gemini-3.5-flash-lite
+egitim,COGRAFYA MERKEZI,gemini-3.5-flash-lite
+egitim,TURKCE KURS,gemini-3.5-flash-lite
+egitim,EDEBIYAT EV,gemini-3.5-flash-lite
+egitim,FELSEFE KULUBU,gemini-3.5-flash-lite
+egitim,SANAT KURSU,gemini-3.5-flash-lite
+egitim,RESIM ATOLYESI,gemini-3.5-flash-lite
+egitim,MUZIK KURSU,gemini-3.5-flash-lite
+egitim,PIYANO DERS,gemini-3.5-flash-lite
+egitim,GITAR KURS,gemini-3.5-flash-lite
+egitim,KEMAN DERS,gemini-3.5-flash-lite
+egitim,BALE OKULU,gemini-3.5-flash-lite
+egitim,DANS KURSU,gemini-3.5-flash-lite
+egitim,TIYATRO KULUBU,gemini-3.5-flash-lite
+egitim,SATRANC KURS,gemini-3.5-flash-lite
+egitim,ZENCEFIL EGITIM,gemini-3.5-flash-lite
+egitim,PAPATYA KIRTASIYE,gemini-3.5-flash-lite
+egitim,KARDELEN KURS,gemini-3.5-flash-lite
+egitim,PAPAGAN KIRTASIYE,gemini-3.5-flash-lite
+egitim,MARTI KIRTASIYE,gemini-3.5-flash-lite
+egitim,SERCE KITAP,gemini-3.5-flash-lite
+egitim,KARGAS KIRTASIYE,gemini-3.5-flash-lite
+egitim,BAYKUS KIRTASIYE,gemini-3.5-flash-lite
+egitim,KARINCA KIRTASIYE,gemini-3.5-flash-lite
+egitim,ARILAR KIRTASIYE,gemini-3.5-flash-lite
+diger,YURTICI KARGO,gemini-3.5-flash-lite
+diger,MNG KARGO,gemini-3.5-flash-lite
+diger,SURAT KARGO,gemini-3.5-flash-lite
+diger,PTT KARGO,gemini-3.5-flash-lite
+diger,UPS KARGO,gemini-3.5-flash-lite
+diger,HEPSIJET,gemini-3.5-flash-lite
+diger,TRENDYOL EXPRESS,gemini-3.5-flash-lite
+diger,AGI KARGO,gemini-3.5-flash-lite
+diger,KOLAY GELSIN,gemini-3.5-flash-lite
+diger,BEYOGLU 1. NOTERLIGI,gemini-3.5-flash-lite
+diger,KADIKOY 3. NOTER,gemini-3.5-flash-lite
+diger,ANKARA 12. NOTER,gemini-3.5-flash-lite
+diger,IZMIR 5. NOTER,gemini-3.5-flash-lite
+diger,PENDIK 9. NOTERLIGI,gemini-3.5-flash-lite
+diger,PATI VETERINER KLINIGI,gemini-3.5-flash-lite
+diger,ANADOLU VETERINER,gemini-3.5-flash-lite
+diger,MINIK DOSTLAR VETERINER,gemini-3.5-flash-lite
+diger,HAYAT VETERINER,gemini-3.5-flash-lite
+diger,SEVGI VETERINER,gemini-3.5-flash-lite
+diger,PETSHOP DUNYASI,gemini-3.5-flash-lite
+diger,GUL PET SHOP,gemini-3.5-flash-lite
+diger,PANCU PET MARKET,gemini-3.5-flash-lite
+diger,SEHIR PET SHOP,gemini-3.5-flash-lite
+diger,MAVI PET,gemini-3.5-flash-lite
+diger,MODERN TERZI,gemini-3.5-flash-lite
+diger,TERZI MEHMET,gemini-3.5-flash-lite
+diger,USTA TERZI,gemini-3.5-flash-lite
+diger,SIHRINI IGNE TERZI,gemini-3.5-flash-lite
+diger,YILDIZ TERZI,gemini-3.5-flash-lite
+diger,MEGA OTO YIKAMA,gemini-3.5-flash-lite
+diger,PRESTIJ OTO KUAFOR,gemini-3.5-flash-lite
+diger,PARLAK OTO YIKAMA,gemini-3.5-flash-lite
+diger,BSK OTO YIKAMA,gemini-3.5-flash-lite
+diger,GUNCEL OTO KUAFOR,gemini-3.5-flash-lite
+diger,ALTINBAS KUYUMCULUK,gemini-3.5-flash-lite
+diger,GULAYLAR KUYUMCULUK,gemini-3.5-flash-lite
+diger,KAPALIBCARSI KUYUMCU,gemini-3.5-flash-lite
+diger,OZCAN KUYUMCULUK,gemini-3.5-flash-lite
+diger,YILDIZ KUYUMCU,gemini-3.5-flash-lite
+diger,KIZILAY DERNEGI,gemini-3.5-flash-lite
+diger,MEHMETCIK VAKFI,gemini-3.5-flash-lite
+diger,LÖSEV BAGIS,gemini-3.5-flash-lite
+diger,TEMA VAKFI,gemini-3.5-flash-lite
+diger,DARUSSAFAKA,gemini-3.5-flash-lite
+diger,ANADOLU SIGORTA,gemini-3.5-flash-lite
+diger,AXA SIGORTA,gemini-3.5-flash-lite
+diger,ALLIANZ SIGORTA,gemini-3.5-flash-lite
+diger,MAPFRE SIGORTA,gemini-3.5-flash-lite
+diger,UNICO SIGORTA,gemini-3.5-flash-lite
+diger,YILDIZ PASTANESI,gemini-3.5-flash-lite
+diger,GUNES ECZANESI,gemini-3.5-flash-lite
+diger,OZEL GUVENLIK LTD STI,gemini-3.5-flash-lite
+diger,ANADOLU TARIM A.S.,gemini-3.5-flash-lite
+diger,IYZICO*PETDUNYASI,gemini-3.5-flash-lite
+diger,PAYTR*KARGO HIZMET,gemini-3.5-flash-lite
+diger,IYZICO*NOTERODEMEK,gemini-3.5-flash-lite
+diger,PAYTR*VETERINER,gemini-3.5-flash-lite
+diger,IYZICO*TERZI,gemini-3.5-flash-lite
+diger,GARANTI PAY*OTO YIKAMA,gemini-3.5-flash-lite
+diger,ESTPOS*KUYUMCU,gemini-3.5-flash-lite
+diger,SENDEO KARGO,gemini-3.5-flash-lite
+diger,JET KARGO,gemini-3.5-flash-lite
+diger,KARGOPARK,gemini-3.5-flash-lite
+diger,HIZLI KARGO,gemini-3.5-flash-lite
+diger,KARGO 34,gemini-3.5-flash-lite
+diger,MODERN NOTER,gemini-3.5-flash-lite
+diger,HIZLI NOTER,gemini-3.5-flash-lite
+diger,ACIL VETERINER,gemini-3.5-flash-lite
+diger,PATI DUVARI PET,gemini-3.5-flash-lite
+diger,TERZI ATELYE,gemini-3.5-flash-lite
+diger,VIP OTO KUAFOR,gemini-3.5-flash-lite
+diger,BULUT OTO YIKAMA,gemini-3.5-flash-lite
+diger,SARRAF ALI,gemini-3.5-flash-lite
+diger,GOLD KUYUMCULUK,gemini-3.5-flash-lite
+diger,UMUT BAGIS,gemini-3.5-flash-lite
+diger,AK SIGORTA,gemini-3.5-flash-lite
+diger,ZURICH SIGORTA,gemini-3.5-flash-lite
+diger,TURK SIGORTA,gemini-3.5-flash-lite
