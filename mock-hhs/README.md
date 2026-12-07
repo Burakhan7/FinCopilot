@@ -42,6 +42,16 @@ Betik rızayı oluşturur, sahte banka sayfasını tarayıcıda açar, onayı be
 (`/_mock/callback` sayfası uygulamanın yerini tutar), token alır, hesap/bakiye/işlem/kart verisini yazdırır
 ve kuralları (1 ay sınırı, günde 4 sistem sorgusu, rıza iptali) dener.
 
+### Etiketli eğitim verisi (ai-service)
+
+```bash
+python scripts/export_labels.py      # → ../ai-service/data/labels_synthetic.csv
+```
+
+Üreteç her hareketin gerçek kategorisini (backend K1 slug'ı) ve açıklamanın üretildiği şablonu iç alanlarda
+(`_label`, `_group`) tutar; bunlar API yanıtlarına çıkmaz (`tests/test_labels.py`). Persona'daki düzenli
+kalemlerin etiketi `personas.py`'deki `label` alanıdır. Şablon/persona değişince betiği tekrar çalıştır.
+
 ### Ayrık GKD ve olay bildirimi demosu
 
 ```bash

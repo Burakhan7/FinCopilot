@@ -2,6 +2,10 @@
 
 Deterministiktir: aynı persona + aynı bitiş günü → aynı veri.
 Kurallar params.py'den (TCMB/BDDK), tutarlar personas.py'den gelir.
+
+Her harekette iç alanlar `_label` (gerçek kategori, backend K1 slug'ı) ve `_group` (açıklamanın üretildiği şablon ya da
+kaynak; eğitim/test bölmesinde aynı şablon iki tarafa düşmesin diye) tutulur. store.py'deki dönüştürücüler alanları
+tek tek seçtiği için bunlar API yanıtlarına çıkmaz; yalnızca scripts/export_labels.py okur.
 """
 from __future__ import annotations
 
@@ -139,7 +143,8 @@ class Simulator:
 
     # ---------- hesap hareketi
     def acc_tx(self, ref: str, when: datetime, amount: D, brc: str, islTur: str, desc: str, *,
-               islAmc=None, kanal="K", karsi=None, karsi_iban=None, ohk_msj=None, force=False) -> bool:
+               islAmc=None, kanal="K", karsi=None, karsi_iban=None, ohk_msj=None, force=False,
+               label: str | None = None, group: str | None = None) -> bool:
         acc = self.accounts[ref]
         amount = q(amount)
         if amount <= 0:
@@ -155,15 +160,18 @@ class Simulator:
             "prBrm": acc.meta["currency"], "islGrckZaman": when, "kanal": kanal, "brcAlc": brc,
             "islTur": islTur, "islAmc": islAmc, "islAcklm": desc, "ohkMsj": ohk_msj,
             "karsiUnvan": karsi, "karsiIban": karsi_iban, "gnclBky": q(acc.balance),
+            "_label": label, "_group": group or desc,
         })
         return True
 
     # ---------- kart hareketi
     def card_purchase(self, ref: str, when: datetime, amount_try: D, merchant: str, *, online=False,
-                      islemTuru="ALISVERIS", fx=None, taksit=None) -> bool:
+                      islemTuru="ALISVERIS", fx=None, taksit=None, label: str | None = None,
+                      group: str | None = None) -> bool:
         if ref in self.debit_cards:
             acc_ref = self.debit_cards[ref]["linked_account"]
-            return self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", merchant, kanal="D")
+            return self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", merchant, kanal="D",
+                               label=label, group=group)
         card = self.cards[ref]
         amount_try = q(amount_try)
         if amount_try > card.available:
@@ -179,16 +187,19 @@ class Simulator:
             "islemParaBirimi": "TRY", "taksitSayisi": taksit, "islemTuru": "TAKSITLI_ALISVERIS" if taksit else islemTuru,
             "islemAciklama": merchant, "uyeIsyeri": merchant, "internet": online, "dovizBilgisi": fx,
             "referansNo": self.ref_no(), "borcAlacak": "B",
+            "_label": label, "_group": group or merchant,
         })
         return True
 
     def card_line(self, ref: str, d: date, amount: D, kind: str, desc: str, brc="B"):
+        label = "kredi-karti-odemesi" if kind == "ODEME" else "banka-masrafi"
         card = self.cards[ref]
         card.movements.append({
             "islemNo": self.next_no(d), "islemTarihi": datetime.combine(d, time(23, 59), TR_TZ),
             "islemTutari": q(amount), "islemParaBirimi": "TRY", "taksitSayisi": None, "islemTuru": kind,
             "islemAciklama": desc, "uyeIsyeri": None, "internet": False, "dovizBilgisi": None,
             "referansNo": self.ref_no(), "borcAlacak": brc,
+            "_label": label, "_group": desc,
         })
 
     # ---------- ana döngü
@@ -248,7 +259,8 @@ class Simulator:
                     no = f"{d.year}/{self.rng.randint(1, 250):03d}"
                     self.acc_tx(inc["account"], self.ts(d, 9, 18), amt, "A", inc["islTur"],
                                 f"{inc['islTur']} - {self.rng.choice(inc['from_pool'])} - {inc['desc'].format(no=no)}",
-                                islAmc=inc["islAmc"], kanal="D", karsi=None)
+                                islAmc=inc["islAmc"], kanal="D", karsi=None, label=inc["label"],
+                                group=f"{inc['islTur']} - {inc['desc']}")
                 continue
             if "months_active" in inc and m not in inc["months_active"]:
                 continue
@@ -266,7 +278,7 @@ class Simulator:
                 amt = D(int(amt / 50) * 50)
             self.acc_tx(inc["account"], self.ts(d, 9, 12), amt, "A", inc["islTur"],
                         f"{inc['islTur']} - {inc['from']} - {inc['desc']}", islAmc=inc["islAmc"], kanal="D",
-                        karsi=inc["from"])
+                        karsi=inc["from"], label=inc["label"])
 
     # ---------- düzenli giderler
     def fixed(self, d: date, m: int):
@@ -301,13 +313,13 @@ class Simulator:
             iban = f.get("iban")
             masked = f"{iban[:4]}***************{iban[-4:]}" if iban else None
             ok = self.acc_tx(f["account"], when, amt, "B", f["islTur"], desc, islAmc=f["islAmc"], kanal=kanal,
-                             karsi=f["to"], karsi_iban=masked)
+                             karsi=f["to"], karsi_iban=masked, label=f["label"])
             if ok and f.get("own_transfer_to"):
                 self.acc_tx(f["own_transfer_to"], when + timedelta(seconds=5), amt, "A", f["islTur"],
-                            f"{f['islTur']} - {f['to']} - {f['desc']}", kanal="K", karsi=f["to"])
+                            f"{f['islTur']} - {f['to']} - {f['desc']}", kanal="K", karsi=f["to"], label=f["label"])
             if ok and f.get("fee"):
                 self.acc_tx(f["account"], when + timedelta(seconds=1), f["fee"], "B", "UCRET_KOMISYON_FAIZ",
-                            "EFT UCRETI", kanal="D", force=True)
+                            "EFT UCRETI", kanal="D", force=True, label="banka-masrafi")
 
     # ---------- abonelikler
     def subscriptions(self, d: date, m: int):
@@ -325,31 +337,38 @@ class Simulator:
                 rate = self.fx(ccy, d)
                 fx = {"orijinalTutar": q(amt), "orijinalParaBirimi": ccy, "kur": rate}
                 amt = amt * rate
-            self.card_purchase(s["card"], self.ts(d, 0, 6), amt, self.fill(s["merchant"]), online=True, fx=fx)
+            self.card_purchase(s["card"], self.ts(d, 0, 6), amt, self.fill(s["merchant"]), online=True, fx=fx,
+                               label=s["label"], group=s["merchant"])
 
     # ---------- özel olaylar
     def events(self, d: date, m: int):
         for e in self.p["events"]:
             t = e["type"]
             if t == "installment" and m == e["month"] and d.day == e["day"]:
-                self.card_purchase(e["card"], self.ts(d, 11, 20), e["total"], e["merchant"], taksit=e["n"])
+                self.card_purchase(e["card"], self.ts(d, 11, 20), e["total"], e["merchant"], taksit=e["n"],
+                                   label=e["label"])
             elif t == "foreign_trip" and m == e["month"] and e["day"] <= d.day < e["day"] + e["days"]:
                 for _ in range(e["per_day"]):
                     orig = q(e["avg"] * D(str(self.rng.lognormvariate(0, 0.5))))
                     rate = self.fx(e["currency"], d)
-                    self.card_purchase(e["card"], self.ts(d, 9, 23), orig * rate, self.rng.choice(e["merchants"]),
+                    when = self.ts(d, 9, 23)  # rastgele çağrı sırası korunur (veri değişmesin)
+                    merchant = self.rng.choice(e["merchants"])
+                    self.card_purchase(e["card"], when, orig * rate, merchant,
                                        islemTuru="YURTDISI_ALISVERIS",
-                                       fx={"orijinalTutar": orig, "orijinalParaBirimi": e["currency"], "kur": rate})
+                                       fx={"orijinalTutar": orig, "orijinalParaBirimi": e["currency"], "kur": rate},
+                                       label=e["labels"][merchant])
             elif t == "duplicate_charge" and m == e["month"] and d.day == e["day"]:
                 when = self.ts(d, 12, 18)
-                self.card_purchase(e["card"], when, e["amount"], e["merchant"], online=True)
-                self.card_purchase(e["card"], when + timedelta(minutes=2), e["amount"], e["merchant"], online=True)
+                self.card_purchase(e["card"], when, e["amount"], e["merchant"], online=True, label=e["label"])
+                self.card_purchase(e["card"], when + timedelta(minutes=2), e["amount"], e["merchant"], online=True,
+                                   label=e["label"])
             elif t == "fee" and d.day == e["day"] and m % e["every_months"] == e["every_months"] - 1:
                 self.acc_tx(e["account"], self.ts(d, 1, 4), e["amount"], "B", "UCRET_KOMISYON_FAIZ", e["desc"], kanal="D",
-                            force=True)
+                            force=True, label="banka-masrafi")
             elif t == "idle_boost" and m in e["months"] and d.day == 20:
                 self.acc_tx(e["account"], self.ts(d, 10, 16), e["extra_income"], "A", "EFT",
-                            "EFT - MAVI DUZ TASARIM AS - kurumsal kimlik projesi", islAmc="06", kanal="D")
+                            "EFT - MAVI DUZ TASARIM AS - kurumsal kimlik projesi", islAmc="06", kanal="D",
+                            label=e["label"])
 
     # ---------- rastgele harcamalar
     def spending(self, d: date):
@@ -371,7 +390,8 @@ class Simulator:
                 amount = D(info["avg"]) * mult * self.drift(d) * D(str(self.rng.lognormvariate(0, info["sigma"])))
                 amount = max(D("15"), q(amount))
                 ref = self.rng.choices(list(targets), weights=list(targets.values()))[0]
-                self.card_purchase(ref, self.ts(d, 7, 24 if not online else 24), amount, self.fill(tmpl), online=bool(online))
+                self.card_purchase(ref, self.ts(d, 7, 24 if not online else 24), amount, self.fill(tmpl), online=bool(online),
+                                   label=cat.replace("_", "-"), group=tmpl)
 
     # ---------- hesap kesimi
     def statement(self, ref: str, d: date):
@@ -438,7 +458,8 @@ class Simulator:
                 continue
             when = self.ts(d, 9, 21)
             if self.acc_tx(card.meta["pay_from"], when, amount, "B", "KK_ODEMESI",
-                           f"KREDI KARTI ODEMESI {card.meta['product'].upper()} ****{card.meta['last4']}", kanal="K"):
+                           f"KREDI KARTI ODEMESI {card.meta['product'].upper()} ****{card.meta['last4']}", kanal="K",
+                           label="kredi-karti-odemesi", group="KREDI KARTI ODEMESI"):
                 st["odenen"] = amount
                 st["odemeTarihi"] = d
                 card.carried -= amount
@@ -451,10 +472,11 @@ class Simulator:
                 interest = q(acc.neg_accum / 30 * params.KMH_RATE / 100)
                 if interest > 0:
                     when = datetime.combine(d, time(23, 30), TR_TZ)
-                    self.acc_tx(ref, when, interest, "B", "UCRET_KOMISYON_FAIZ", "KMH FAIZ TAHAKKUKU", kanal="D", force=True)
+                    self.acc_tx(ref, when, interest, "B", "UCRET_KOMISYON_FAIZ", "KMH FAIZ TAHAKKUKU", kanal="D", force=True,
+                                label="banka-masrafi")
                     if params.APPLY_TAX_ON_KMH:
                         self.acc_tx(ref, when + timedelta(seconds=1), q(interest * params.BSMV), "B",
-                                    "UCRET_KOMISYON_FAIZ", "KMH FAIZ BSMV", kanal="D", force=True)
+                                    "UCRET_KOMISYON_FAIZ", "KMH FAIZ BSMV", kanal="D", force=True, label="banka-masrafi")
                         self.acc_tx(ref, when + timedelta(seconds=2), q(interest * params.KKDF), "B",
-                                    "UCRET_KOMISYON_FAIZ", "KMH FAIZ KKDF", kanal="D", force=True)
+                                    "UCRET_KOMISYON_FAIZ", "KMH FAIZ KKDF", kanal="D", force=True, label="banka-masrafi")
             acc.neg_accum = D("0")

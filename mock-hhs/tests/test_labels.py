@@ -1,0 +1,54 @@
+"""Etiket dışa aktarımı (ai-service eğitim verisi): her hareket etiketli, etiketler API'ye sızmaz."""
+from datetime import date
+
+from app.generator.personas import PERSONAS
+from app.generator.store import map_card_tx, map_tx, simulate
+from scripts.export_labels import COLUMNS, rows_for
+
+END = date(2026, 12, 1)
+
+# Backend CategoryCatalog slug'ları (api/src/FinCopilot.Domain/Enrichment/CategoryCatalog.cs)
+K1 = {
+    "market", "yeme-icme", "akaryakit", "ulasim", "giyim", "elektronik", "saglik-kozmetik", "eglence", "ev-yasam",
+    "seyahat", "abonelik", "fatura", "kira", "aidat", "egitim", "vergi-sgk", "banka-masrafi", "kredi-karti-odemesi",
+    "nakit-cekim", "transfer-giden", "diger", "elektrik", "dogalgaz", "su", "telefon-internet", "maas",
+    "burs-harclik", "serbest-gelir", "transfer-gelen", "iade", "diger-gelir", "kendi-hesaplari-arasi",
+}
+
+
+def test_every_movement_has_k1_label_and_group():
+    for tckn in PERSONAS:
+        sim = simulate(tckn, END)
+        moves = [t for a in sim.accounts.values() for t in a.txs] + [m for c in sim.cards.values() for m in c.movements]
+        assert moves
+        assert all(m["_label"] in K1 for m in moves)
+        assert all(m["_group"] for m in moves)
+
+
+def keys(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from keys(v)
+
+
+def test_labels_do_not_leak_into_api():
+    sim = simulate("10000000382", END)
+    out = [map_tx(t, True) for a in sim.accounts.values() for t in a.txs]
+    out += [map_card_tx(m) for c in sim.cards.values() for m in c.movements]
+    assert not any(k.startswith("_") for o in out for k in keys(o))
+
+
+def test_export_rows_match_known_cases():
+    rows = list(rows_for("10000000214", END))
+    assert set(rows[0]) == set(COLUMNS)
+    by_desc = {}
+    for r in rows:
+        by_desc.setdefault((r["kind"], r["islTur"], r["direction"]), set()).add(r["label"])
+    assert by_desc[("account", "KK_ODEMESI", "B")] == {"kredi-karti-odemesi"}
+    assert by_desc[("card", "ODEME", "A")] == {"kredi-karti-odemesi"}
+    # Banka kartı harcaması hesap hareketi olarak gelir, etiketi harcama kategorisidir.
+    debit = [r for r in rows if r["islTur"] == "UYE_ISYERI_ISLEMLERI"]
+    assert debit and all(r["kind"] == "account" and r["label"] in K1 - {"kredi-karti-odemesi"} for r in debit)
+    own = [r for r in rows if "HESAPLARIM ARASI" in r["description"]]
+    assert own and {r["label"] for r in own} == {"kendi-hesaplari-arasi"}
