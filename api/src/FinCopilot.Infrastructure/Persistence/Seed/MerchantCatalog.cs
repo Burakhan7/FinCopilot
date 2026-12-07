@@ -12,7 +12,7 @@ namespace FinCopilot.Infrastructure.Persistence.Seed;
 /// Kalıplar <b>normalize edilmiş açıklama</b> üzerinde çalışır (İP4-2 <c>DescriptionNormalizer</c>): büyük harf,
 /// Türkçe karakterler katlanmış (İ→I, Ş→S…), rakam blokları / ilçe / "TR" eki atılmış, <c>*</c> iki yanında boşluk.
 /// <list type="bullet">
-/// <item><c>prefix</c>: açıklama kalıpla başlar ve ardından boşluk ya da son gelir (MIGROS ≠ MIGROSX).</item>
+/// <item><c>prefix</c>: açıklama kalıpla başlar ve ardından harf/rakam gelmez (MIGROS ≠ MIGROSX; BILETIX ✓ BILETIX.COM).</item>
 /// <item><c>exact</c>: açıklama tam olarak kalıp.</item>
 /// <item><c>regex</c>: .NET düzenli ifadesi.</item>
 /// </list>

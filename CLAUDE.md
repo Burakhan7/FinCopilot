@@ -91,6 +91,8 @@ mobile/      Flutter (Faz 2 sonu – boş)
 
 **İP5-1 ✅ Finansal parametreler:** `financial_parameters` (yürürlük tarihli, aylık kesir; seed 01.10.2026: kart akdi/gecikme kademeleri, KMH, asgari ödeme, BSMV/KKDF), `FinancialParameters` (kademe/asgari ödeme/vergi çarpanı), `IFinancialParameterProvider` (tarihte geçerli değer, yoksa en eski + "yaklaşık"; `user_settings` oranları öncelikli), `user_settings.safety_buffer` (1.000) — toplam 111 birim + 100 integration + 4 E2E.
 
+**İP4-2 ✅ Kural tabanlı kategorizasyon** (`Application/Enrichment`): `DescriptionNormalizer` (büyük harf + TR katlama, rakam blokları/il-ilçe/TR eki silinir, ilk token korunur; ai-service aynısını uygulamalı), `MerchantMatcher` (exact/prefix/regex, en uzun kalıp), `CategoryRules` (kendi hesapları arası → kullanıcı kuralı → islAmc → islTur → işyeri; güven 1), `OwnTransferDetector` (±1 dk, aynı tutar, farklı hesap), `RuleCategorizer` (kategorisizleri işler, `user` ezilmez, pazar yerinde sadece `merchant_id`). Henüz tetikleyen iş yok (İP4-4) — toplam 213 birim + 103 integration + 4 E2E.
+
 **Çıkış yap ✅:** ana sayfa hesap menüsü → onay → `POST /auth/logout` (ulaşılamazsa da yerel çıkış), cihazdan oturum + telefon + bekleyen rıza silinir, cihaz kimliği kalır → giriş ekranı — mobil 26 test.
 
 **Backend'i çalıştırma:** bkz. [api/README.md](api/README.md) (`docker compose up -d sqlserver` → `dotnet ef database update` → Api `http://localhost:8080`).

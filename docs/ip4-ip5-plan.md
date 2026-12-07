@@ -94,6 +94,7 @@ Nötr:   kendi-hesaplari-arasi
   6. Kalanlar toplu olarak **ai-service**'e gider (İP4-4).
 - Kurallar `transactions` ve `card_transactions`'a `category_id`, `category_source`, `category_confidence`, `merchant_id` yazar.
 - Kararlılık: `category_source = 'user'` olan bir işlem hiçbir aşamada ezilmez.
+- **Uygulamada netleşenler (İP4-2):** islAmc'de ayrıca 06 gelen → serbest-gelir, 21 şans oyunu → eglence; 04/07/09/14/15 gibi geniş kodlar ML'e. Kartta alışveriş satırının iadesi (A) → iade. Kural tutmayan pazar yeri işlemlerinde sadece `merchant_id` yazılır. Prefix kalıp sınırı: ardından harf/rakam gelmemeli (BILETIX ✓ BILETIX.COM).
 - Test: her kural için en az 3 olumlu ve 1 olumsuz birim testi. Normalizer için 20+ örnek tablo testi.
 - Commit: `api: açıklama normalizasyonu ve kural tabanlı kategorizasyon`
 

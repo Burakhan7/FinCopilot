@@ -1,0 +1,99 @@
+using FinCopilot.Application.Abstractions;
+using FinCopilot.Domain.Enrichment;
+using Microsoft.EntityFrameworkCore;
+
+namespace FinCopilot.Application.Enrichment;
+
+public sealed record RuleCategorizationResult(int Categorized, int Remaining);
+
+/// <summary>
+/// Kullanıcının kategorisiz hesap ve kart hareketlerine kesin kuralları uygular (<see cref="CategoryRules"/>).
+/// Kural tutmayanlar kategorisiz kalır (işyeri bulunduysa <c>merchant_id</c> yazılır) ve ML/LLM aşamasına gider.
+/// Kategorisi olan işlemlere dokunmaz: kullanıcı düzeltmesi (<c>user</c>) ya da önceki bir aşamanın kararı ezilmez.
+/// </summary>
+public sealed class RuleCategorizer(IAppDbContext db)
+{
+    public async Task<RuleCategorizationResult> CategorizeAsync(Guid userId, CancellationToken ct)
+    {
+        var accounts = await db.Accounts.Where(a => a.UserId == userId)
+            .Select(a => new { a.Id, a.HspShb }).ToListAsync(ct);
+        var accountIds = accounts.Select(a => a.Id).ToList();
+        var cardIds = await db.Cards.Where(c => c.UserId == userId).Select(c => c.Id).ToListAsync(ct);
+
+        var accountTxs = await db.Transactions
+            .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null)
+            .ToListAsync(ct);
+        var cardTxs = await db.CardTransactions
+            .Where(t => cardIds.Contains(t.CardId) && t.CategoryId == null)
+            .ToListAsync(ct);
+        if (accountTxs.Count == 0 && cardTxs.Count == 0) return new(0, 0);
+
+        var context = new CategorizationContext
+        {
+            Merchants = await LoadMatcherAsync(ct),
+            UserRules = await db.UserCategoryRules.Where(r => r.UserId == userId)
+                .ToDictionaryAsync(r => r.MatchKey, r => r.CategoryId, ct),
+            OwnNames = accounts.Select(a => DescriptionNormalizer.Normalize(a.HspShb))
+                .Where(n => n.Length > 0).ToHashSet(),
+            PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
+        };
+
+        var categorized = 0;
+        foreach (var t in accountTxs)
+        {
+            var d = CategoryRules.Decide(new CategorizationInput
+            {
+                Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
+                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
+                Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName),
+            }, context);
+            t.MerchantId = d.MerchantId ?? t.MerchantId;
+            if (!d.IsDecided) continue;
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence) = (d.CategoryId, d.Source, d.Confidence);
+            categorized++;
+        }
+        foreach (var t in cardTxs)
+        {
+            var d = CategoryRules.Decide(new CategorizationInput
+            {
+                Id = t.Id, Kind = "card", Direction = t.Direction, IslTur = t.IslTuru,
+                Description = DescriptionNormalizer.Normalize(t.MerchantRaw ?? t.DescriptionRaw),
+            }, context);
+            t.MerchantId = d.MerchantId ?? t.MerchantId;
+            if (!d.IsDecided) continue;
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence) = (d.CategoryId, d.Source, d.Confidence);
+            categorized++;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return new(categorized, accountTxs.Count + cardTxs.Count - categorized);
+    }
+
+    private async Task<MerchantMatcher> LoadMatcherAsync(CancellationToken ct)
+    {
+        var defaults = await db.Merchants.ToDictionaryAsync(m => m.Id, m => m.DefaultCategoryId, ct);
+        var aliases = await db.MerchantAliases.AsNoTracking().ToListAsync(ct);
+        return new MerchantMatcher(aliases, defaults);
+    }
+
+    /// <summary>
+    /// Kategorisiz havale/EFT/FAST hareketlerinin karşı bacağı daha önce kategorilenmiş olabilir: aday küme,
+    /// kategorisizlerin zaman aralığındaki (±1 dk) bütün transfer hareketleridir.
+    /// </summary>
+    private async Task<IReadOnlySet<Guid>> FindOwnTransferPairsAsync(
+        List<Guid> accountIds, List<Domain.BankData.Transaction> pending, CancellationToken ct)
+    {
+        var transfers = pending.Where(t => t.IslTur is not null && CategoryRules.TransferTypes.Contains(t.IslTur)).ToList();
+        if (transfers.Count == 0 || accountIds.Count < 2) return new HashSet<Guid>();
+
+        var from = transfers.Min(t => t.OccurredAt) - OwnTransferDetector.Window;
+        var to = transfers.Max(t => t.OccurredAt) + OwnTransferDetector.Window;
+        var types = CategoryRules.TransferTypes.ToList();
+        var legs = await db.Transactions.AsNoTracking()
+            .Where(t => accountIds.Contains(t.AccountId) && t.IslTur != null && types.Contains(t.IslTur)
+                        && t.OccurredAt >= from && t.OccurredAt <= to)
+            .Select(t => new TransferLeg(t.Id, t.AccountId, t.Direction, t.Amount, t.Currency, t.OccurredAt))
+            .ToListAsync(ct);
+        return OwnTransferDetector.Detect(legs);
+    }
+}
