@@ -91,9 +91,8 @@ def main(argv=None) -> int:
         try:
             names = generate(client, types, args.model, category, args.per_category)
         except genai_errors.APIError as exc:
-            print(f"Gemini hatası ({category}, model {args.model}): {exc.code} {exc.message}
-"
-                  "Model adı için: --model <ad> ya da $env:AI_LLM_MODEL. Dosya yazılmadı.", file=sys.stderr)
+            print(f"Gemini hatası ({category}, model {args.model}): {exc.code} {exc.message}", file=sys.stderr)
+            print("Model adı için: --model <ad> ya da $env:AI_LLM_MODEL. Dosya yazılmadı.", file=sys.stderr)
             return 1
         kept = 0
         for raw in names:
