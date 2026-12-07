@@ -1,0 +1,10 @@
+# İmaja app/, train/, data/ ve requirements.lock girer; model imaj oluşturulurken eğitilir (bkz. Dockerfile).
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+models/
+tests/
+eval/
+.env

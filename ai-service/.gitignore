@@ -1,0 +1,3 @@
+# Model dosyası git'e girmez: python -m train.train ile (Docker'da imaj oluşturulurken) üretilir.
+models/*
+!models/.gitkeep

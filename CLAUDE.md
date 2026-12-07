@@ -55,9 +55,9 @@ Bitirme projesi (Manisa Celal Bayar Üniv., teslim Haziran 2027). Geliştirici: 
 ```
 docs/        mimari.md, veritabani.md (ER + tablolar), backend-fonksiyon-listesi.md,
              ohvps-hesap-bilgisi-referans.md, mock-veri-parametreleri.md, yol-plani.md
-mock-hhs/    Sahte banka (bitti, 36 test)
+mock-hhs/    Sahte banka (bitti, 39 test)
 api/         .NET backend (Faz 2 – iskelet + ilk migration hazır, bkz. api/README.md)
-ai-service/  (Faz 3+ – boş)
+ai-service/  Kategorizasyon ML + LLM yedeği (İP4-3, 38 test, bkz. ai-service/README.md)
 mobile/      Flutter (Faz 2 sonu – boş)
 ```
 Önce ilgili `docs/` dosyasını oku; tasarım orada.
@@ -94,6 +94,8 @@ mobile/      Flutter (Faz 2 sonu – boş)
 **İP4-2 ✅ Kural tabanlı kategorizasyon** (`Application/Enrichment`): `DescriptionNormalizer` (büyük harf + TR katlama, rakam blokları/il-ilçe/TR eki silinir, ilk token korunur; ai-service aynısını uygulamalı), `MerchantMatcher` (exact/prefix/regex, en uzun kalıp), `CategoryRules` (kendi hesapları arası → kullanıcı kuralı → islAmc → islTur → işyeri; güven 1), `OwnTransferDetector` (±1 dk, aynı tutar, farklı hesap), `RuleCategorizer` (kategorisizleri işler, `user` ezilmez, pazar yerinde sadece `merchant_id`). Henüz tetikleyen iş yok (İP4-4) — toplam 213 birim + 103 integration + 4 E2E.
 
 **İP5-2 ✅ Kart döngüsü:** `CardCycleCalculator` (Domain/Rules; sonraki kesim = +1 ay ay sonu kırpmalı, sonraki son ödeme = aynı gün farkı, asgari ödeme ekstreden ya da BDDK oranıyla, kalan limit, sadece asgari ödenirse faiz = kalan × akdi kademe × gün/30 + BSMV/KKDF, Türkçe açıklama), `GET /cards/cycles` (kullanıcı oranı öncelikli). Mock kademe sınırı backend'e uyduruldu (180.000 dahil 2. kademe) — toplam 230 birim + 106 integration + 4 E2E.
+
+**İP4-3 ✅ ai-service iskeleti ve ML modeli:** FastAPI `GET /health`, `POST /categorize` (`X-Service-Key`, ≤500 kalem, ML ≥ 0,60 → `ml`, altı LLM açıksa `llm`, değilse `none` + yöne göre `diger`/`diger-gelir`; yanıtta `mlCategory`/`mlConfidence`), TF-IDF karakter+kelime + yapısal alanlar → LogisticRegression, model Docker imajında eğitilir (`requirements.lock`, Python ≥ 3.12; yerelde `py -3.13`), Gemini yedeği kapalı varsayılan + PII maskeleme, Python normalizer .NET test vakalarını okuyarak eşlik testi. Mock: üreteç gerçek kategoriyi iç alanda tutar (`_label`/`_group`, API'ye çıkmaz), `scripts/export_labels.py` → `ai-service/data/labels_synthetic.csv` (4120 satır, 110 şablon); `holdout_manual.csv` 279 şablon dışı açıklama (etiketleri Mehmet kontrol edecek). Değerlendirme (`eval/report.md`): şablon dışı ML doğruluğu sentetik 5 katlı 0,39, elle set 0,34 — eğitim verisi çeşitliliği yetersiz, iyileştirme yolu Burakhan'a soruldu — Mock 39, ai-service 38 test.
 
 **Çıkış yap ✅:** ana sayfa hesap menüsü → onay → `POST /auth/logout` (ulaşılamazsa da yerel çıkış), cihazdan oturum + telefon + bekleyen rıza silinir, cihaz kimliği kalır → giriş ekranı — mobil 26 test.
 

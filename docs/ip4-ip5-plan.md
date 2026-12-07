@@ -133,6 +133,14 @@ Nötr:   kendi-hesaplari-arasi
 - Eşik: ML güveni ≥ 0,60 ise `ml`. Altındaysa LLM açıksa `llm`, değilse `stage:"none"` ve kategori `diger`. Eşik config'ten gelir ve değerlendirmede ayarlanır.
 - Test (pytest): sözleşme, boş liste, 500+ kalemde 422, anahtar yoksa 401, model dosyası yoksa anlamlı hata, tahmin deterministik.
 - Commit: `ai-service: FastAPI iskeleti, ML kategorizasyon modeli ve eğitim betikleri`
+- **Uygulamada (İP4-3) planla farkları:**
+  - Etiket betikte hesaplanmadı: üreteç her hareketin gerçek kategorisini ve şablonunu iç alanlarda (`_label`, `_group`) tutar. Tersine mühendislikten daha doğru; API yanıtları birebir aynı (karma ile doğrulandı), Mock testi `test_labels.py` sızmadığını denetler.
+  - `train/build_dataset.py` yerine `train/dataset.py` (okuma + doğrulama); CSV'yi Mock betiği üretiyor.
+  - Bölme: GroupShuffleSplit tek bölmede sonuç 0,12–0,41 arası oynadı (110 şablon az); GroupKFold 5 kat, katlar dışı tahmin.
+  - `none` kategorisi yöne göre: B → `diger`, A → `diger-gelir` (gelir gider sayılmasın).
+  - Yanıta `mlCategory`/`mlConfidence` eklendi (aşama bazlı değerlendirme, eşik ayarı, `category_corrections`).
+  - Model Docker imajı oluşturulurken eğitilir; port 8070; ortam değişkenleri `AI_` önekli (README).
+- **İlk ölçüm (eval/report.md):** şablon dışı açıklamada yalnız ML doğruluğu sentetik 0,39 / elle set 0,34; eşik 0,60'ta elle setin %25'ine %75 doğrulukla karar veriyor. Model ayarı (C, özellik seçimi) bunu değiştirmiyor; sorun eğitim verisinin çeşitliliği.
 
 ### İP4-4 · .NET ↔ ai-service entegrasyonu ve senkron sonrası iş
 - `IAiCategorizer` (Application) → `AiServiceCategorizer` (Infrastructure, typed HttpClient + Microsoft.Extensions.Http.Resilience: 2 deneme, 10 sn zaman aşımı).
