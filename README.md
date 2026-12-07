@@ -48,6 +48,9 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **Ayrık GKD'de yetKod'un iletimi:** Mock HHS, onaydan sonra yetKod'u rıza sorgusunda (`gkd.yetKod`) döndürüyor. Spesifikasyondaki yöntem doğrulanmalı.
 - **Olay gövdesi ve imza:** `POST /olay-dinleme` gövdesi Mock HHS'nin gönderdiği alanlara göre (`olayNo, olayAbonelikNo, olayTipi, kaynakTipi, kaynakNo, olayZamani, katilimciBlg`). `POST /sistem-olay-dinleme` gövdesi bilinmiyor (sadece saklanıyor). Gerçek ortamda `X-JWS-Signature` doğrulaması eklenmeli.
 - **Asgari ödeme eşiği yürürlük tarihi:** BDDK'nın limit eşiğini 50.000'den 100.000 TL'ye çıkardığı kararın kesin yürürlük tarihi bulunamadı; `financial_parameters` seed'inde 01.10.2026 varsayıldı (`api/src/FinCopilot.Infrastructure/Persistence/Configurations/RuleConfigurations.cs`).
+- **Kart faiz kademe sınırları:** TCMB tablosu "30.000 TL'ye kadar / 30.000–180.000 / 180.000 üzeri" diyor; tam 30.000 ve tam 180.000 TL'nin hangi kademeye girdiği metinden kesin değil. Backend ve Mock: < 30.000 → 1., 30.000–180.000 (dahil) → 2., > 180.000 → 3. kademe.
+- **Kart faiz tahmini (sadeleştirilmiş):** "sadece asgari ödenirse" faizi, kalan borç × aylık akdi oran × (sonraki kesim − son kesim)/30 + faiz üzerinden BSMV/KKDF olarak hesaplanıyor (Mock ile aynı model). Bankalar faizi harcama tarihlerinden ya da ekstre tarihinden işletebilir; gerçek ekstreyle karşılaştırılmalı (`api/src/FinCopilot.Domain/Rules/CardCycleCalculator.cs`).
+- **Kesim günü ay sonuysa:** sonraki kesim "son kesim + 1 ay" ile bulunuyor; 31'inde kesilen kart Şubat'ta 28'ine kırpılır, sonraki ay 31'e dönmesi için kartın kesim günü bilgisi gerekir (ÖHVPS'te ayrı alan var mı doğrulanmalı).
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not

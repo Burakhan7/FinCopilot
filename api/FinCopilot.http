@@ -129,6 +129,10 @@ Authorization: Bearer {{giris.response.body.$.accessToken}}
 GET {{api}}/cards
 Authorization: Bearer {{giris.response.body.$.accessToken}}
 
+### B7b) Kart döngüleri (sonraki kesim/son ödeme, asgari ödeme, sadece asgari ödenirse faiz)
+GET {{api}}/cards/cycles
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
 ### B8) Tüm bağlantılar
 GET {{api}}/consents
 Authorization: Bearer {{giris.response.body.$.accessToken}}

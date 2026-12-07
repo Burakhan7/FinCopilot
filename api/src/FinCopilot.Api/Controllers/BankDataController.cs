@@ -22,4 +22,9 @@ public sealed class BankDataController(ISender mediator) : ControllerBase
     [HttpGet("cards")]
     public Task<IReadOnlyList<CardDto>> Cards(CancellationToken ct) =>
         mediator.Send(new ListCardsQuery(User.GetUserId()), ct);
+
+    /// <summary>Kredi kartı döngüleri: sonraki kesim/son ödeme, asgari ödeme, kalan limit, sadece asgari ödenirse faiz.</summary>
+    [HttpGet("cards/cycles")]
+    public Task<IReadOnlyList<CardCycleDto>> CardCycles(CancellationToken ct) =>
+        mediator.Send(new GetCardCyclesQuery(User.GetUserId()), ct);
 }

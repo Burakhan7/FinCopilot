@@ -93,6 +93,8 @@ mobile/      Flutter (Faz 2 sonu – boş)
 
 **İP4-2 ✅ Kural tabanlı kategorizasyon** (`Application/Enrichment`): `DescriptionNormalizer` (büyük harf + TR katlama, rakam blokları/il-ilçe/TR eki silinir, ilk token korunur; ai-service aynısını uygulamalı), `MerchantMatcher` (exact/prefix/regex, en uzun kalıp), `CategoryRules` (kendi hesapları arası → kullanıcı kuralı → islAmc → islTur → işyeri; güven 1), `OwnTransferDetector` (±1 dk, aynı tutar, farklı hesap), `RuleCategorizer` (kategorisizleri işler, `user` ezilmez, pazar yerinde sadece `merchant_id`). Henüz tetikleyen iş yok (İP4-4) — toplam 213 birim + 103 integration + 4 E2E.
 
+**İP5-2 ✅ Kart döngüsü:** `CardCycleCalculator` (Domain/Rules; sonraki kesim = +1 ay ay sonu kırpmalı, sonraki son ödeme = aynı gün farkı, asgari ödeme ekstreden ya da BDDK oranıyla, kalan limit, sadece asgari ödenirse faiz = kalan × akdi kademe × gün/30 + BSMV/KKDF, Türkçe açıklama), `GET /cards/cycles` (kullanıcı oranı öncelikli). Mock kademe sınırı backend'e uyduruldu (180.000 dahil 2. kademe) — toplam 230 birim + 106 integration + 4 E2E.
+
 **Çıkış yap ✅:** ana sayfa hesap menüsü → onay → `POST /auth/logout` (ulaşılamazsa da yerel çıkış), cihazdan oturum + telefon + bekleyen rıza silinir, cihaz kimliği kalır → giriş ekranı — mobil 26 test.
 
 **Backend'i çalıştırma:** bkz. [api/README.md](api/README.md) (`docker compose up -d sqlserver` → `dotnet ef database update` → Api `http://localhost:8080`).

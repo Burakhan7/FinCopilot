@@ -70,6 +70,7 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 |---|---|
 | `GET /accounts` | Aktif hesaplar, maskeli IBAN ve son bakiye |
 | `GET /cards` | Aktif kartlar; kredi kartında son ekstre |
+| `GET /cards/cycles` | Kredi kartı döngüleri (son ekstresi olan kartlar, en yakın son ödeme önce): sonraki kesim ve son ödeme, asgari ödeme (ekstreden ya da BDDK oranıyla), kalan limit, sadece asgari ödenirse tahmini faiz + BSMV/KKDF ve Türkçe açıklama. Oranlar `financial_parameters`, kullanıcının oranı varsa o |
 | `GET /overview` | Ana sayfa özeti: para birimi bazında net nakit (döviz TL'ye çevrilmez), KMH kullanımı, kart borcu (kullanılan limit), yaklaşan kart ödemeleri (son ödeme tarihi geçmemiş ekstreler), son 10 hesap + kredi kartı hareketi. `get_financial_overview`'ın ilk alt kümesi |
 
 ## Olaylar ve ayrık GKD
