@@ -6,7 +6,7 @@ değiştirir: model sürümü de değişir, değerlendirme tekrar çalıştırı
     cd ai-service
     $env:GEMINI_API_KEY = "..."
     python -m train.generate_names                 # → data/augment_names.csv
-    python -m train.generate_names --per-category 80 --model gemini-2.5-flash
+    python -m train.generate_names --per-category 80 --model gemini-3.5-flash-lite
 
 Gemini'ye yalnızca kategori adları ve açıklamaları gider; kullanıcı verisi gitmez.
 Elle setle (holdout) normalize adı birebir aynı çıkan adlar atılır ve sayısı yazdırılır (eğitim/test kesişimi 0).
@@ -71,7 +71,7 @@ def generate(client, types, model: str, category: str, n: int) -> list[str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Gemini ile işyeri adı listesi üretir (bir kerelik).")
     ap.add_argument("--per-category", type=int, default=80)
-    ap.add_argument("--model", default=os.environ.get("AI_LLM_MODEL", "gemini-2.5-flash"))
+    ap.add_argument("--model", default=os.environ.get("AI_LLM_MODEL", "gemini-3.5-flash-lite"))
     ap.add_argument("--out", type=Path, default=NAMES)
     args = ap.parse_args(argv)
 
@@ -80,6 +80,7 @@ def main(argv=None) -> int:
         print("GEMINI_API_KEY tanımlı değil.", file=sys.stderr)
         return 2
     from google import genai
+    from google.genai import errors as genai_errors
     from google.genai import types
 
     client = genai.Client(api_key=key)
@@ -87,7 +88,13 @@ def main(argv=None) -> int:
 
     rows, dropped_holdout, seen = [], 0, set()
     for category in TARGETS:
-        names = generate(client, types, args.model, category, args.per_category)
+        try:
+            names = generate(client, types, args.model, category, args.per_category)
+        except genai_errors.APIError as exc:
+            print(f"Gemini hatası ({category}, model {args.model}): {exc.code} {exc.message}
+"
+                  "Model adı için: --model <ad> ya da $env:AI_LLM_MODEL. Dosya yazılmadı.", file=sys.stderr)
+            return 1
         kept = 0
         for raw in names:
             norm = normalize(raw)

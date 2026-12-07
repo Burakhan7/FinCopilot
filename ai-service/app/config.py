@@ -7,7 +7,7 @@
 | AI_ML_THRESHOLD | 0.60 | ML güveni bunun altındaysa LLM'e (açıksa) gider, yoksa `none` |
 | AI_LLM_ENABLED | false | K4: Gemini yedeği |
 | GEMINI_API_KEY | (boş) | LLM açık ama anahtar yoksa yedek kapalı çalışır (uyarı loglanır) |
-| AI_LLM_MODEL | gemini-2.5-flash | Gemini model adı |
+| AI_LLM_MODEL | gemini-3.5-flash-lite | Gemini model adı |
 | AI_LLM_TIMEOUT_MS | 20000 | Tek LLM çağrısının zaman aşımı |
 """
 from __future__ import annotations
@@ -50,6 +50,6 @@ class Settings:
             ml_threshold=threshold,
             llm_enabled=_bool(env.get("AI_LLM_ENABLED")),
             gemini_api_key=(env.get("GEMINI_API_KEY") or "").strip() or None,
-            llm_model=env.get("AI_LLM_MODEL") or "gemini-2.5-flash",
+            llm_model=env.get("AI_LLM_MODEL") or "gemini-3.5-flash-lite",
             llm_timeout_ms=int(env.get("AI_LLM_TIMEOUT_MS", "20000")),
         )

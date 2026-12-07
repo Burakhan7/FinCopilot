@@ -49,7 +49,7 @@ docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=dev-ai-key fincopilot-ai-service
 | `AI_ML_THRESHOLD` | `0.60` | ML güveni bunun altındaysa LLM'e (açıksa) gider, yoksa `none` |
 | `AI_LLM_ENABLED` | `false` | Gemini yedeği |
 | `GEMINI_API_KEY` | – | LLM açık ama anahtar yoksa yedek kapalı çalışır (uyarı loglanır) |
-| `AI_LLM_MODEL` | `gemini-2.5-flash` | Gemini model adı |
+| `AI_LLM_MODEL` | `gemini-3.5-flash-lite` | Gemini model adı |
 | `AI_LLM_TIMEOUT_MS` | `20000` | Tek LLM çağrısının zaman aşımı |
 
 ## POST /categorize
@@ -107,6 +107,6 @@ görmemiş modelden), elle sette bütün eğitim verisiyle eğitilmiş model; e�
 
 ## Doğrulanması gerekenler
 
-- `AI_LLM_MODEL` varsayılanı (`gemini-2.5-flash`): kullanılacak Gemini modelinin adı ve ücretsiz kota sınırları.
+- `AI_LLM_MODEL` varsayılanı (`gemini-3.5-flash-lite`): Aralık 2026'da `gemini-2.5-flash` yeni kullanıcılara kapalıydı (404), API bu modeli önerdi. Ücretsiz kota sınırları ve Google'ın önerdiği Interactions API'ye geçiş gerekip gerekmediği kontrol edilmeli.
 - `app/pii.py` kişi/şirket ayrımı belirteç listesine dayanır (LTD, STI, AS, …); gerçek banka verisindeki
   karşı taraf yazımlarıyla kontrol edilmeli.
