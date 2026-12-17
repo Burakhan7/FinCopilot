@@ -218,7 +218,9 @@ def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY"
     current_inst = sum((m["islemTutari"] for m in current["items"] if m["toplamTaksitSayisi"]), D("0"))
     all_inst = current_inst + sum((-D(f["donemTaksitTutari"]["tutar"]) for f in future), D("0"))
     cash = q2(card_state.limit * D(str(config.CASH_ADVANCE_LIMIT_RATIO)))
-    available = card_state.limit - card_state.used
+    # Ön provizyonlar (bekleyen + kesinleşen) ana bakiyede yok: limitten burada düşülür.
+    preauth = sum((m["islemTutari"] for m in moves if m.get("_preauth")), D("0"))
+    available = card_state.limit - card_state.used - preauth
     out = {
         "rizaNo": riza_no,
         "kartRef": card_state.meta["ref"],
@@ -351,6 +353,45 @@ def voided_provisions(card_state, now: datetime) -> list[dict]:
     return out
 
 
+# (işyeri, MCC, kesinleşme gecikmesi [gün], provizyon tutarı aralığı)
+PREAUTH_MERCHANTS = [("OPET AKARYAKIT ISTASYONU", "5542", (1, 2), (500, 1500)),
+                     ("DIVAN OTEL REZERVASYON", "7011", (3, 6), (3000, 8000)),
+                     ("AVIS ARAC KIRALAMA", "7512", (3, 6), (2000, 6000))]
+PREAUTH_LOOKBACK_DAYS = 7
+
+
+def preauth_overlay(card_state, last_cut: date | None, now: datetime) -> tuple[list[dict], list[dict]]:
+    """Kesin tutarı provizyondan düşük gelen ön provizyonlar → (99'da bekleyenler, dönem içine düşen kesin satırlar).
+
+    Yalnız açık dönemde (son kesimden sonra) üretilir; kapanmış ekstreye ve bakiyeye girmez (sentetik sadeleştirme,
+    ekstre tutarlarını bozmamak için). Gün ve kart başına ayrı rng: ana sentetik veri ve etiket dışa aktarımı değişmez.
+    Numara: kesin satır provizyonla aynı `islemNo`'yu taşır; `PROVISION_SAME_ISLEMNO=0` ise 99'da `P` önekli gelir.
+    """
+    from .. import config
+    pending, settled = [], []
+    for back in range(PREAUTH_LOOKBACK_DAYS + 1):
+        d = now.date() - timedelta(days=back)
+        prng = random.Random(f"{card_state.meta['ref']}:preauth:{d.isoformat()}")
+        if prng.random() >= config.PROVISION_PREAUTH_RATE:
+            continue
+        name, mcc, (lo_lag, hi_lag), (lo, hi) = prng.choice(PREAUTH_MERCHANTS)
+        when = datetime.combine(d, time(prng.randint(8, 21), prng.randint(0, 59)), TR_TZ)
+        if when > now or (last_cut is not None and d <= last_cut):
+            continue
+        hold = D(prng.randint(lo, hi))
+        final = (hold * D(str(round(prng.uniform(0.5, 0.95), 2)))).quantize(D("0.01"))
+        settle_at = when + timedelta(days=prng.randint(lo_lag, hi_lag))
+        base = {"islemNo": f"{d:%Y%m%d}{card_state.meta['last4']}R01", "islemParaBirimi": "TRY",
+                "_kind": "ALISVERIS", "islemAciklama": name, "internet": False, "dovizBilgisi": None, "mcc": mcc,
+                "toplamTaksitTutari": None, "toplamTaksitSayisi": None, "taksitDonemi": None, "borcAlacak": "B",
+                "_preauth": True}
+        if settle_at <= now:
+            settled.append({**base, "islemTarihi": settle_at, "islemTutari": final, "_hold": hold})
+        else:
+            pending.append({**base, "islemTarihi": when, "islemTutari": hold})
+    return pending, settled
+
+
 def card_period(card_state, donem: int, now: datetime) -> dict:
     """Kredi kartı `donemDegeri` görünümü (Tablo 25 zarfı + hareketler, sırasız).
 
@@ -387,8 +428,11 @@ def card_period(card_state, donem: int, now: datetime) -> dict:
                    and (m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1)]
         prov = {id(m) for m in current if is_provisional(m, last_cut, now)}
         items = [m for m in current if (id(m) in prov) == (donem == 99)]
+        held, settled = preauth_overlay(card_state, last_cut, now)
         if donem == 99:
-            items = [_provisional_view(m) for m in items] + voided_provisions(card_state, now)
+            items = [_provisional_view(m) for m in items] + voided_provisions(card_state, now) + held
+        else:
+            items = items + settled
         env.update(donemBaslangicTarihi=iso(start), donemBitisTarihi=iso(end))
     else:
         start, end = future[donem] + timedelta(days=1), future[donem + 1]

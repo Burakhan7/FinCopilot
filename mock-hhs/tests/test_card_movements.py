@@ -109,8 +109,11 @@ def test_every_movement_in_exactly_one_period():
     now = datetime.now(TR_TZ)
     for tckn in PERSONAS:
         for card in dataset(tckn).cards.values():
-            seen = [m["islemNo"] for _, m in collect(card, now) if m.get("islemNo") and "T" not in m["islemNo"][8:]]
-            seen += [m["islemNo"] for m in card_period(card, 99, now)["items"] if not m.get("_voided")]
+            # Ek senaryolar (iptal edilen ve ön provizyon) ana veride yok, ayrı testlerde.
+            seen = [m["islemNo"] for _, m in collect(card, now)
+                    if m.get("islemNo") and "T" not in m["islemNo"][8:] and not m.get("_preauth")]
+            seen += [m["islemNo"] for m in card_period(card, 99, now)["items"]
+                     if not m.get("_voided") and not m.get("_preauth")]
             visible = [m for m in card.movements if m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1]
             assert sorted(seen) == sorted(m["islemNo"] for m in visible)
 
@@ -161,3 +164,23 @@ def test_voided_provisions_never_settle(monkeypatch):
     assert not settled & {v["islemNo"] for v in voided}
     monkeypatch.setattr(config, "PROVISION_VOID_RATE", 0.0)
     assert not [m for m in card_period(card, 99, now)["items"] if m.get("_voided")]
+
+
+def test_preauth_settles_with_a_lower_amount(monkeypatch):
+    monkeypatch.setattr(config, "PROVISION_PREAUTH_RATE", 1.0)
+    card = dataset(MEHMET).cards["K9001-MK-01"]
+    now = datetime.now(TR_TZ)
+    held = {m["islemNo"]: m for m in card_period(card, 99, now)["items"] if m.get("_preauth")}
+    assert held
+    # Aynı işlem kesinleşme gününden sonra 99'dan düşer, dönem içine provizyondan düşük tutarla gelir.
+    for no, p in held.items():
+        later = p["islemTarihi"] + timedelta(days=7)
+        final = [m for m in card_period(card, 0, later)["items"] if m["islemNo"] == no]
+        if not final:  # arada kesim olduysa kapanmış dönemde üretilmez
+            continue
+        f = final[0]
+        assert f["mcc"] == p["mcc"] and f["islemAciklama"] == p["islemAciklama"]
+        assert f["islemTutari"] < p["islemTutari"] and f["_hold"] == p["islemTutari"]
+        assert no not in {m["islemNo"] for m in card_period(card, 99, later)["items"]}
+    monkeypatch.setattr(config, "PROVISION_PREAUTH_RATE", 0.0)
+    assert not [m for m in card_period(card, 99, now)["items"] if m.get("_preauth")]

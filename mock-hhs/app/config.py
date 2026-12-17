@@ -53,6 +53,9 @@ PROVISION_SAME_ISLEMNO = os.getenv("MOCK_HHS_PROVISION_SAME_ISLEMNO", "1") == "1
 PROVISION_FX_DRIFT = float(os.getenv("MOCK_HHS_PROVISION_FX_DRIFT", "0.015"))
 # İptal edilen provizyon (otel, akaryakıt ön provizyonu): 99'da görünür, hiç kesinleşmez. Kart başına günlük olasılık.
 PROVISION_VOID_RATE = float(os.getenv("MOCK_HHS_PROVISION_VOID_RATE", "0.25"))
+# Ön provizyon (akaryakıt, otel, araç kiralama): 99'da provizyon tutarı, kesinleşince dönem içinde daha düşük kesin
+# tutar (ör. 1.000 → 750). Kart başına günlük olasılık; kesinleşme akaryakıtta 1–2, otel/araçta 3–6 gün sonra.
+PROVISION_PREAUTH_RATE = float(os.getenv("MOCK_HHS_PROVISION_PREAUTH_RATE", "0.15"))
 # Hassas kelime maskesi: "ilk3" (ilk 3 harf yıldız: ***Z) ya da "tam" (bütün kelime). Gerçek biçim doğrulanmalı.
 MASK_STYLE = os.getenv("MOCK_HHS_MASK_STYLE", "ilk3")
 MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}
