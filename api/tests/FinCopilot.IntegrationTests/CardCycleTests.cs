@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FinCopilot.Application.BankData;
 using FinCopilot.Application.Consents;
+using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using Microsoft.AspNetCore.WebUtilities;
@@ -16,7 +17,7 @@ public class CardCycleTests(ApiFactory factory)
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TurkeyTime.Offset).DateTime);
 
     /// <summary>Örnek veri (SyncTests.SampleData): Gold Kart, kesim 5 gün önce, son ödeme 5 gün sonra.</summary>
-    private async Task<(HttpClient Client, Guid ConsentId)> ConnectedUserAsync()
+    private async Task<(HttpClient Client, Guid ConsentId)> ConnectedUserAsync(Func<HhsCardDetail, HhsCardDetail>? detail = null)
     {
         var client = await factory.RegisteredClientWithTcknAsync();
         var created = await (await client.PostAsJsonAsync("/consents", new { hhsKod = ApiFactory.TestBankCode })).Content.ReadFromJsonAsync<CreateConsentResult>();
@@ -25,6 +26,7 @@ public class CardCycleTests(ApiFactory factory)
 
         var data = SyncTests.SampleData(DateTimeOffset.UtcNow);
         data.CardDetails["K1"] = data.CardDetails["K1"] with { HesapKesimTarihi = Today.AddDays(-5), SonOdemeTarihi = Today.AddDays(5) };
+        if (detail is not null) data.CardDetails["K1"] = detail(data.CardDetails["K1"]);
         factory.Hhs.Consents[rizaNo].Data = data;
 
         (await client.PostAsJsonAsync($"/consents/{created.ConsentId}/callback", new
@@ -64,6 +66,24 @@ public class CardCycleTests(ApiFactory factory)
         Assert.Equal((21746.03m, 0.0325m, days, interest), (i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest));
         Assert.Equal(i.Interest + i.Taxes, i.Total);
         Assert.False(c.ParametersApproximate);
+    }
+
+    [Fact]
+    public async Task Prefers_bank_dates_and_partial_payment_from_card_detail()
+    {
+        var (client, _) = await ConnectedUserAsync(d => d with
+        {
+            SonrakiHesapKesimTarihi = Today.AddDays(24), SonrakiSonOdemeTarihi = Today.AddDays(34),
+            KalanEkstreBorcu = 20000m, KalanAsgariOdemeTutari = 0m,
+        });
+
+        var c = Assert.Single((await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!);
+
+        Assert.Equal((Today.AddDays(24), Today.AddDays(34), "bank"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
+        Assert.Equal((20000m, 0m, "bank"), (c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource));
+        Assert.Equal(20000m, c.InterestIfMinPaid.CarriedAmount);
+        Assert.Equal(29, c.InterestIfMinPaid.Days);
+        Assert.DoesNotContain("hesaplandı", c.Explanation);
     }
 
     [Fact]

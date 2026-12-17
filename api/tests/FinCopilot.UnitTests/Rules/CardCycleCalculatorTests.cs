@@ -109,6 +109,77 @@ public class CardCycleCalculatorTests
         Assert.Equal("statement", c.MinPaymentSource);
     }
 
+    // ---------------------------------------------------------------- İP4-3d-6: banka değeri önce
+
+    [Fact]
+    public void Uses_bank_dates_and_remaining_amounts_without_calculating()
+    {
+        // Banka kesimi hafta sonundan öne çekmiş: hesap 05.12 / 15.12 derdi, banka 04.12 / 14.12 diyor.
+        var s = new StatementInfo(D("2026-11-05"), D("2026-11-15"), 24_000m, 4_800m, 80_000m, 30_000m,
+            BankNextStatementDate: D("2026-12-04"), BankNextDueDate: D("2026-12-14"), RemainingDebt: 24_000m, RemainingMinPayment: 4_800m);
+
+        var c = CardCycleCalculator.Calculate(s, P, today: D("2026-11-10"));
+
+        Assert.Equal((D("2026-12-04"), D("2026-12-14"), "bank"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
+        Assert.Equal((4_800m, "statement", 4_800m, "bank"), (c.MinPayment, c.MinPaymentSource, c.RemainingMinPayment, c.RemainingMinPaymentSource));
+        Assert.Equal(29, c.InterestIfMinPaid.Days); // faiz günü banka kesimine göre
+        Assert.DoesNotContain("hesaplandı", c.Explanation);
+        Assert.StartsWith("Sonraki kesim ve son ödeme tarihi bankadan.", c.Explanation);
+    }
+
+    [Fact]
+    public void Calculates_when_bank_values_are_missing()
+    {
+        var c = CardCycleCalculator.Calculate(
+            new StatementInfo(D("2026-11-05"), D("2026-11-15"), 24_000m, 4_800m, 80_000m, 30_000m), P, today: D("2026-11-10"));
+
+        Assert.Equal((D("2026-12-05"), D("2026-12-15"), "calculated"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
+        Assert.Equal((24_000m, 4_800m, "calculated"), (c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource));
+        Assert.Contains("tarihi hesaplandı", c.Explanation);
+        Assert.Contains("kalan ekstre borcu hesaplandı", c.Explanation, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("2026-11-01", "2026-12-14")] // sonraki kesim son kesimden önce: tutarsız
+    [InlineData("2026-12-04", "2026-12-01")] // son ödeme kesimden önce
+    public void Ignores_inconsistent_bank_dates(string next, string due)
+    {
+        var c = CardCycleCalculator.Calculate(new StatementInfo(D("2026-11-05"), D("2026-11-15"), 24_000m, 4_800m, 80_000m, 30_000m,
+            BankNextStatementDate: D(next), BankNextDueDate: D(due)), P, today: D("2026-11-10"));
+
+        Assert.Equal((D("2026-12-05"), D("2026-12-15"), "calculated"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
+    }
+
+    [Fact]
+    public void Partial_payment_lowers_remaining_minimum_and_interest()
+    {
+        // 24.000 borç, 4.800 asgari; 4.000 ödenmiş → kalan 20.000, kalan asgari 800, taşınan 19.200.
+        var s = new StatementInfo(D("2026-11-05"), D("2026-11-15"), 24_000m, 4_800m, 80_000m, 30_000m, RemainingDebt: 20_000m);
+
+        var c = CardCycleCalculator.Calculate(s, P, today: D("2026-11-10"));
+
+        Assert.Equal((20_000m, 800m, "calculated"), (c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource));
+        Assert.Equal(19_200m, c.InterestIfMinPaid.CarriedAmount);
+        Assert.Equal(0.0325m, c.InterestIfMinPaid.MonthlyRate); // kademe dönem borcuna göre (24.000 → 1. kademe)
+        Assert.Contains("kalan ekstre borcu bankadan, kalan asgari ödeme hesaplandı", c.Explanation, StringComparison.OrdinalIgnoreCase);
+
+        // Banka kalan asgariyi verdiyse o kullanılır; asgari ödendiyse 0.
+        var paidMin = CardCycleCalculator.Calculate(s with { RemainingDebt = 19_000m, RemainingMinPayment = 0m }, P, D("2026-11-10"));
+        Assert.Equal((0m, "bank", 19_000m), (paidMin.RemainingMinPayment, paidMin.RemainingMinPaymentSource, paidMin.InterestIfMinPaid.CarriedAmount));
+    }
+
+    [Fact]
+    public void Fully_paid_statement_points_to_next_due_without_interest()
+    {
+        var s = new StatementInfo(D("2026-11-05"), D("2026-11-15"), 24_000m, 4_800m, 80_000m, 30_000m,
+            BankNextStatementDate: D("2026-12-05"), BankNextDueDate: D("2026-12-15"), RemainingDebt: 0m, RemainingMinPayment: 0m);
+
+        var c = CardCycleCalculator.Calculate(s, P, today: D("2026-11-10"));
+
+        Assert.Equal((D("2026-12-15"), 35), (c.UpcomingDueDate, c.DaysUntilDue));
+        Assert.Equal((0m, 0m), (c.RemainingMinPayment, c.InterestIfMinPaid.Total));
+    }
+
     [Fact]
     public void Available_limit_needs_both_limit_and_usage()
     {

@@ -12,6 +12,8 @@ public sealed record InterestEstimateDto(
 
 /// <param name="MinPaymentSource"><c>statement</c>: ekstredeki tutar · <c>calculated</c>: BDDK oranıyla hesaplandı.</param>
 /// <param name="UpcomingDueDate">Bugün ya da sonraki ilk son ödeme günü.</param>
+/// <param name="NextDatesSource"><c>bank</c>: 08'den · <c>calculated</c>: son kesimden hesaplandı.</param>
+/// <param name="RemainingMinPaymentSource"><c>bank</c>: 08 <c>kalanAsgariOdemeTutari</c> · <c>calculated</c>: asgari − ödenen.</param>
 /// <param name="ParametersApproximate">Bugün için yürürlükte parametre bulunamadı, en eski değerler kullanıldı.</param>
 public sealed record CardCycleDto(
     Guid CardId,
@@ -31,7 +33,12 @@ public sealed record CardCycleDto(
     DateOnly UpcomingDueDate,
     int DaysUntilDue,
     InterestEstimateDto InterestIfMinPaid,
-    bool ParametersApproximate);
+    bool ParametersApproximate,
+    string NextDatesSource,
+    decimal RemainingDebt,
+    decimal RemainingMinPayment,
+    string RemainingMinPaymentSource,
+    string Explanation);
 
 /// <summary>Aktif kredi kartlarının döngüleri (son ekstresi olmayan kart atlanır), en yakın son ödemeden başlayarak.</summary>
 public sealed record GetCardCyclesQuery(Guid UserId) : IRequest<IReadOnlyList<CardCycleDto>>;
@@ -51,6 +58,7 @@ public sealed class GetCardCyclesHandler(IAppDbContext db, IFinancialParameterPr
             {
                 c.Id, BankName = b.Name, c.UrunAdi, c.SonNo,
                 s!.StatementDate, s.DueDate, s.PeriodDebt, s.MinPayment, s.CreditLimit, s.UsedLimit,
+                s.NextStatementDate, s.NextDueDate, s.RemainingDebt, s.RemainingMinPayment,
             })
             .ToListAsync(ct);
         if (rows.Count == 0) return [];
@@ -62,7 +70,8 @@ public sealed class GetCardCyclesHandler(IAppDbContext db, IFinancialParameterPr
             .Select(r =>
             {
                 var c = CardCycleCalculator.Calculate(
-                    new StatementInfo(r.StatementDate, r.DueDate, r.PeriodDebt, r.MinPayment, r.CreditLimit, r.UsedLimit), p, today);
+                    new StatementInfo(r.StatementDate, r.DueDate, r.PeriodDebt, r.MinPayment, r.CreditLimit, r.UsedLimit,
+                        r.NextStatementDate, r.NextDueDate, r.RemainingDebt, r.RemainingMinPayment), p, today);
                 var i = c.InterestIfMinPaid;
                 return new CardCycleDto(
                     r.Id, r.BankName, r.UrunAdi ?? "Kredi kartı", r.SonNo,
@@ -70,7 +79,8 @@ public sealed class GetCardCyclesHandler(IAppDbContext db, IFinancialParameterPr
                     r.CreditLimit, r.UsedLimit, c.AvailableLimit,
                     c.NextStatementDate, c.NextDueDate, c.UpcomingDueDate, c.DaysUntilDue,
                     new InterestEstimateDto(i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest, i.Taxes, i.Total, i.Explanation),
-                    p.IsApproximate);
+                    p.IsApproximate, c.NextDatesSource, c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource,
+                    c.Explanation);
             })
             .OrderBy(c => c.UpcomingDueDate).ThenBy(c => c.BankName)
             .ToList();
