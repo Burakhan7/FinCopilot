@@ -177,13 +177,13 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-1 | Mock 09 → Tablo 25 (kredi kartı): `donemDegeri`, ekstre zarfı, MCC, maskeleme, 99 provizyon | D1 (99'un kesinleşmede `islemNo`'su) | |
 | 3d-2 | Mock 08 → Tablo 23: yeni alanlar, `{tutar, paraBirimi}`, borç eksi, 08–09 tutarlılığı | – | |
 | 3d-3 | Mock banka kartı 08/09 (0/-1, hesapla tutarlı, %3–5 eşleşmeyen), `srlmYon` (A azalan, Y artan) | – | |
-| 3d-4 | .NET kart DTO'ları, `donemDegeri` ile senkron | D6 (kart ucu kotası), D7 (pozitif dönemler) | |
+| 3d-4 | .NET kart DTO'ları, `donemDegeri` ile senkron | D6 → hesapla ortak günlük 4 senkron; D7 → 1…18 çekilmez, 08 `donemTaksitTutarBilgisi` | |
 | 3d-5 | Migration'lar (`card_transactions`, `transactions`, `card_statements`, `sync_jobs`, `mcc_categories`…) | D7 (`card_installment_schedule`) | |
 | 3d-6 | İP5-2 kart döngüsü 08'deki banka tarihlerini önceliklendirir | D3 | |
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
 | 3d-8 | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 (güven değerleri; formül aşağıda onaylı) | |
 | 3d-9 | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 (pencereler), D2 | |
-| 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon | (onaylı, aşağıda) | |
+| 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda) | |
 | 3d-10 | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon | D1, D4 | |
 | ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
 | 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
