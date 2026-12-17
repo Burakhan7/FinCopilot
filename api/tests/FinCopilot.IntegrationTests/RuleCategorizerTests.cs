@@ -59,6 +59,38 @@ public class RuleCategorizerTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Mcc_stage_decides_unknown_merchants_and_writes_the_reason()
+    {
+        var u = await SeedUserAsync();
+        var byMcc = CardTx(u.Card, "M1", "B", "ZQX DUKKAN");
+        byMcc.Mcc = "5812";
+        var viaFacilitator = CardTx(u.Card, "M2", "B", "IYZICO * ZQX BUTIK");
+        viaFacilitator.Mcc = "5651";
+        var conflict = CardTx(u.Card, "M3", "B", "MIGROS 4521 KADIKOY TR");
+        conflict.Mcc = "5812";
+        var broad = CardTx(u.Card, "M4", "B", "ZQX PAZAR");
+        broad.Mcc = "5999";
+        await using (var db = factory.CreateDbContext())
+        {
+            db.AddRange(byMcc, viaFacilitator, conflict, broad);
+            await db.SaveChangesAsync();
+            Assert.Equal(MccCatalog.All.Count, await db.MccCategories.CountAsync()); // seed DB'de
+        }
+
+        await RunAsync(u.UserId);
+
+        await using var check = factory.CreateDbContext();
+        var rows = await check.CardTransactions.Where(t => t.CardId == u.Card).ToDictionaryAsync(t => t.IslemNo);
+        Assert.Equal((CategoryCatalog.IdOf("yeme-icme"), CategorySource.Mcc, 0.90m, "MCC 5812"),
+            (rows["M1"].CategoryId, rows["M1"].CategorySource, rows["M1"].CategoryConfidence, rows["M1"].CategoryReason));
+        Assert.Equal((CategoryCatalog.IdOf("giyim"), 0.50m), (rows["M2"].CategoryId, rows["M2"].CategoryConfidence));
+        Assert.Contains("ödeme kuruluşu (IYZICO)", rows["M2"].CategoryReason);
+        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Alias, 0.50m),
+            (rows["M3"].CategoryId, rows["M3"].CategorySource, rows["M3"].CategoryConfidence));
+        Assert.Null(rows["M4"].CategoryId); // geniş kod: modele kalır
+    }
+
+    [Fact]
     public async Task Applies_rules_and_leaves_the_rest_for_ml()
     {
         var u = await SeedUserAsync();

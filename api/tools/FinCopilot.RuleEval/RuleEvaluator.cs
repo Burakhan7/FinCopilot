@@ -7,7 +7,8 @@ namespace FinCopilot.RuleEval;
 /// <summary>
 /// CSV'deki her işleme <see cref="CategoryRules.Decide"/> uygular (gerçek kural aşamaları, seed işyeri kataloğu).
 /// <para>Girdi sütunları: <c>id, kind, description, counterparty, islTur, islAmc, direction</c>; isteğe bağlı <c>owner</c>
-/// (hesap sahibinin adı: karşı taraf buysa kendi hesapları arası).</para>
+/// (hesap sahibinin adı: karşı taraf buysa kendi hesapları arası), <c>mcc</c> (MCC aşaması, <see cref="MccCatalog"/>)
+/// ve <c>label</c> (varsa MCC'li ve MCC'siz skor ayrı raporlanır, <see cref="MccComparison"/>).</para>
 /// <para>Çıktı: <c>id, rule_category, rule_source, confidence, merchant</c>; kural karar veremediyse ortadaki üçü boş
 /// (ML'e gider). <c>merchant</c>: listede bulunan işyeri; boşsa işyeri listede yok.</para>
 /// Değerlendirme setinde olmayanlar: kullanıcı kuralı (yeni kullanıcı varsayımı) ve ±1 dk eşleşen transfer bacakları
@@ -17,9 +18,12 @@ internal static class RuleEvaluator
 {
     public static readonly string[] OutputHeader = ["id", "rule_category", "rule_source", "confidence", "merchant"];
 
-    private static readonly string[] Required = ["id", "kind", "description", "counterparty", "islTur", "islAmc", "direction"];
+    // id isteğe bağlı: yoksa satır sırası (1'den).
+    private static readonly string[] Required = ["kind", "description", "counterparty", "islTur", "islAmc", "direction"];
 
-    public static int Run(TextReader input, TextWriter output)
+    public static int Run(TextReader input, TextWriter output) => Run(input, output, out _);
+
+    public static int Run(TextReader input, TextWriter output, out MccComparison? comparison)
     {
         var rows = Csv.Read(input);
         if (rows.Count > 0 && Required.FirstOrDefault(c => !rows[0].ContainsKey(c)) is { } missing)
@@ -28,17 +32,25 @@ internal static class RuleEvaluator
         var matcher = new MerchantMatcher(
             MerchantCatalog.Aliases, MerchantCatalog.Merchants.ToDictionary(m => m.Id, m => m.DefaultCategoryId));
         var names = MerchantCatalog.Merchants.ToDictionary(m => m.Id, m => m.CanonicalName);
+        var mccs = MccCatalog.All.ToDictionary(m => m.Mcc);
+        var noMcc = new Dictionary<string, MccCategory>();
+        var labelled = rows.Count > 0 && rows[0].ContainsKey("label");
+        var cmp = new MccComparison();
         var results = new List<string?[]>(rows.Count);
         var decided = 0;
+        var index = 0;
         foreach (var row in rows)
         {
+            index++;
+            if (!row.ContainsKey("id")) row["id"] = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var owner = DescriptionNormalizer.Normalize(row.GetValueOrDefault("owner"));
             var context = new CategorizationContext
             {
                 Merchants = matcher,
                 OwnNames = owner.Length > 0 ? new HashSet<string> { owner } : new HashSet<string>(),
+                Mccs = mccs,
             };
-            var d = CategoryRules.Decide(new CategorizationInput
+            var tx = new CategorizationInput
             {
                 Id = Guid.Empty,
                 Kind = row["kind"],
@@ -47,7 +59,11 @@ internal static class RuleEvaluator
                 IslAmc = NullIfEmpty(row["islAmc"]),
                 Description = DescriptionNormalizer.Normalize(row["description"]),
                 Counterparty = row["kind"] == "account" ? DescriptionNormalizer.Normalize(row["counterparty"]) : null,
-            }, context);
+                Mcc = NullIfEmpty(row.GetValueOrDefault("mcc")),
+            };
+            var d = CategoryRules.Decide(tx, context);
+            if (labelled)
+                cmp.Add(row["label"], tx.Mcc is not null, CategoryRules.Decide(tx, context with { Mccs = noMcc }), d, Slug);
 
             if (d.IsDecided) decided++;
             var merchant = d.MerchantId is { } m ? names[m] : null;
@@ -57,10 +73,51 @@ internal static class RuleEvaluator
         }
 
         Csv.Write(output, OutputHeader, results);
+        comparison = labelled ? cmp : null;
         return decided;
     }
 
     private static string Slug(int id) => CategoryCatalog.All.First(c => c.Id == id).Slug;
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+}
+
+/// <summary>
+/// Etiketli girdide MCC aşamasının etkisi: aynı satırlar MCC'siz (yalnız liste ve diğer kurallar) ve MCC'li çalıştırılır.
+/// Kapsam = kuralın karar verdiği satır oranı, doğruluk = karar verilenlerde doğru oranı. Yalnız MCC'si olan satırlar
+/// ayrıca verilir (MCC'siz satırda iki çalıştırma aynıdır).
+/// </summary>
+internal sealed class MccComparison
+{
+    private readonly Counts _all = new(), _withMcc = new();
+
+    public void Add(string label, bool hasMcc, CategoryDecision without, CategoryDecision with, Func<int, string> slug)
+    {
+        _all.Add(label, without, with, slug);
+        if (hasMcc) _withMcc.Add(label, without, with, slug);
+    }
+
+    public string Report() =>
+        "| Satırlar | n | MCC'siz kapsam | MCC'siz doğruluk | MCC'li kapsam | MCC'li doğruluk | MCC kararı | düşük güven |\n" +
+        "|---|---:|---:|---:|---:|---:|---:|---:|\n" +
+        _withMcc.Row("MCC'si olan") + _all.Row("Tümü");
+
+    private sealed class Counts
+    {
+        private int _n, _decidedWithout, _correctWithout, _decidedWith, _correctWith, _mccDecisions, _low;
+
+        public void Add(string label, CategoryDecision without, CategoryDecision with, Func<int, string> slug)
+        {
+            _n++;
+            if (without.IsDecided) { _decidedWithout++; if (slug(without.CategoryId!.Value) == label) _correctWithout++; }
+            if (with.IsDecided) { _decidedWith++; if (slug(with.CategoryId!.Value) == label) _correctWith++; }
+            if (with.Source == CategorySource.Mcc) _mccDecisions++;
+            if (with.IsDecided && with.LowConfidence) _low++;
+        }
+
+        public string Row(string name) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"| {name} | {_n} | {Pct(_decidedWithout, _n)} | {Pct(_correctWithout, _decidedWithout)} | {Pct(_decidedWith, _n)} | {Pct(_correctWith, _decidedWith)} | {_mccDecisions} | {_low} |\n");
+
+        private static string Pct(int a, int b) => b == 0 ? "-" : (100.0 * a / b).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    }
 }

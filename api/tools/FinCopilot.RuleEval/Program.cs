@@ -12,8 +12,9 @@ try
 {
     using var input = new StreamReader(args[0], Encoding.UTF8);
     using var output = new StreamWriter(args[1], false, new UTF8Encoding(false));
-    var decided = RuleEvaluator.Run(input, output);
+    var decided = RuleEvaluator.Run(input, output, out var mcc);
     Console.WriteLine($"Kurallar {decided} işleme karar verdi: {args[1]}");
+    if (mcc is not null) Console.WriteLine(mcc.Report());
     return 0;
 }
 catch (Exception ex) when (ex is IOException or FormatException or UnauthorizedAccessException)

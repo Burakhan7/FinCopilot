@@ -101,3 +101,12 @@ def test_missing_service_key_fails_startup(monkeypatch):
     with pytest.raises(RuntimeError, match="AI_SERVICE_KEY"):
         with TestClient(app):
             pass
+
+
+def test_mcc_is_optional_and_ignored_by_the_model(client):
+    """İP4-3d-7: sözleşmede isteğe bağlı mcc; model şimdilik kullanmaz (aynı girdi, aynı sonuç)."""
+    plain = client.post("/categorize", headers=H, json={"items": [item("a")]}).json()["items"][0]
+    with_mcc = client.post("/categorize", headers=H, json={"items": [item("a", mcc="5812")]}).json()["items"][0]
+    assert plain == with_mcc
+    assert client.post("/categorize", headers=H, json={"items": [item("a", mcc=None)]}).status_code == 200
+    assert client.post("/categorize", headers=H, json={"items": [item("a", mcc="54A1")]}).status_code == 422

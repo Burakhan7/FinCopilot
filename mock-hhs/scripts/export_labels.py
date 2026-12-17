@@ -7,9 +7,10 @@ API yanıtları değişmez. Aynı bitiş günleri → aynı CSV (üreteç determ
     .venv\\Scripts\\activate
     python scripts/export_labels.py                       # → ../ai-service/data/labels_synthetic.csv
     python scripts/export_labels.py --ends 2026-12-01 2026-06-01 --out labels.csv
+    python scripts/export_labels.py --mcc --out labels_mcc.csv  # + kart MCC'si (RuleEval MCC karşılaştırması)
 
 Sütunlar: persona, kind (account/card), description, counterparty, islTur, islAmc, direction, kanal, amount,
-label, group. Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
+label, group (`--mcc` ile sonuna `mcc`: kart hareketinin satıcı kategori kodu; eğitim verisi varsayılan biçimde kalır). Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
 (UYE_ISYERI_ISLEMLERI, ÖHVPS'deki gibi).
 """
 from __future__ import annotations
@@ -41,7 +42,7 @@ def rows_for(tckn: str, end: date):
                 "persona": persona, "kind": "account", "description": tx["islAcklm"],
                 "counterparty": tx["karsiUnvan"] or "", "islTur": tx["islTur"], "islAmc": tx["islAmc"] or "",
                 "direction": tx["brcAlc"], "kanal": tx["kanal"], "amount": amt(tx["islTtr"]),
-                "label": tx["_label"], "group": tx["_group"],
+                "label": tx["_label"], "group": tx["_group"], "mcc": "",
             }
     for card in sim.cards.values():
         for mv in card.movements:
@@ -51,7 +52,7 @@ def rows_for(tckn: str, end: date):
                 "persona": persona, "kind": "card", "description": mv["islemAciklama"],
                 "counterparty": "", "islTur": mv["_kind"], "islAmc": "", "direction": mv["borcAlacak"],
                 "kanal": "", "amount": amt(mv["toplamTaksitTutari"] or mv["islemTutari"]), "label": mv["_label"],
-                "group": mv["_group"],
+                "group": mv["_group"], "mcc": mv["mcc"] or "",
             }
 
 
@@ -59,6 +60,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ends", nargs="+", default=DEFAULT_ENDS, help="simülasyon bitiş günleri (YYYY-AA-GG)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--mcc", action="store_true", help="kart MCC sütununu ekle")
     args = ap.parse_args(argv)
 
     rows = [r for end in args.ends for tckn in PERSONAS for r in rows_for(tckn, date.fromisoformat(end))]
@@ -69,7 +71,8 @@ def main(argv=None) -> int:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNS, lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=COLUMNS + (["mcc"] if args.mcc else []), lineterminator="\n",
+                           extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     labels = sorted({r["label"] for r in rows})

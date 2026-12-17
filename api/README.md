@@ -71,6 +71,11 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   kredi kartı ilk yüklemede 0, 99, -1…-12 (ekstresi olmayan döneme gelince durur: `StatementNotCreated`), zamanlı senkronda
   0, 99, -1, kullanıcı yenilemesinde boşluğu kapsayacak kadar geçmiş dönem; banka kartı her zaman 0 ve -1. 1…18 çekilmez
   (D7). Kart sorguları aynı senkronun içinde, ayrıca sistem sorgusu yok (D6).
+- MCC aşaması (İP4-3d-7, `CategoryRules`): işyeri listesinden sonra, modelden önce. Yalnız harcama (B) ve
+  `mcc_categories.is_precise` kodda karar önerir (kaynak `mcc`, güven 0,90; açıklamada `Enrichment:PaymentFacilitators`
+  adı varsa 0,50). Liste ile çelişirse liste kazanır, güven 0,50 (< 0,60: lowConfidence). Gerekçe `category_reason`'a.
+  Geniş kod karar vermez. RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ayrı yazar
+  (`python scripts/export_labels.py --mcc --out labels_mcc.csv` → `dotnet run --project api/tools/FinCopilot.RuleEval -- labels_mcc.csv out.csv`).
 - D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
   senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.
 - Provizyon (D1, `ProvisionSettler`): 99 satırları `pending`. Aynı `islemNo` kesin dönemde gelirse yerinde `posted`; numara

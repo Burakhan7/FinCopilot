@@ -28,6 +28,8 @@ public static class CategorySource
     public const string IslTur = "islTur";
     /// <summary>İşyeri eşleştirme (<see cref="MerchantAlias"/>).</summary>
     public const string Alias = "alias";
+    /// <summary>Anlamı kesin MCC (<c>mcc_categories.is_precise</c>).</summary>
+    public const string Mcc = "mcc";
     public const string Ml = "ml";
     public const string Llm = "llm";
 }

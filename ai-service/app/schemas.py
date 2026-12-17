@@ -19,6 +19,8 @@ class CategorizeItem(BaseModel):
     kanal: str | None = Field(default=None, max_length=8)
     # ÖHVPS'deki gibi metin ("520.00"); sadece büyüklük kovası için kullanılır.
     amount: str | None = Field(default=None, max_length=32)
+    # Satıcı kategori kodu (ISO 18245, 4 hane). İP4-3d-7: sözleşmede var, model şimdilik kullanmıyor.
+    mcc: str | None = Field(default=None, pattern=r"^\d{4}$")
 
 
 class CategorizeRequest(BaseModel):

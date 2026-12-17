@@ -41,7 +41,9 @@ def test_labels_do_not_leak_into_api():
 
 def test_export_rows_match_known_cases():
     rows = list(rows_for("10000000214", END))
-    assert set(rows[0]) == set(COLUMNS)
+    assert set(rows[0]) == set(COLUMNS) | {"mcc"}  # mcc yalnız --mcc ile yazılır
+    cards = [r for r in rows if r["kind"] == "card" and r["islTur"] == "ALISVERIS"]
+    assert cards and all(len(r["mcc"]) == 4 for r in cards)
     by_desc = {}
     for r in rows:
         by_desc.setdefault((r["kind"], r["islTur"], r["direction"]), set()).add(r["label"])

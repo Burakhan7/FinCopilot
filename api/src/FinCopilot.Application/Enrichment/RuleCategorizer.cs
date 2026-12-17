@@ -2,6 +2,7 @@ using FinCopilot.Domain.BankData;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Domain.Enrichment;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FinCopilot.Application.Enrichment;
 
@@ -12,7 +13,7 @@ public sealed record RuleCategorizationResult(int Categorized, int Remaining);
 /// Kural tutmayanlar kategorisiz kalır (işyeri bulunduysa <c>merchant_id</c> yazılır) ve ML/LLM aşamasına gider.
 /// Kategorisi olan işlemlere dokunmaz: kullanıcı düzeltmesi (<c>user</c>) ya da önceki bir aşamanın kararı ezilmez.
 /// </summary>
-public sealed class RuleCategorizer(IAppDbContext db)
+public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions> options)
 {
     public async Task<RuleCategorizationResult> CategorizeAsync(Guid userId, CancellationToken ct)
     {
@@ -40,6 +41,8 @@ public sealed class RuleCategorizer(IAppDbContext db)
             OwnNames = accounts.Select(a => DescriptionNormalizer.Normalize(a.HspShb))
                 .Where(n => n.Length > 0).ToHashSet(),
             PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
+            Mccs = await db.MccCategories.AsNoTracking().ToDictionaryAsync(m => m.Mcc, ct),
+            PaymentFacilitators = options.Value.EffectivePaymentFacilitators,
         };
 
         var categorized = 0;
@@ -49,11 +52,11 @@ public sealed class RuleCategorizer(IAppDbContext db)
             {
                 Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
                 Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
-                Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName),
+                Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
             }, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             if (!d.IsDecided) continue;
-            (t.CategoryId, t.CategorySource, t.CategoryConfidence) = (d.CategoryId, d.Source, d.Confidence);
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryReason) = (d.CategoryId, d.Source, d.Confidence, d.Reason);
             categorized++;
         }
         foreach (var t in cardTxs)
@@ -61,11 +64,11 @@ public sealed class RuleCategorizer(IAppDbContext db)
             var d = CategoryRules.Decide(new CategorizationInput
             {
                 Id = t.Id, Kind = "card", Direction = t.Direction,
-                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
+                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), Mcc = t.Mcc,
             }, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             if (!d.IsDecided) continue;
-            (t.CategoryId, t.CategorySource, t.CategoryConfidence) = (d.CategoryId, d.Source, d.Confidence);
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryReason) = (d.CategoryId, d.Source, d.Confidence, d.Reason);
             categorized++;
         }
 

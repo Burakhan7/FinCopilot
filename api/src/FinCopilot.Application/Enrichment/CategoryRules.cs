@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FinCopilot.Domain.Enrichment;
 
 namespace FinCopilot.Application.Enrichment;
@@ -17,6 +18,8 @@ public sealed record CategorizationInput
     public required string Description { get; init; }
     /// <summary>Normalize karşı taraf adı (sadece hesap).</summary>
     public string? Counterparty { get; init; }
+    /// <summary>Satıcı kategori kodu (kartta 09 <c>saticiKategoriKodu</c>, hesapta 2b ile gelen).</summary>
+    public string? Mcc { get; init; }
 }
 
 /// <summary>Kullanıcıya özel bağlam: kurallar, kendi adları, kendi hesapları arası eşleşen işlemler.</summary>
@@ -29,12 +32,19 @@ public sealed record CategorizationContext
     public IReadOnlySet<string> OwnNames { get; init; } = new HashSet<string>();
     /// <summary><see cref="OwnTransferDetector"/>'ın eşlediği hesap hareketleri.</summary>
     public IReadOnlySet<Guid> PairedOwnTransfers { get; init; } = new HashSet<Guid>();
+    /// <summary><c>mcc_categories</c>: kod → satır. Boşsa MCC aşaması çalışmaz.</summary>
+    public IReadOnlyDictionary<string, MccCategory> Mccs { get; init; } = new Dictionary<string, MccCategory>();
+    /// <summary>Ödeme kuruluşu adları (normalize, <c>Enrichment:PaymentFacilitators</c>).</summary>
+    public IReadOnlySet<string> PaymentFacilitators { get; init; } = EnrichmentOptions.DefaultPaymentFacilitators.ToHashSet();
 }
 
 /// <summary>Kuralların sonucu. Kategori boşsa işlem ML/LLM aşamasına gider (işyeri bulunduysa <see cref="MerchantId"/> yazılır).</summary>
-public sealed record CategoryDecision(int? CategoryId, string? Source, decimal? Confidence, Guid? MerchantId)
+/// <param name="Reason">Kararın gerekçesi (<c>category_reason</c>); şimdilik MCC ile ilgili kararlarda dolu.</param>
+public sealed record CategoryDecision(int? CategoryId, string? Source, decimal? Confidence, Guid? MerchantId, string? Reason = null)
 {
     public bool IsDecided => CategoryId is not null;
+    /// <summary>K3: güven &lt; <see cref="CategoryRules.LowConfidenceThreshold"/> → kullanıcıdan onay.</summary>
+    public bool LowConfidence => Confidence < CategoryRules.LowConfidenceThreshold;
 }
 
 /// <summary>
@@ -45,13 +55,23 @@ public sealed record CategoryDecision(int? CategoryId, string? Source, decimal? 
 /// <item>İşlem amacı kodu islAmc (<c>islAmc</c>)</item>
 /// <item>İşlem türü islTur / kartta islemTuru (<c>islTur</c>)</item>
 /// <item>Havale/EFT/FAST'ta karşı kurumun adı (<c>rule</c>, <see cref="OrganizationRules"/>)</item>
-/// <item>İşyeri eşleştirme (<c>alias</c>)</item>
+/// <item>İşyeri eşleştirme (<c>alias</c>). Kesin MCC başka kategori diyorsa liste kazanır, güven
+/// <see cref="ConflictConfidence"/> (lowConfidence); aynı diyorsa güven 1 ve gerekçe "liste + MCC".</item>
+/// <item>Kesin MCC (<c>mcc</c>, İP4-3d-7): yalnız harcama yönünde (B) ve <c>is_precise</c> kodda; güven
+/// <see cref="MccConfidence"/>, açıklamada ödeme kuruluşu adı varsa <see cref="PaymentFacilitatorMccConfidence"/>
+/// (MCC ödeme kuruluşunun olabilir). Geniş kod karar vermez (ipucu, İP4-3d-8).</item>
 /// </list>
-/// Kurallar deterministiktir; güven 1. Hiçbiri tutmazsa karar ML'e kalır.
+/// Kurallar deterministiktir; güven 1 (MCC hariç). Hiçbiri tutmazsa karar modele kalır. Tek çözücü İP4-3d-8'de.
 /// </summary>
 public static class CategoryRules
 {
     public const decimal RuleConfidence = 1m;
+    public const decimal MccConfidence = 0.90m;
+    public const decimal PaymentFacilitatorMccConfidence = 0.50m;
+    /// <summary>Liste ile kesin MCC çeliştiğinde liste kazanır, bu güvenle (eşiğin altında: lowConfidence).</summary>
+    public const decimal ConflictConfidence = 0.50m;
+    /// <summary>K3 eşiği: altındaki karar kullanıcıya onaylatılır.</summary>
+    public const decimal LowConfidenceThreshold = 0.60m;
 
     /// <summary>Kişiye/kendine para gönderme türleri (ÖHVPS islTur).</summary>
     public static readonly IReadOnlySet<string> TransferTypes = new HashSet<string> { "HAVALE", "EFT", "FAST" };
@@ -74,13 +94,43 @@ public static class CategoryRules
             return Decided(category.Value, CategorySource.IslTur);
         if (tx.Kind == "account" && (category = FromOrganization(tx)) is not null)
             return Decided(category.Value, CategorySource.Rule);
+        var mcc = PreciseMcc(tx, ctx);
+        var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
         if (match?.CategoryId is { } aliasCategory)
-            return Decided(aliasCategory, CategorySource.Alias);
+        {
+            if (mcc is null || facilitator is not null) return Decided(aliasCategory, CategorySource.Alias);
+            return SameFamily(aliasCategory, mcc.CategoryId)
+                ? new(aliasCategory, CategorySource.Alias, RuleConfidence, merchantId, $"liste + MCC {mcc.Mcc} uyumlu")
+                : new(aliasCategory, CategorySource.Alias, ConflictConfidence, merchantId,
+                    $"liste kazandı; MCC {mcc.Mcc} ({Slug(mcc.CategoryId)}) ile çelişiyor");
+        }
+        if (mcc is not null)
+            return facilitator is null
+                ? new(mcc.CategoryId, CategorySource.Mcc, MccConfidence, merchantId, $"MCC {mcc.Mcc}")
+                : new(mcc.CategoryId, CategorySource.Mcc, PaymentFacilitatorMccConfidence, merchantId,
+                    $"MCC {mcc.Mcc}; ödeme kuruluşu ({facilitator}) üzerinden, MCC kuruluşun olabilir");
 
         return new CategoryDecision(null, null, null, merchantId);
 
         CategoryDecision Decided(int id, string source) => new(id, source, RuleConfidence, merchantId);
     }
+
+    /// <summary>Kesin MCC satırı; yalnız harcama (B). İade/ödeme yönünde MCC işyerinin türüdür, hareketin değil.</summary>
+    private static MccCategory? PreciseMcc(CategorizationInput tx, CategorizationContext ctx) =>
+        tx.Direction == "B" && tx.Mcc is { } code && ctx.Mccs.TryGetValue(code, out var row) && row.IsPrecise ? row : null;
+
+    private static readonly Regex TokenSplit = new("[^A-Z0-9]+", RegexOptions.Compiled);
+
+    /// <summary>Açıklamada ödeme kuruluşu (PF) adı geçiyorsa o ad (normalize metinde ayrı kelime olarak).</summary>
+    public static string? PaymentFacilitatorIn(string description, CategorizationContext ctx) =>
+        ctx.PaymentFacilitators.Count == 0 ? null
+        : TokenSplit.Split(description).FirstOrDefault(t => t.Length > 0 && ctx.PaymentFacilitators.Contains(t));
+
+    /// <summary>Aynı kategori ya da biri ötekinin üst kategorisi (fatura ↔ elektrik).</summary>
+    private static bool SameFamily(int a, int b) =>
+        a == b || CategoryCatalog.All.Any(c => (c.Id == a && c.ParentId == b) || (c.Id == b && c.ParentId == a));
+
+    private static string Slug(int id) => CategoryCatalog.All.First(c => c.Id == id).Slug;
 
     /// <summary>Kullanıcı kuralının anahtarları: önce işyeri, sonra karşı taraf (yoksa açıklama) metni.</summary>
     public static string MerchantKey(Guid merchantId) => $"m:{merchantId}";
