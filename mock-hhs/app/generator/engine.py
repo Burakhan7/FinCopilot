@@ -3,6 +3,11 @@
 Deterministiktir: aynı persona + aynı bitiş günü → aynı veri.
 Kurallar params.py'den (TCMB/BDDK), tutarlar personas.py'den gelir.
 
+Kart hareketleri ÖHVPS v2.0.0 Tablo 25'e göre tutulur: alışverişte MCC (`mcc` → `saticiKategoriKodu`), taksitli
+alışverişte her dönem için ayrı bir taksit satırı (`islemTutari` = o dönemin taksiti, `toplamTaksitTutari`,
+`toplamTaksitSayisi`, `taksitDonemi`). `_kind` iç hareket türüdür (ALISVERIS, FAIZ, ODEME…): spesifikasyonda kart
+hareketinde işlem türü alanı yoktur, API'ye çıkmaz; yalnızca üreteç ve etiket dışa aktarımı kullanır.
+
 Her harekette iç alanlar `_label` (gerçek kategori, backend K1 slug'ı) ve `_group` (açıklamanın üretildiği şablon ya da
 kaynak; eğitim/test bölmesinde aynı şablon iki tarafa düşmesin diye) tutulur. store.py'deki dönüştürücüler alanları
 tek tek seçtiği için bunlar API yanıtlarına çıkmaz; yalnızca scripts/export_labels.py okur.
@@ -18,7 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal as D
 
 from ..config import TR_TZ
 from . import params
-from .merchants import CATEGORIES, DISTRICTS, FOREIGN_TEMPLATES
+from .merchants import CATEGORIES, DISTRICTS, FOREIGN_TEMPLATES, mcc_for
 from .personas import FX_PATH, MONTHLY_PRICE_DRIFT
 
 CENT = D("0.01")
@@ -66,6 +71,9 @@ class InstallmentPlan:
     per: D
     billed: int = 0
     purchase_date: date | None = None
+    mcc: str | None = None
+    label: str | None = None
+    group: str | None = None
 
 
 @dataclass
@@ -176,28 +184,43 @@ class Simulator:
         amount_try = q(amount_try)
         if amount_try > card.available:
             return False  # limit yetersiz → işlem reddedildi
+        mcc = mcc_for(group or merchant, label)
+        per = None
         if taksit:
             n = taksit
             per = q(amount_try / n)
-            card.plans.append(InstallmentPlan(merchant, amount_try, n, per, purchase_date=when.date()))
+            card.plans.append(InstallmentPlan(merchant, amount_try, n, per, purchase_date=when.date(), mcc=mcc,
+                                              label=label, group=group or merchant))
         else:
             card.unbilled += amount_try
         card.movements.append({
-            "islemNo": self.next_no(when.date()), "islemTarihi": when, "islemTutari": amount_try,
-            "islemParaBirimi": "TRY", "taksitSayisi": taksit, "islemTuru": "TAKSITLI_ALISVERIS" if taksit else islemTuru,
-            "islemAciklama": merchant, "uyeIsyeri": merchant, "internet": online, "dovizBilgisi": fx,
-            "referansNo": self.ref_no(), "borcAlacak": "B",
-            "_label": label, "_group": group or merchant,
+            "islemNo": self.next_no(when.date()), "islemTarihi": when, "islemTutari": per if taksit else amount_try,
+            "islemParaBirimi": "TRY", "_kind": "TAKSITLI_ALISVERIS" if taksit else islemTuru,
+            "islemAciklama": merchant, "internet": online, "dovizBilgisi": fx, "mcc": mcc,
+            "toplamTaksitTutari": amount_try if taksit else None, "toplamTaksitSayisi": taksit,
+            "taksitDonemi": 1 if taksit else None,
+            "referansNo": self.ref_no(),  # API'ye çıkmaz; rastgele sayı sırası (veri) değişmesin diye üretilir
+            "borcAlacak": "B", "_label": label, "_group": group or merchant,
         })
         return True
+
+    def installment_line(self, ref: str, p: InstallmentPlan, k: int, when: datetime):
+        """Taksitli alışverişin k. taksiti (k ≥ 2): yansıyacağı dönemin başında ayrı satır."""
+        self.cards[ref].movements.append({
+            "islemNo": "", "islemTarihi": when, "islemTutari": p.per, "islemParaBirimi": "TRY",
+            "_kind": "TAKSITLI_ALISVERIS", "islemAciklama": p.merchant, "internet": False, "dovizBilgisi": None,
+            "mcc": p.mcc, "toplamTaksitTutari": p.total, "toplamTaksitSayisi": p.n, "taksitDonemi": k,
+            "referansNo": None, "borcAlacak": "B", "_label": p.label, "_group": p.group,
+        })
 
     def card_line(self, ref: str, d: date, amount: D, kind: str, desc: str, brc="B"):
         label = "kredi-karti-odemesi" if kind == "ODEME" else "banka-masrafi"
         card = self.cards[ref]
         card.movements.append({
             "islemNo": self.next_no(d), "islemTarihi": datetime.combine(d, time(23, 59), TR_TZ),
-            "islemTutari": q(amount), "islemParaBirimi": "TRY", "taksitSayisi": None, "islemTuru": kind,
-            "islemAciklama": desc, "uyeIsyeri": None, "internet": False, "dovizBilgisi": None,
+            "islemTutari": q(amount), "islemParaBirimi": "TRY", "_kind": kind,
+            "islemAciklama": desc, "internet": False, "dovizBilgisi": None, "mcc": None,
+            "toplamTaksitTutari": None, "toplamTaksitSayisi": None, "taksitDonemi": None,
             "referansNo": self.ref_no(), "borcAlacak": brc,
             "_label": label, "_group": desc,
         })
@@ -424,6 +447,8 @@ class Simulator:
             if p.billed < p.n and p.purchase_date < d:
                 p.billed += 1
                 inst += p.per
+                if p.billed < p.n:  # sonraki taksit bir sonraki dönemin başında yansır
+                    self.installment_line(ref, p, p.billed + 1, datetime.combine(d + timedelta(days=1), time(0, 5), TR_TZ))
         card.plans = [p for p in card.plans if p.billed < p.n]
         donem = q(card.unbilled + inst + card.carried + interest + fee)
         rate = params.min_payment_rate(card.limit)

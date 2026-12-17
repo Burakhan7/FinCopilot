@@ -6,8 +6,10 @@ bulunursa sadece burası değişir.
 """
 from __future__ import annotations
 
+import calendar
 import hashlib
-from datetime import date, datetime, timezone
+import re
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal as D
 from functools import lru_cache
 
@@ -181,18 +183,112 @@ def map_card_detail(card_state, now: datetime) -> dict:
     }
 
 
-def map_card_tx(mv: dict) -> dict:
+def tutar(x, ccy: str = "TRY", negative: bool = False) -> dict:
+    """ÖHVPS tutar nesnesi {tutar, paraBirimi}; kart detay/ekstre alanlarında borç eksi."""
+    return {"tutar": ("-" if negative and x else "") + amt(x), "paraBirimi": ccy}
+
+
+def mask(desc: str) -> str:
+    """Hassas kelimeleri maskeler (ÖHVPS: faiz, komisyon vb.). Biçim config.MASK_STYLE; gerçek biçim doğrulanmalı."""
+    from .. import config
+
+    def one(word: str) -> str:
+        if word.upper() not in config.MASK_WORDS:
+            return word
+        return "*" * len(word) if config.MASK_STYLE == "tam" else "***" + word[3:]
+    return re.sub(r"[A-Za-zÇĞİÖŞÜçğıöşü]+", lambda m: one(m.group(0)), desc)
+
+
+def map_card_tx(mv: dict, islem_no: str | None = None) -> dict:
+    """Tablo 25 hareketi. Alışverişte açıklama yalnız işyeri adı; işlem türü, üye işyeri, referans no alanı yoktur."""
     out = {
-        "islemNo": mv["islemNo"], "islemTarihi": iso(mv["islemTarihi"]), "islemTutari": amt(mv["islemTutari"]),
-        "islemParaBirimi": mv["islemParaBirimi"], "brcAlc": mv["borcAlacak"], "islemTuru": mv["islemTuru"],
-        "islemAciklama": mv["islemAciklama"], "referansNo": mv["referansNo"],
+        "islemNo": islem_no or mv["islemNo"], "islemTutari": tutar(mv["islemTutari"], mv["islemParaBirimi"]),
+        "islemTarihi": iso(mv["islemTarihi"]), "borcAlacak": mv["borcAlacak"],
+        "islemAciklamasi": mask(mv["islemAciklama"]),
     }
-    if mv["uyeIsyeri"]:
-        out["uyeIsyeri"] = mv["uyeIsyeri"]
-    if mv["taksitSayisi"]:
-        out["taksitSayisi"] = mv["taksitSayisi"]
     if mv["dovizBilgisi"]:
         fx = mv["dovizBilgisi"]
-        out["dovizBilgisi"] = {"orijinalTutar": amt(fx["orijinalTutar"]), "orijinalParaBirimi": fx["orijinalParaBirimi"],
-                               "kur": f"{fx['kur']:.4f}"}
+        out["orijinalIslemTutari"] = {"tutar": amt(fx["orijinalTutar"]), "paraBirimi": fx["orijinalParaBirimi"]}
+    if mv["toplamTaksitSayisi"]:
+        out["toplamTaksitTutari"] = tutar(mv["toplamTaksitTutari"], mv["islemParaBirimi"])
+        out["toplamTaksitSayisi"] = mv["toplamTaksitSayisi"]
+        out["taksitDonemi"] = mv["taksitDonemi"]
+    if mv["mcc"]:
+        out["saticiKategoriKodu"] = mv["mcc"]
     return out
+
+
+PURCHASE_KINDS = {"ALISVERIS", "YURTDISI_ALISVERIS", "TAKSITLI_ALISVERIS"}
+
+
+def _cut(y: int, m: int, day: int) -> date:
+    y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
+    return date(y, m, min(day, calendar.monthrange(y, m)[1]))
+
+
+def _shift(d: date, months: int, day: int) -> date:
+    return _cut(d.year, d.month + months, day)
+
+
+def is_provisional(mv: dict, last_cut: date | None, now: datetime) -> bool:
+    from .. import config
+    if mv["_kind"] not in PURCHASE_KINDS or (mv["taksitDonemi"] or 1) > 1:
+        return False
+    when = mv["islemTarihi"]
+    return (now - timedelta(days=config.PROVISION_DAYS) < when <= now
+            and (last_cut is None or when.date() > last_cut))
+
+
+def card_period(card_state, donem: int, now: datetime) -> dict:
+    """Kredi kartı `donemDegeri` görünümü (Tablo 25 zarfı + hareketler, sırasız).
+
+    -k: k dönem önce kesilen ekstre · 0: dönem içi (kesinleşmiş) · 1…18: ileriki dönemlere yansıyacak taksitler
+    (anlamı doğrulanmalı) · 99: provizyondaki alışverişler. İç durum: üreteç bugünü sonuna kadar üretir, `now`'dan
+    sonraki hareketler gösterilmez (taksit satırları hariç: yansıyacağı tarihle gelir).
+    """
+    from .. import config, errors
+    day = card_state.meta["statement_day"]
+    today = now.date()
+    sts = [st for st in card_state.statements if st["hesapKesimTarihi"] <= today]
+    last_cut = sts[-1]["hesapKesimTarihi"] if sts else None
+    base = last_cut or _shift(today, 0 if _cut(today.year, today.month, day) < today else -1, day)
+    future = [_shift(base, j, day) for j in range(0, 20)]  # future[0] = son kesim, future[j] = j. sonraki kesim
+    env = {"kartRef": card_state.meta["ref"], "donemDegeri": donem, "ekstreTuru": "TRY"}
+    moves = card_state.movements
+    inst = lambda ms: sum((m["islemTutari"] for m in ms if m["toplamTaksitSayisi"]), D("0"))  # noqa: E731
+
+    if donem < 0:
+        k = -donem
+        if k > len(sts):
+            raise errors.statement_not_created()
+        st = sts[-k]
+        end = st["hesapKesimTarihi"]
+        start = (sts[-k - 1]["hesapKesimTarihi"] if k < len(sts) else _shift(end, -1, day)) + timedelta(days=1)
+        items = [m for m in moves if start <= m["islemTarihi"].date() <= end]
+        env.update(donemBaslangicTarihi=iso(start), donemBitisTarihi=iso(end),
+                   ekstreBorcu=tutar(st["donemBorcu"], negative=True),
+                   asgariOdemeTutari=tutar(st["asgariOdeme"], negative=True),
+                   hesapKesimTarihi=iso(end), sonOdemeTarihi=iso(st["sonOdemeTarihi"]))
+    elif donem in (0, 99):
+        start, end = base + timedelta(days=1), future[1]
+        current = [m for m in moves if m["islemTarihi"].date() >= start
+                   and (m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1)]
+        prov = {id(m) for m in current if is_provisional(m, last_cut, now)}
+        items = [m for m in current if (id(m) in prov) == (donem == 99)]
+        env.update(donemBaslangicTarihi=iso(start), donemBitisTarihi=iso(end))
+    else:
+        start, end = future[donem] + timedelta(days=1), future[donem + 1]
+        items = []
+        for p in card_state.plans:
+            k = p.billed + 1 + donem
+            if k <= p.n:
+                when = datetime.combine(start, time(0, 5), TR_TZ)
+                items.append({"islemNo": f"{p.purchase_date:%Y%m%d}{card_state.meta['last4']}T{k:02d}",
+                              "islemTarihi": when, "islemTutari": p.per, "islemParaBirimi": "TRY",
+                              "_kind": "TAKSITLI_ALISVERIS", "islemAciklama": p.merchant, "dovizBilgisi": None,
+                              "mcc": p.mcc, "toplamTaksitTutari": p.total, "toplamTaksitSayisi": p.n,
+                              "taksitDonemi": k, "borcAlacak": "B"})
+        env.update(donemBaslangicTarihi=iso(start), donemBitisTarihi=iso(end))
+    if inst(items):
+        env["donemTaksitTutari"] = tutar(inst(items), negative=True)
+    return {"env": env, "items": items, "provisional": donem == 99 and not config.PROVISION_SAME_ISLEMNO}

@@ -42,3 +42,13 @@ EVENT_TICK_SEC = float(os.getenv("MOCK_HHS_EVENT_TICK_SEC", "5"))
 EVENT_RETRY_SCALE = float(os.getenv("MOCK_HHS_EVENT_RETRY_SCALE", "1"))
 EVENT_RETRY = {"standart": timedelta(minutes=30), "hizli": timedelta(minutes=1)}
 EVENT_MAX_ATTEMPTS = 3
+
+# Kart hareketleri (ÖHVPS v2.0.0 Tablo 24/25)
+CARD_PAGE_SIZE = 100                       # varsayılan ve en çok sayfa boyutu
+CREDIT_PERIODS = set(range(-12, 19)) | {99}  # kredi kartı donemDegeri; banka kartı 0/-1 (İP4-3d-3)
+PROVISION_DAYS = int(os.getenv("MOCK_HHS_PROVISION_DAYS", "2"))  # son N gündeki alışveriş provizyonda (99)
+# Provizyon kesinleşince aynı islemNo ile mi gelir? Spesifikasyonda yok (doğrulanmalı); iki durum da üretilebilir.
+PROVISION_SAME_ISLEMNO = os.getenv("MOCK_HHS_PROVISION_SAME_ISLEMNO", "1") == "1"
+# Hassas kelime maskesi: "ilk3" (ilk 3 harf yıldız: ***Z) ya da "tam" (bütün kelime). Gerçek biçim doğrulanmalı.
+MASK_STYLE = os.getenv("MOCK_HHS_MASK_STYLE", "ilk3")
+MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}

@@ -125,33 +125,14 @@ def main():
         b = bakiyeler[t["hspRef"]]
         kmh = f"  (KMH kullanılan: {b['krdHsp']['kulKrdTtr']})" if "krdHsp" in b else ""
         print(f"   🏦 {t['hspUrunAdi']:<16} {t['hspNo']}  bakiye:{tl(b['bky']['bkyTtr'])} {t['prBrm']}{kmh}")
-        w = {"hesapIslemBslTrh": (now - timedelta(days=30)).isoformat(), "hesapIslemBtsTrh": now.isoformat(),
-             "syfKytSayi": 5}
-        r = c.get(f"/hesaplar/{t['hspRef']}/islemler", headers=h(a.banka, tok, "E"), params=w)
-        if r.status_code != 200:
-            fail(r)
-        print(f"      son 30 gün: {r.headers['X-Total-Count']} işlem, en yeni 5:")
-        for i in r.json()["isller"]:
-            x = i["islTml"]
-            sign = "+" if x["brcAlc"] == "A" else "-"
-            print(f"      {x['islGrckZaman'][:10]} {sign}{tl(x['islTtr'])}  {x['islTur']:<22} {x.get('islAcklm', '')[:45]}")
-
-    for k in c.get("/kartlar", headers=h(a.banka, tok, "E")).json():
-        print(f"   💳 {k['kartUrunAdi']} ****{k['kartSonNo']} ({'kredi' if k['kartTipi'] == 'K' else 'banka'} kartı)")
-        if k["kartTipi"] != "K":
-            continue
-        d = c.get(f"/kartlar/{k['kartRef']}/kart-detay", headers=h(a.banka, tok, "E")).json()
-        print(f"      limit:{tl(d['limitTutari'])}  kullanılan:{tl(d['kullanilanLimit'])}")
-        print(f"      son ekstre: kesim {d['hesapKesimTarihi'][:10]} · son ödeme {d['sonOdemeTarihi'][:10]}"
-              f" · borç {tl(d['donemBorcu']).strip()} · asgari {tl(d['asgariOdeme']).strip()}")
-        w = {"hesapIslemBslTrh": (now - timedelta(days=30)).isoformat(), "hesapIslemBtsTrh": now.isoformat(),
-             "syfKytSayi": 5}
+        w = {"donemDegeri": 0, "syfKytSayi": 5}
         r = c.get(f"/kartlar/{k['kartRef']}/kart-hareketleri", headers=h(a.banka, tok, "E"), params=w)
-        print(f"      son 30 gün: {r.headers['X-Total-Count']} hareket, en yeni 5:")
-        for m in r.json()["kartHareketleri"]:
-            ek = f" [{m['taksitSayisi']} taksit]" if m.get("taksitSayisi") else ""
-            fx = f" ({m['dovizBilgisi']['orijinalTutar']} {m['dovizBilgisi']['orijinalParaBirimi']})" if m.get("dovizBilgisi") else ""
-            print(f"      {m['islemTarihi'][:10]} {tl(m['islemTutari'])}  {m['islemAciklama'][:40]}{fx}{ek}")
+        print(f"      dönem içi: {r.headers['X-Total-Count']} hareket, en yeni 5:")
+        for m in r.json()["hareketBilgileri"]:
+            ek = f" [taksit {m['taksitDonemi']}/{m['toplamTaksitSayisi']}]" if m.get("toplamTaksitSayisi") else ""
+            fx = f" ({m['orijinalIslemTutari']['tutar']} {m['orijinalIslemTutari']['paraBirimi']})" if m.get("orijinalIslemTutari") else ""
+            mcc = f" MCC {m['saticiKategoriKodu']}" if m.get("saticiKategoriKodu") else ""
+            print(f"      {m['islemTarihi'][:10]} {tl(m['islemTutari']['tutar'])}  {m['islemAciklamasi'][:40]}{fx}{ek}{mcc}")
 
     # 5. Kurallar
     print("\n5) KURAL KONTROLLERİ")

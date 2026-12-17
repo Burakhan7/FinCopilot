@@ -74,5 +74,10 @@ def permission_missing(izin: str):
     return OhvpsError(403, "TR.OHVPS.Business.IncorrectPermissionType", f"Bu sorgu için {izin} izni gerekli.")
 
 
+def statement_not_created(msg="Bu dönem için ekstre oluşmamış."):
+    # Ad ÖHVPS kart hareketleri kurallarından (StatementNotCreated); önek ve HTTP kodu doğrulanmalı.
+    return OhvpsError(400, "TR.OHVPS.Business.StatementNotCreated", msg)
+
+
 def resource_not_found(msg="Kaynak bulunamadı veya rıza kapsamında değil."):
     return OhvpsError(404, "TR.OHVPS.Resource.NotFound", msg)

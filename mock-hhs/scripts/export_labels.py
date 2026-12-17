@@ -9,7 +9,7 @@ API yanıtları değişmez. Aynı bitiş günleri → aynı CSV (üreteç determ
     python scripts/export_labels.py --ends 2026-12-01 2026-06-01 --out labels.csv
 
 Sütunlar: persona, kind (account/card), description, counterparty, islTur, islAmc, direction, kanal, amount,
-label, group. Kartta islTur = islemTuru, kanal boş; banka kartı harcaması hesap hareketi olarak gelir
+label, group. Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
 (UYE_ISYERI_ISLEMLERI, ÖHVPS'deki gibi).
 """
 from __future__ import annotations
@@ -45,10 +45,13 @@ def rows_for(tckn: str, end: date):
             }
     for card in sim.cards.values():
         for mv in card.movements:
+            if (mv["taksitDonemi"] or 1) > 1:
+                continue  # sonraki taksit satırları aynı alışverişin tekrarı
             yield {
-                "persona": persona, "kind": "card", "description": mv["uyeIsyeri"] or mv["islemAciklama"],
-                "counterparty": "", "islTur": mv["islemTuru"], "islAmc": "", "direction": mv["borcAlacak"],
-                "kanal": "", "amount": amt(mv["islemTutari"]), "label": mv["_label"], "group": mv["_group"],
+                "persona": persona, "kind": "card", "description": mv["islemAciklama"],
+                "counterparty": "", "islTur": mv["_kind"], "islAmc": "", "direction": mv["borcAlacak"],
+                "kanal": "", "amount": amt(mv["toplamTaksitTutari"] or mv["islemTutari"]), "label": mv["_label"],
+                "group": mv["_group"],
             }
 
 

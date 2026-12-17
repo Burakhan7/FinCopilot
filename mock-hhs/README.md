@@ -130,7 +130,13 @@ YÖS kodu (FinCopilot): `8001` · SMS kodu: `123456`
 
 ## Spesifikasyondan doğrulanması gerekenler
 
-- İşlem detayı (`islDty`), kart listesi, kart detay ve kart hareketleri alan adları. Hepsi `app/generator/store.py` içindeki dönüştürücülerde tek yerde.
+- İşlem detayı (`islDty`), kart listesi ve kart detay alan adları. Hepsi `app/generator/store.py` içindeki dönüştürücülerde tek yerde.
+- **Kart hareketleri (09)** ÖHVPS v2.0.0 Tablo 24/25'e göre (16–17.12.2026): `donemDegeri` zorunlu (kredi kartı -12…18, 99), tarih aralığı yok, zarf + `hareketBilgileri`, tutar `{tutar, paraBirimi}`, alışverişte açıklama yalnız işyeri adı ve `saticiKategoriKodu` (MCC, `merchants.py`'de temsili atama), taksitli alışverişte her dönem ayrı satır, `srlmYon` A azalan / Y artan (varsayılan A), sayfa 100. Doğrulanmamış varsayımlar (ayarlanabilir):
+  - 1…18 dönemleri = ileriki dönemlere yansıyacak taksitler (`islemNo` öngörü numarası).
+  - 99 = son `MOCK_HHS_PROVISION_DAYS` (2) gündeki kesinleşmemiş alışverişler; kesinleşince aynı `islemNo` mu gelir: `MOCK_HHS_PROVISION_SAME_ISLEMNO` (1 = aynı, 0 = provizyonda `P` önekli).
+  - Maskeleme biçimi `MOCK_HHS_MASK_STYLE`: `ilk3` (FAIZI → ***ZI) ya da `tam`; maskelenen kelimeler FAIZ, KOMISYON. Hesap hareketlerinde (`islAcklm`) henüz maskeleme yok.
+  - Hata kodları: geçersiz dönem `TR.OHVPS.Field.Invalid`, ekstresi oluşmamış dönem `TR.OHVPS.Business.StatementNotCreated` (önek ve HTTP kodu doğrulanmalı), yalnız TRY ekstresi.
+  - Kart uçlarında da günde 4 sistem sorgusu sayılıyor (spesifikasyonda kart için kural yok; karar D6).
 - Sayfalama ve sıralama parametrelerinin değerleri (`srlmYon`), toplam kayıt bilgisinin nasıl döndüğü (mock: `X-Total-Count` başlığı).
 - `kanal` kod değerleri.
 - Uçların gerçek base path'i (ÖHVPS sürümlü bir ön ek kullanıyor olabilir). Mock şimdilik kökten sunuyor; YÖS tarafında base URL ayardan geliyor.

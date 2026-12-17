@@ -1,13 +1,9 @@
-import os
 import re
-import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
-_db = os.path.join(tempfile.mkdtemp(), "test.db")
-os.environ["MOCK_HHS_DATABASE_URL"] = f"sqlite:///{_db}"
-os.environ["MOCK_HHS_EVENT_LOOP"] = "0"  # testlerde olay döngüsünü elle çalıştırıyoruz
+# Test veritabanı ve olay döngüsü ayarı: tests/conftest.py (uygulama içe aktarılmadan önce).
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

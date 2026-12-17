@@ -1,0 +1,140 @@
+"""Kart hareketleri (09) ÖHVPS v2.0.0 Tablo 24/25'e uygun mu: dönem değeri, zarf, alanlar, MCC, taksit, provizyon."""
+from datetime import datetime, timedelta
+from decimal import Decimal as D
+
+import pytest
+
+from app import config
+from app.config import TR_TZ
+from app.generator.engine import Simulator
+from app.generator.personas import PERSONAS
+from app.generator.store import PURCHASE_KINDS, card_period, dataset, map_card_tx, mask
+
+from .test_consent_flow import client  # noqa: F401
+from .test_data_endpoints import AMOUNT, connect, hdr
+
+MEHMET, AYSE = "10000000214", "10000000146"
+TX_FIELDS = {"islemNo", "islemTutari", "orijinalIslemTutari", "islemTarihi", "borcAlacak", "islemAciklamasi",
+             "islemPuanBilgileri", "toplamTaksitTutari", "toplamTaksitSayisi", "taksitDonemi", "saticiKategoriKodu"}
+ENVELOPE = {"kartRef", "donemDegeri", "donemBaslangicTarihi", "donemBitisTarihi", "ekstreTuru", "ekstreBorcu",
+            "asgariOdemeTutari", "donemTaksitTutari", "hesapKesimTarihi", "sonOdemeTarihi", "hareketBilgileri"}
+
+
+def get(client, tok, ref="K9001-MK-01", hhs="9001", **params):
+    return client.get(f"/kartlar/{ref}/kart-hareketleri", headers=hdr(tok, hhs=hhs), params=params)
+
+
+def test_envelope_and_fields_follow_table_25(client):
+    tok = connect(client)
+    for donem in (-1, -3, 0):
+        r = get(client, tok, donemDegeri=donem)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert set(body) <= ENVELOPE and body["donemDegeri"] == donem and body["ekstreTuru"] == "TRY"
+        for m in body["hareketBilgileri"]:
+            assert set(m) <= TX_FIELDS
+            assert {"islemNo", "islemTutari", "islemTarihi", "borcAlacak", "islemAciklamasi"} <= set(m)
+            assert AMOUNT.match(m["islemTutari"]["tutar"]) and not m["islemTutari"]["tutar"].startswith("-")
+            assert m["borcAlacak"] in ("B", "A", "N")
+    past = get(client, tok, donemDegeri=-1).json()
+    assert past["ekstreBorcu"]["tutar"].startswith("-") and "hesapKesimTarihi" in past and "sonOdemeTarihi" in past
+
+
+def test_removed_fields_and_date_window_not_used(client):
+    tok = connect(client)
+    body = get(client, tok, donemDegeri=-1).json()
+    keys = {k for m in body["hareketBilgileri"] for k in m}
+    assert not keys & {"islemTuru", "uyeIsyeri", "referansNo", "islemAciklama", "brcAlc", "taksitSayisi"}
+    assert get(client, tok).status_code == 400  # donemDegeri zorunlu (doğrulama hatası 400)
+
+
+@pytest.mark.parametrize("donem", [19, -13, 50, 100])
+def test_invalid_period(client, donem):
+    tok = connect(client)
+    r = get(client, tok, donemDegeri=donem)
+    assert r.status_code == 400 and r.json()["errorCode"] == "TR.OHVPS.Field.Invalid"
+
+
+def test_statement_not_created():
+    sim = Simulator(MEHMET, PERSONAS[MEHMET], datetime.now(TR_TZ).date(), days=45).run()
+    card = sim.cards["K9001-MK-01"]
+    card_period(card, -len(card.statements), datetime.now(TR_TZ))
+    with pytest.raises(Exception) as e:
+        card_period(card, -len(card.statements) - 1, datetime.now(TR_TZ))
+    assert e.value.error_code == "TR.OHVPS.Business.StatementNotCreated"
+
+
+def test_purchases_have_mcc_and_description_is_merchant_only():
+    for tckn in PERSONAS:
+        for card in dataset(tckn).cards.values():
+            for mv in card.movements:
+                out = map_card_tx(mv)
+                if mv["_kind"] in PURCHASE_KINDS:
+                    assert len(out["saticiKategoriKodu"]) == 4 and out["saticiKategoriKodu"].isdigit()
+                    assert out["islemAciklamasi"] == mv["islemAciklama"]
+                else:
+                    assert "saticiKategoriKodu" not in out
+
+
+def test_sensitive_words_are_masked(monkeypatch):
+    lines = [m for m in dataset(AYSE).cards["K9001-AY-01"].movements if m["_kind"] == "FAIZ"]
+    assert lines and all("FAIZ" not in map_card_tx(m)["islemAciklamasi"] for m in lines)
+    assert mask("AKDI/GECIKME FAIZI") == "AKDI/GECIKME ***ZI"
+    monkeypatch.setattr(config, "MASK_STYLE", "tam")
+    assert mask("KOMISYON TAHSILATI") == "******** TAHSILATI"
+
+
+def collect(card, now):
+    seen = []
+    for donem in sorted(config.CREDIT_PERIODS - {99}):
+        if donem < -len([s for s in card.statements if s["hesapKesimTarihi"] <= now.date()]):
+            continue
+        seen += [(donem, m) for m in card_period(card, donem, now)["items"]]
+    return seen
+
+
+def test_installments_one_line_per_period_until_last():
+    now = datetime.now(TR_TZ)
+    card = dataset(MEHMET).cards["K9003-MK-01"]  # 12 taksit, hâlâ süren plan
+    lines = [(d, m) for d, m in collect(card, now) if m["toplamTaksitSayisi"] == 12]
+    assert sorted(m["taksitDonemi"] for _, m in lines) == list(range(1, 13))
+    assert all(m["islemTutari"] == D("3000.00") and m["toplamTaksitTutari"] == D("36000") for _, m in lines)
+    periods = [d for d, _ in sorted(lines, key=lambda x: x[1]["taksitDonemi"])]
+    assert periods == sorted(periods) and len(set(periods)) == 12 and max(periods) > 0  # her dönemde bir, gelecekte de
+    future = card_period(card, max(periods), now)["env"]
+    assert future["donemTaksitTutari"]["tutar"] == "-3000.00"
+
+
+def test_every_movement_in_exactly_one_period():
+    now = datetime.now(TR_TZ)
+    for tckn in PERSONAS:
+        for card in dataset(tckn).cards.values():
+            seen = [id(m) for _, m in collect(card, now) if m.get("islemNo") and "T" not in m["islemNo"][8:]]
+            seen += [id(m) for m in card_period(card, 99, now)["items"]]
+            visible = [m for m in card.movements if m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1]
+            assert sorted(seen) == sorted(id(m) for m in visible)
+
+
+def test_provision_period(client, monkeypatch):
+    now = datetime.now(TR_TZ)
+    card = dataset(MEHMET).cards["K9001-MK-01"]
+    prov = card_period(card, 99, now)["items"]
+    assert all(m["_kind"] in PURCHASE_KINDS and now - timedelta(days=config.PROVISION_DAYS) < m["islemTarihi"] <= now
+               for m in prov)
+    assert not {id(m) for m in prov} & {id(m) for m in card_period(card, 0, now)["items"]}
+    monkeypatch.setattr(config, "PROVISION_DAYS", 60)  # dönem içinde mutlaka provizyonda alışveriş olsun
+    monkeypatch.setattr(config, "PROVISION_SAME_ISLEMNO", False)
+    tok = connect(client)
+    body = get(client, tok, donemDegeri=99).json()
+    assert body["hareketBilgileri"] and all(m["islemNo"].startswith("P") for m in body["hareketBilgileri"])
+
+
+def test_sort_filter_and_page_size(client):
+    tok = connect(client)
+    desc = get(client, tok, donemDegeri=-1).json()["hareketBilgileri"]
+    asc = get(client, tok, donemDegeri=-1, srlmYon="Y").json()["hareketBilgileri"]
+    dates = [m["islemTarihi"] for m in desc]
+    assert dates == sorted(dates, reverse=True) and [m["islemTarihi"] for m in asc] == sorted(dates)
+    r = get(client, tok, donemDegeri=-1, brcAlc="A")
+    assert all(m["borcAlacak"] == "A" for m in r.json()["hareketBilgileri"])
+    assert get(client, tok, donemDegeri=-1, syfKytSayi=101).status_code == 400

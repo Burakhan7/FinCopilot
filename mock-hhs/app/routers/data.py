@@ -226,20 +226,27 @@ def card_detail(kartRef: str, cx: Ctx = Depends(ctx)):
 def card_transactions(
     kartRef: str,
     response: Response,
-    hesapIslemBslTrh: datetime | None = Query(None),
-    hesapIslemBtsTrh: datetime | None = Query(None),
-    syfKytSayi: int = Query(50, ge=1, le=config.MAX_PAGE_SIZE),
+    donemDegeri: int = Query(..., description="0 dönem içi · -1…-12 geçmiş ekstre · 1…18 taksit · 99 provizyon"),
+    ekstreTuru: str = Query("TRY"),
+    syfKytSayi: int = Query(config.CARD_PAGE_SIZE, ge=1, le=config.CARD_PAGE_SIZE),
     syfNo: int = Query(1, ge=1),
-    srlmYon: Literal["A", "Y"] = Query("Y"),
+    brcAlc: Literal["B", "A", "N"] | None = Query(None),
+    srlmYon: Literal["A", "Y"] = Query("A", description="A: azalan, Y: artan (işlem tarihine göre)"),
     cx: Ctx = Depends(ctx),
 ):
+    """ÖHVPS v2.0.0 Tablo 24/25. Tarih aralığı yok: geçmiş `donemDegeri` ile sınırlı."""
     cx.need("09")
     card_state = cx.credit_card(kartRef)
-    bsl, bts = cx.window(hesapIslemBslTrh, hesapIslemBtsTrh)
-    bts = min(bts, cx.now)
-    items = [m for m in card_state.movements if bsl <= m["islemTarihi"] <= bts]
-    items.sort(key=lambda m: m["islemTarihi"], reverse=(srlmYon == "Y"))
+    if donemDegeri not in config.CREDIT_PERIODS:
+        raise errors.invalid_field("donemDegeri kredi kartında -12…18 ya da 99 olmalı.")
+    if ekstreTuru != "TRY":
+        raise errors.invalid_field("Bu kartın yalnızca TRY ekstresi var.")  # çok para birimli ekstre üretilmiyor
+    view = store.card_period(card_state, donemDegeri, cx.now)
+    items = [m for m in view["items"] if brcAlc is None or m["borcAlacak"] == brcAlc]
+    items.sort(key=lambda m: m["islemTarihi"], reverse=(srlmYon == "A"))
     page = paginate(items, response, syfKytSayi, syfNo)
-    out = {"kartRef": kartRef, "kartHareketleri": [store.map_card_tx(m) for m in page]}
+    prefix = "P" if view["provisional"] else ""
+    out = {**view["env"], "hareketBilgileri": [store.map_card_tx(m, prefix + m["islemNo"] if prefix else None)
+                                               for m in page]}
     cx.log_success()
     return out

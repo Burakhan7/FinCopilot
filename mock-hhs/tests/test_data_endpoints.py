@@ -109,8 +109,8 @@ def test_cards_detail_and_movements(client):
     assert det["limitTutari"] == "120000.00"
     borc, asg = D(det["donemBorcu"]), D(det["asgariOdeme"])
     assert asg == (borc * params.MIN_PAYMENT_RATE_HIGH).quantize(D("0.01"))  # limit > 100.000 → %40
-    mv = client.get("/kartlar/K9001-MK-01/kart-hareketleri", headers=hdr(tok), params=win(30)).json()
-    assert mv["kartHareketleri"]
+    mv = client.get("/kartlar/K9001-MK-01/kart-hareketleri", headers=hdr(tok), params={"donemDegeri": -1}).json()
+    assert mv["hareketBilgileri"]
 
 
 def test_unselected_or_foreign_resources_hidden(client):
@@ -143,8 +143,8 @@ def test_bddk_limit_cap_and_min_payment(tckn):
 def test_scenarios_present():
     ayse, mehmet, zeynep = (dataset(t) for t in PERSONAS)
     # Ayşe: gecikmeli ödeme ve sadece asgari ödeme → faiz satırı
-    assert any(m["islemTuru"] == "FAIZ" for m in ayse.cards["K9001-AY-01"].movements)
-    assert any(m["taksitSayisi"] == 6 for m in ayse.cards["K9001-AY-01"].movements)
+    assert any(m["_kind"] == "FAIZ" for m in ayse.cards["K9001-AY-01"].movements)
+    assert any(m["toplamTaksitSayisi"] == 6 for m in ayse.cards["K9001-AY-01"].movements)
     # Mehmet: KMH faizi ve banka masrafı
     marmara = mehmet.accounts["A9003-MK-01"].txs
     assert any(t["islAcklm"] == "KMH FAIZ TAHAKKUKU" for t in marmara)
