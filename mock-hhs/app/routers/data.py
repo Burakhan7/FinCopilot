@@ -61,6 +61,11 @@ class Ctx:
             raise errors.resource_not_found()
         return next(c for c in self.persona["cards"] if c["ref"] == ref)
 
+    def debit_moves(self, ref: str) -> list | None:
+        """Banka kartıysa 09 hareketleri, değilse None."""
+        self.card_meta(ref)
+        return self.sim().debit_movements.get(ref)
+
     def credit_card(self, ref: str):
         self.card_meta(ref)
         sim = self.sim()
@@ -175,8 +180,8 @@ def transactions(
     brcAlc: Literal["B", "A"] | None = Query(None),
     syfKytSayi: int = Query(50, ge=1, le=config.MAX_PAGE_SIZE),
     syfNo: int = Query(1, ge=1),
-    srlmKrtr: Literal["islGrckZaman", "islTtr"] = Query("islGrckZaman"),
-    srlmYon: Literal["A", "Y"] = Query("Y", description="A: artan, Y: azalan"),
+    srlmKrtr: Literal["islGrckZaman"] = Query("islGrckZaman"),  # Tablo 18: tek değer
+    srlmYon: Literal["A", "Y"] = Query("A", description="A: azalan, Y: artan (Tablo 18; varsayılan azalan)"),
     cx: Ctx = Depends(ctx),
 ):
     cx.need("04")
@@ -190,7 +195,7 @@ def transactions(
         items = [t for t in items if t["islTtr"] <= mksIslTtr]
     if brcAlc:
         items = [t for t in items if t["brcAlc"] == brcAlc]
-    items.sort(key=lambda t: t[srlmKrtr], reverse=(srlmYon == "Y"))
+    items.sort(key=lambda t: t[srlmKrtr], reverse=(srlmYon == "A"))
     page = paginate(items, response, syfKytSayi, syfNo)
     out = {"hspRef": hspRef, "isller": [store.map_tx(t, "05" in cx.c.izin_tur) for t in page]}
     cx.log_success()
@@ -218,10 +223,13 @@ def card(kartRef: str, cx: Ctx = Depends(ctx)):
 def card_detail(kartRef: str, ekstreTuru: str = Query("TRY"), cx: Ctx = Depends(ctx)):
     """ÖHVPS v2.0.0 Tablo 22/23 (kredi kartı; banka kartı İP4-3d-3)."""
     cx.need("08")
-    card_state = cx.credit_card(kartRef)
     if ekstreTuru != "TRY":
         raise errors.invalid_field("Bu kartın yalnızca TRY ekstresi var.")
-    out = store.map_card_detail(card_state, cx.now, cx.c.riza_no, ekstreTuru)
+    debit = cx.debit_moves(kartRef)
+    if debit is not None:
+        out = store.map_debit_card_detail(debit, kartRef, cx.now, cx.c.riza_no, ekstreTuru)
+    else:
+        out = store.map_card_detail(cx.credit_card(kartRef), cx.now, cx.c.riza_no, ekstreTuru)
     cx.log_success()
     return out
 
@@ -240,12 +248,17 @@ def card_transactions(
 ):
     """ÖHVPS v2.0.0 Tablo 24/25. Tarih aralığı yok: geçmiş `donemDegeri` ile sınırlı."""
     cx.need("09")
-    card_state = cx.credit_card(kartRef)
-    if donemDegeri not in config.CREDIT_PERIODS:
-        raise errors.invalid_field("donemDegeri kredi kartında -12…18 ya da 99 olmalı.")
     if ekstreTuru != "TRY":
         raise errors.invalid_field("Bu kartın yalnızca TRY ekstresi var.")  # çok para birimli ekstre üretilmiyor
-    view = store.card_period(card_state, donemDegeri, cx.now)
+    debit = cx.debit_moves(kartRef)
+    if debit is not None:
+        if donemDegeri not in config.DEBIT_PERIODS:
+            raise errors.invalid_field("donemDegeri banka kartında 0 ya da -1 olmalı.")
+        view = store.debit_period(debit, kartRef, donemDegeri, cx.now)
+    else:
+        if donemDegeri not in config.CREDIT_PERIODS:
+            raise errors.invalid_field("donemDegeri kredi kartında -12…18 ya da 99 olmalı.")
+        view = store.card_period(cx.credit_card(kartRef), donemDegeri, cx.now)
     items = [m for m in view["items"] if brcAlc is None or m["borcAlacak"] == brcAlc]
     items.sort(key=lambda m: m["islemTarihi"], reverse=(srlmYon == "A"))
     page = paginate(items, response, syfKytSayi, syfNo)

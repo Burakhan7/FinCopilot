@@ -168,6 +168,30 @@ def map_card(card_meta: dict, persona: dict, riza_no: str) -> dict:
     }
 
 
+def _month_end(d: date) -> date:
+    return _cut(d.year, d.month, 31)
+
+
+def debit_period(moves: list, ref: str, donem: int, now: datetime) -> dict:
+    """Banka kartı `donemDegeri`: 0 = bu takvim ayı (bugüne kadar), -1 = önceki takvim ayı (Tablo 24)."""
+    first = _shift(now.date(), donem, 1)
+    last = _month_end(first)
+    items = [m for m in moves if first <= m["islemTarihi"].date() <= last and m["islemTarihi"] <= now]
+    env = {"kartRef": ref, "donemDegeri": donem, "donemBaslangicTarihi": iso(first), "donemBitisTarihi": iso(last),
+           "ekstreTuru": "TRY"}
+    return {"env": env, "items": items, "provisional": False}
+
+
+def map_debit_card_detail(moves: list, ref: str, now: datetime, riza_no: str, ekstre: str = "TRY") -> dict:
+    """Banka kartı detayı (Tablo 23): limit, ekstre, asgari/son ödeme, nakit ve taksit alanları dönülmez.
+    `donemIciHareketToplami` ay başından bugüne; `hesapKesimTarihi` sorgulanan ayın son takvim günü."""
+    items = debit_period(moves, ref, 0, now)["items"]
+    net = sum((m["islemTutari"] if m["borcAlacak"] == "A" else -m["islemTutari"] for m in items), D("0"))
+    this_end = _month_end(now.date())
+    return {"rizaNo": riza_no, "kartRef": ref, "ekstreTuru": ekstre, "donemIciHareketToplami": tutar_signed(net),
+            "hesapKesimTarihi": iso(this_end), "sonrakiHesapKesimTarihi": iso(_month_end(_shift(this_end, 1, 1)))}
+
+
 def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY") -> dict:
     """Kredi kartı detayı, ÖHVPS v2.0.0 Tablo 23. Tutarlar {tutar, paraBirimi}; borçlar eksi, limitler işaretsiz.
 

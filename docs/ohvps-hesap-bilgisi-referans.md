@@ -94,6 +94,8 @@ Rıza iptal detay kodları: 01 yeni rıza · 02 kullanıcı/HHS · 03 kullanıc�
 
 Limit aşılırsa `TR.OHVPS.Connection.ExceededRate` hatası döner.
 İşlem sorgu parametreleri: `hesapIslemBslTrh, hesapIslemBtsTrh, minIslTtr, mksIslTtr, brcAlc, syfKytSayi, syfNo, srlmKrtr, srlmYon`.
+- `srlmYon` (Tablo 18 ve Tablo 24, İ): **A = azalan, Y = artan**, gönderilmezse azalan. `srlmKrtr` yalnızca `islGrckZaman`;
+  kart hareketlerinde `srlmKrtr` yok, sıralama işlem tarihine göre. (ohvps.github.io v2.0.0 HBH 9.8 / 9.11, 17.12.2026)
 
 ## 8. Veri modelleri
 **Hesap:** `hspTml {hspRef, hspNo(IBAN), hspShb, subeAdi, kisaAd, prBrm, hspTur(B|T), hspTip(VADESIZ|KREDILI_MEVDUAT_HESABI|POS|CEK|YATIRIM), hspUrunAdi, hspDrm(AKTIF|PASIF|KAPALI)}`, `hspDty {hspAclsTrh, ...}`
@@ -106,7 +108,14 @@ Limit aşılırsa `TR.OHVPS.Connection.ExceededRate` hatası döner.
 
 **Kart:** `kartRef, kartTipi(B banka|K kredi|P prepaid), altKartTipi(A asıl|E ek|S sanal), kartFormu(F|D), kartTuru(B|T), kartStatu(A|P|I), kartSema(T|M|V|U|A|J), kartUrunAdi, ...`
 
-**Kart detay (08):** hesap kesim tarihi, son ödeme tarihi, dönem borcu, asgari ödeme, limit ve kullanılan limit, nakit limit. ⚠ Alan adları özet araçtan geldi, doğrulanmalı.
+**Kart detay (08)** (Tablo 22/23, HBH 9.10, 17.12.2026): kredi kartı alanları `docs/ip4-ip5-plan.md`'deki listede. Banka kartı
+için yalnız `rizaNo, kartRef, ekstreTuru, donemIciHareketToplami` (ay başından itibaren), `hesapKesimTarihi` (sorgulanan
+ayın son takvim günü), `sonrakiHesapKesimTarihi`; limit, ekstre borcu, asgari/son ödeme, nakit limit ve taksit alanları
+"dönülmemelidir". `puanBilgisi` varsa tüm kart tiplerinde. Sanal alt kart için detay yok, iptal statülü banka/ön ödemeli
+kartta detay sorgulanamaz. Sonraki kesim tarihinin banka kartında ne olduğu açık yazmıyor (Mock: sonraki ayın son günü).
+
+**Kart–hesap bağı:** Kart (Tablo 21), kart detayı (23) ve kart hareketlerinde hesap referansı **yok**; banka kartının
+bağlı olduğu hesap yalnız eşleştirmeyle bulunur (`asilKartNo` kartı asıl karta bağlar, hesaba değil).
 
 **İşlem açıklaması (`islAcklm`, Tablo 19, Z, AN1..200):** "HHS kendi işlem hareketlerine yansıttığı açıklamayı buraya
 yansıtmalıdır." Banka ekstresindeki metinle aynı olduğu açıkça yazmıyor, ama en yakın anlam bu. Hassas veri içeren
@@ -119,6 +128,8 @@ ohvps.github.io v2.0.0, HBH 9.11, 16.12.2026; güncel sürüm 2.0.1, taslak 2.1.
 - Üst alanlar: `kartRef`, `donemDegeri`, `donemBaslangicTarihi`, `donemBitisTarihi`, `ekstreTuru`, `ekstreBorcu`,
   `asgariOdemeTutari`, `donemTaksitTutari`, `hesapKesimTarihi`, `sonOdemeTarihi`, `hareketBilgileri[]` (kullanıcının
   paylaştığı alan özetinden alındı; hareket alanları sayfadan doğrulandı).
+- `donemDegeri` (Tablo 24): kredi kartı -12…18 ve 99 (sanal alt kartta 0 ve 99), **banka kartı ve ön ödemeli 0 ve -1**
+  ("-1 … bir önceki aya ait kart hareketleri"). Mock banka kartında 0 = bu takvim ayı, -1 = önceki takvim ayı.
 - Hareket: `islemNo` (Z), `islemTutari {tutar, paraBirimi}` (Z), `orijinalIslemTutari` (K), `islemTarihi` (Z),
   `borcAlacak` (Z: B/A/N), `islemAciklamasi` (Z, AN1..200), `islemPuanBilgileri[]` (K), `toplamTaksitTutari`,
   `toplamTaksitSayisi`, `taksitDonemi` (K), `saticiKategoriKodu` (K, AN4).

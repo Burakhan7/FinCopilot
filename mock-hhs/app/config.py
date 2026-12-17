@@ -55,3 +55,5 @@ MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}
 # Kart detayı (08): Mock'ta nakit avans limiti yok; spesifikasyon kredi kartında zorunlu tutuyor. Sentetik varsayım:
 # kart limitinin bu oranı (gerçek bankalar ürüne göre belirler).
 CASH_ADVANCE_LIMIT_RATIO = float(os.getenv("MOCK_HHS_CASH_ADVANCE_LIMIT_RATIO", "0.4"))
+DEBIT_PERIODS = {0, -1}  # ÖHVPS v2.0.0 Tablo 24: banka kartı 0 (bu ay) ve -1 (önceki ay)
+DEBIT_UNMATCHED_RATE = float(os.getenv("MOCK_HHS_DEBIT_UNMATCHED_RATE", "0.04"))  # sentetik: 2b test verisi

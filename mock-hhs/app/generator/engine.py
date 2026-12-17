@@ -109,6 +109,7 @@ class Simulator:
         self.accounts = {a["ref"]: AccountState(a, a["initial"], a["kmh_limit"]) for a in persona["accounts"]}
         self.cards = {c["ref"]: CardState(c, c.get("limit", D("0"))) for c in persona["cards"] if c["kartTipi"] != "B"}
         self.debit_cards = {c["ref"]: c for c in persona["cards"] if c["kartTipi"] == "B"}
+        self.debit_movements: dict[str, list] = {r: [] for r in self.debit_cards}
         self.districts = DISTRICTS[persona["city"]]
         self.irregular_plan: dict = {}
         self._check_limits()
@@ -172,14 +173,41 @@ class Simulator:
         })
         return True
 
+    # ---------- banka kartı hareketi (09)
+    def debit_movement(self, ref: str, acc_row: dict, merchant: str, label, group):
+        """Hesaptaki UYE_ISYERI_ISLEMLERI satırının banka kartı 09 karşılığı: aynı tutar, B, tarih 0/-1 gün.
+
+        Ayrı, satıra özgü rng kullanılır: ana rng'nin çağrı sırası değişmez, mevcut sentetik veri aynı kalır.
+        `DEBIT_UNMATCHED_RATE` oranında eşleşmez: yarısı yalnız hesapta (kart satırı yok), yarısı tarihi 3 gün kayık
+        (±1 gün penceresinin dışında; hem hesap hem kart tarafı eşleşmesiz kalır).
+        """
+        from .. import config
+        prng = random.Random(f"{ref}:{acc_row['islNo']}")
+        r = prng.random()
+        if r < config.DEBIT_UNMATCHED_RATE / 2:
+            return
+        lag = 3 if r < config.DEBIT_UNMATCHED_RATE else (1 if prng.random() < 0.3 else 0)
+        moves = self.debit_movements[ref]
+        when = acc_row["islGrckZaman"] - timedelta(days=lag)
+        moves.append({
+            "islemNo": f"{when:%Y%m%d}{self.debit_cards[ref]['last4']}D{len(moves) + 1:05d}", "islemTarihi": when,
+            "islemTutari": acc_row["islTtr"], "islemParaBirimi": "TRY", "_kind": "ALISVERIS",
+            "islemAciklama": merchant, "internet": False, "dovizBilgisi": None, "mcc": mcc_for(group or merchant, label),
+            "toplamTaksitTutari": None, "toplamTaksitSayisi": None, "taksitDonemi": None, "borcAlacak": "B",
+            "_label": label, "_group": group or merchant, "_hesap": acc_row if lag <= 1 else None,  # iç bağ, API'ye çıkmaz
+        })
+
     # ---------- kart hareketi
     def card_purchase(self, ref: str, when: datetime, amount_try: D, merchant: str, *, online=False,
                       islemTuru="ALISVERIS", fx=None, taksit=None, label: str | None = None,
                       group: str | None = None) -> bool:
         if ref in self.debit_cards:
             acc_ref = self.debit_cards[ref]["linked_account"]
-            return self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", merchant, kanal="D",
-                               label=label, group=group)
+            ok = self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", merchant, kanal="D",
+                             label=label, group=group)
+            if ok:
+                self.debit_movement(ref, self.accounts[acc_ref].txs[-1], merchant, label, group)
+            return ok
         card = self.cards[ref]
         amount_try = q(amount_try)
         if amount_try > card.available:
@@ -249,6 +277,8 @@ class Simulator:
                 bal += tx["islTtr"] if tx["brcAlc"] == "A" else -tx["islTtr"]
                 tx["gnclBky"] = q(bal)
                 tx["islNo"] = f"{tx['islGrckZaman']:%Y%m%d}{acc.meta['ref'][-5:].replace('-', '')}{i:05d}"
+        for moves in self.debit_movements.values():
+            moves.sort(key=lambda m: m["islemTarihi"])
         for card in self.cards.values():
             card.movements.sort(key=lambda m: m["islemTarihi"])
             for i, mv in enumerate(card.movements, 1):
