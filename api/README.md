@@ -76,7 +76,10 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 - Provizyon (D1, `ProvisionSettler`): 99 satırları `pending`. Aynı `islemNo` kesin dönemde gelirse yerinde `posted`; numara
   değişirse aynı yön + normalize işyeri + tutar + ±`Provision:MatchWindowDays` (3) gün (dövizde orijinal tutar aynıysa TL'de
   `Provision:FxTolerance` %3) tek aday → `settled` (kategori kesin satıra taşınır, kullanıcınınki korunur); birden çok aday →
-  `pending`. 99'da görünmeyen ve son görülmesinden `Provision:CancelAfterDays` (10) gün geçen → `cancelled` (silinmez).
+  `pending`. Ön provizyon MCC'lerinde (`mcc_categories.is_preauth`: akaryakıt, otel, araç kiralama) tutar şartı yerine
+  kesin tutar ≤ provizyon; pencere akaryakıtta `Provision:PreauthFuelWindowDays` (3), otel/araçta
+  `Provision:PreauthLodgingWindowDays` (7). Tek aday iki yönlü: kesin satır birden çok provizyonun adayıysa eşleşme yok.
+  99'da görünmeyen ve son görülmesinden `Provision:CancelAfterDays` (10) gün geçen → `cancelled` (silinmez).
   Toplamlara `posted` + `pending` girer.
 - Kart detayı (08) yalnız kredi kartında; borçlar uygulamada pozitif (bankada eksi). Banka kartı 09 satırları 2b girdisi:
   saklanır ama ana sayfada ve kategorizasyonda sayılmaz (harcamanın kaydı hesap hareketi). MCC, dönem ve taksit dönemi

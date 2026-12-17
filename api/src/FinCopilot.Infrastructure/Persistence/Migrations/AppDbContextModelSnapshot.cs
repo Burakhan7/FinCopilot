@@ -1548,6 +1548,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("category_id");
 
+                    b.Property<bool>("IsPreauth")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_preauth");
+
                     b.Property<bool>("IsPrecise")
                         .HasColumnType("bit")
                         .HasColumnName("is_precise");
@@ -1565,6 +1569,4752 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_mcc_categories_category_id");
 
                     b.ToTable("mcc_categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Mcc = "5542",
+                            CategoryId = 3,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "7011",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3501",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3502",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3503",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3504",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3505",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3506",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3507",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3508",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3509",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3510",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3511",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3512",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3513",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3514",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3515",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3516",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3517",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3518",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3519",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3520",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3521",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3522",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3523",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3524",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3525",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3526",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3527",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3528",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3529",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3530",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3531",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3532",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3533",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3534",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3535",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3536",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3537",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3538",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3539",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3540",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3541",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3542",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3543",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3544",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3545",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3546",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3547",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3548",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3549",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3550",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3551",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3552",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3553",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3554",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3555",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3556",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3557",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3558",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3559",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3560",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3561",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3562",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3563",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3564",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3565",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3566",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3567",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3568",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3569",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3570",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3571",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3572",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3573",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3574",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3575",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3576",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3577",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3578",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3579",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3580",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3581",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3582",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3583",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3584",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3585",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3586",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3587",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3588",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3589",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3590",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3591",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3592",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3593",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3594",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3595",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3596",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3597",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3598",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3599",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3600",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3601",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3602",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3603",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3604",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3605",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3606",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3607",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3608",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3609",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3610",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3611",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3612",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3613",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3614",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3615",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3616",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3617",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3618",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3619",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3620",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3621",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3622",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3623",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3624",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3625",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3626",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3627",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3628",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3629",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3630",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3631",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3632",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3633",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3634",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3635",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3636",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3637",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3638",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3639",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3640",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3641",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3642",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3643",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3644",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3645",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3646",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3647",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3648",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3649",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3650",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3651",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3652",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3653",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3654",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3655",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3656",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3657",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3658",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3659",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3660",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3661",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3662",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3663",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3664",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3665",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3666",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3667",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3668",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3669",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3670",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3671",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3672",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3673",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3674",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3675",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3676",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3677",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3678",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3679",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3680",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3681",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3682",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3683",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3684",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3685",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3686",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3687",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3688",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3689",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3690",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3691",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3692",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3693",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3694",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3695",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3696",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3697",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3698",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3699",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3700",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3701",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3702",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3703",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3704",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3705",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3706",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3707",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3708",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3709",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3710",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3711",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3712",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3713",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3714",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3715",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3716",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3717",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3718",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3719",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3720",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3721",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3722",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3723",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3724",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3725",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3726",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3727",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3728",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3729",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3730",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3731",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3732",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3733",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3734",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3735",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3736",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3737",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3738",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3739",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3740",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3741",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3742",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3743",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3744",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3745",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3746",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3747",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3748",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3749",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3750",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3751",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3752",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3753",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3754",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3755",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3756",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3757",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3758",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3759",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3760",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3761",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3762",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3763",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3764",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3765",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3766",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3767",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3768",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3769",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3770",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3771",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3772",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3773",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3774",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3775",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3776",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3777",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3778",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3779",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3780",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3781",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3782",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3783",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3784",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3785",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3786",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3787",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3788",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3789",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3790",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3791",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3792",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3793",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3794",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3795",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3796",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3797",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3798",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3799",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3800",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3801",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3802",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3803",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3804",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3805",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3806",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3807",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3808",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3809",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3810",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3811",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3812",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3813",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3814",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3815",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3816",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3817",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3818",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3819",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3820",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3821",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3822",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3823",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3824",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3825",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3826",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3827",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3828",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3829",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3830",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3831",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3832",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3833",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3834",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3835",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3836",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3837",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3838",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3839",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3840",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3841",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3842",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3843",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3844",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3845",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3846",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3847",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3848",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3849",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3850",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3851",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3852",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3853",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3854",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3855",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3856",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3857",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3858",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3859",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3860",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3861",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3862",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3863",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3864",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3865",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3866",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3867",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3868",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3869",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3870",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3871",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3872",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3873",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3874",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3875",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3876",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3877",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3878",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3879",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3880",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3881",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3882",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3883",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3884",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3885",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3886",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3887",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3888",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3889",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3890",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3891",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3892",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3893",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3894",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3895",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3896",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3897",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3898",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3899",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3900",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3901",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3902",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3903",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3904",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3905",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3906",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3907",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3908",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3909",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3910",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3911",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3912",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3913",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3914",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3915",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3916",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3917",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3918",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3919",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3920",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3921",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3922",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3923",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3924",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3925",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3926",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3927",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3928",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3929",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3930",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3931",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3932",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3933",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3934",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3935",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3936",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3937",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3938",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3939",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3940",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3941",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3942",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3943",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3944",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3945",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3946",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3947",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3948",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3949",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3950",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3951",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3952",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3953",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3954",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3955",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3956",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3957",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3958",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3959",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3960",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3961",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3962",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3963",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3964",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3965",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3966",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3967",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3968",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3969",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3970",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3971",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3972",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3973",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3974",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3975",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3976",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3977",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3978",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3979",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3980",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3981",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3982",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3983",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3984",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3985",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3986",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3987",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3988",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3989",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3990",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3991",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3992",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3993",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3994",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3995",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3996",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3997",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3998",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3999",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "7512",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3351",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3352",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3353",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3354",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3355",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3356",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3357",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3358",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3359",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3360",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3361",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3362",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3363",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3364",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3365",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3366",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3367",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3368",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3369",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3370",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3371",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3372",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3373",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3374",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3375",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3376",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3377",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3378",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3379",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3380",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3381",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3382",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3383",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3384",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3385",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3386",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3387",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3388",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3389",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3390",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3391",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3392",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3393",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3394",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3395",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3396",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3397",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3398",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3399",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3400",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3401",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3402",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3403",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3404",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3405",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3406",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3407",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3408",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3409",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3410",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3411",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3412",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3413",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3414",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3415",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3416",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3417",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3418",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3419",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3420",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3421",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3422",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3423",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3424",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3425",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3426",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3427",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3428",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3429",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3430",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3431",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3432",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3433",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3434",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3435",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3436",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3437",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3438",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3439",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3440",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        },
+                        new
+                        {
+                            Mcc = "3441",
+                            CategoryId = 10,
+                            IsPreauth = true,
+                            IsPrecise = true,
+                            Source = "Visa MDSM / ISO 18245"
+                        });
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.Merchant", b =>

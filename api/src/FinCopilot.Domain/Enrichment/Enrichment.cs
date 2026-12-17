@@ -136,6 +136,8 @@ public class MccCategory
     public required string Mcc { get; set; }
     public int CategoryId { get; set; }
     public bool IsPrecise { get; set; }
+    /// <summary>Ön provizyon kullanan iş kolu (akaryakıt, otel, araç kiralama): kesin tutar provizyondan düşük gelebilir (D1).</summary>
+    public bool IsPreauth { get; set; }
     /// <summary>Hangi kamuya açık listeden alındığı.</summary>
     public required string Source { get; set; }
 }

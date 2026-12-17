@@ -279,7 +279,8 @@
 9. Nakit çekim kart satırında MCC'nin (6010/6011) gelip gelmediği.
 10. Geçersiz `donemDegeri` için hata kodu.
 11. v2.0.1 / v2.1.0 sürümlerinde kart alanlarında değişiklik var mı.
-12. Önceki listeden açık kalanlar: kesim günü kuralı, son ödemenin hafta sonuna kayması, asgari ödeme eşiğinin limit tanımı, faiz hesabı sadeleştirmesinin farkı.
+12. Ön provizyon kullanan MCC'ler (5542, 7011, 3501–3999, 7512, 3351–3441) ve kesin tutarın provizyondan düşük gelmesi (D1 eki; kaynak kök README).
+13. Önceki listeden açık kalanlar: kesim günü kuralı, son ödemenin hafta sonuna kayması, asgari ödeme eşiğinin limit tanımı, faiz hesabı sadeleştirmesinin farkı.
 
 ---
 

@@ -108,5 +108,6 @@ internal sealed class MccCategoryConfiguration : IEntityTypeConfiguration<MccCat
         b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
         b.Property(x => x.Source).HasMaxLength(64);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasData(MccCatalog.Preauth);
     }
 }

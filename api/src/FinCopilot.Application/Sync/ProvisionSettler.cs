@@ -13,9 +13,11 @@ namespace FinCopilot.Application.Sync;
 /// <list type="number">
 /// <item>Aday: aynı kart, aynı yön, posted, başka provizyonun hedefi değil, tarih ±<see cref="ProvisionOptions.MatchWindowDays"/>,
 /// normalize işyeri adı aynı ve tutar aynı. Dövizlide orijinal tutar ve para birimi aynıysa TL'de
-/// <see cref="ProvisionOptions.FxTolerance"/> fark kabul edilir.</item>
-/// <item>Tek aday → provizyon settled, kesin satırı gösterir; kategori kesin satıra taşınır (kullanıcının verdiği
-/// kategori kesin satırda varsa korunur). Birden çok aday → eşleştirme yok, pending kalır.</item>
+/// <see cref="ProvisionOptions.FxTolerance"/> fark kabul edilir. Ön provizyon MCC'lerinde (<c>mcc_categories.is_preauth</c>:
+/// akaryakıt, otel, araç kiralama) kesin tutar ≤ provizyon tutarı yeter; pencere akaryakıtta
+/// <see cref="ProvisionOptions.PreauthFuelWindowDays"/>, diğerlerinde <see cref="ProvisionOptions.PreauthLodgingWindowDays"/>.</item>
+/// <item>Tek aday (iki yönlü: kesin satır da yalnız bu provizyonun adayı) → provizyon settled, kesin satırı gösterir;
+/// kategori kesin satıra taşınır (kullanıcının verdiği kategori kesin satırda varsa korunur). Aksi → pending kalır.</item>
 /// <item>99 bu senkronda çekildiyse: orada artık görünmeyen ve son görülmesinin üzerinden
 /// <see cref="ProvisionOptions.CancelAfterDays"/> gün geçmiş bekleyen → cancelled (silinmez, toplamlara girmez).</item>
 /// </list>
@@ -34,39 +36,50 @@ public sealed class ProvisionSettler(IAppDbContext db, IOptions<ProvisionOptions
         if (pending.Count == 0)
             return new(0, 0, 0);
 
-        var window = TimeSpan.FromDays(_o.MatchWindowDays);
-        var from = pending.Min(p => p.OccurredAt) - window;
-        var to = pending.Max(p => p.OccurredAt) + window;
-        var taken = await db.CardTransactions
+        var mccs = pending.Select(p => p.Mcc).OfType<string>().Distinct().ToList();
+        var preauth = (await db.MccCategories.Where(m => m.IsPreauth && mccs.Contains(m.Mcc)).Select(m => m.Mcc).ToListAsync(ct)).ToHashSet();
+        TimeSpan WindowOf(CardTransaction p) => TimeSpan.FromDays(p.Mcc is { } m && preauth.Contains(m)
+            ? (MccCatalog.IsFuel(m) ? _o.PreauthFuelWindowDays : _o.PreauthLodgingWindowDays)
+            : _o.MatchWindowDays);
+
+        var from = pending.Min(p => p.OccurredAt - WindowOf(p));
+        var to = pending.Max(p => p.OccurredAt + WindowOf(p));
+        var taken = (await db.CardTransactions
             .Where(m => m.CardId == card.Id && m.SettledByCardTransactionId != null)
             .Select(m => m.SettledByCardTransactionId!.Value)
-            .ToListAsync(ct);
-        var takenSet = taken.ToHashSet();
+            .ToListAsync(ct)).ToHashSet();
         var posted = await db.CardTransactions
             .Where(m => m.CardId == card.Id && m.Status == CardTransactionStatus.Posted && m.OccurredAt >= from && m.OccurredAt <= to)
             .ToListAsync(ct);
+
+        // Adaylar iki yönlü tekil olmalı: bir provizyonun tek adayı var ve o kesin satır başka bir provizyonun adayı değil
+        // (aynı istasyonda iki provizyon + bir kesin satır → hiçbiri eşleşmez).
+        var candidates = pending.ToDictionary(p => p.Id, p =>
+        {
+            var key = DescriptionNormalizer.Normalize(p.DescriptionRaw);
+            var isPreauth = p.Mcc is { } m && preauth.Contains(m);
+            var window = WindowOf(p);
+            return posted.Where(c => !taken.Contains(c.Id) && c.Direction == p.Direction
+                    && (c.OccurredAt - p.OccurredAt).Duration() <= window
+                    && DescriptionNormalizer.Normalize(c.DescriptionRaw) == key
+                    && (isPreauth ? c.Amount > 0 && c.Amount <= p.Amount : SameAmount(p, c)))
+                .ToList();
+        });
+        var claims = candidates.Values.SelectMany(cs => cs).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.Count());
 
         int settled = 0, cancelled = 0, ambiguous = 0;
         var now = clock.GetUtcNow();
         foreach (var p in pending.OrderBy(p => p.OccurredAt))
         {
-            var key = DescriptionNormalizer.Normalize(p.DescriptionRaw);
-            var candidates = posted
-                .Where(c => !takenSet.Contains(c.Id) && c.Direction == p.Direction
-                    && (c.OccurredAt - p.OccurredAt).Duration() <= window
-                    && DescriptionNormalizer.Normalize(c.DescriptionRaw) == key
-                    && SameAmount(p, c))
-                .ToList();
-
-            if (candidates.Count == 1)
+            var cs = candidates[p.Id];
+            if (cs.Count == 1 && claims[cs[0].Id] == 1)
             {
-                var c = candidates[0];
+                var c = cs[0];
                 (p.Status, p.SettledByCardTransactionId) = (CardTransactionStatus.Settled, c.Id);
                 MoveCategory(p, c);
-                takenSet.Add(c.Id);
                 settled++;
             }
-            else if (candidates.Count > 1)
+            else if (cs.Count > 0)
             {
                 ambiguous++;
             }
