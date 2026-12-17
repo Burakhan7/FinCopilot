@@ -14,16 +14,16 @@ from train.train import train
 def test_synthetic_and_manual_sets_are_valid():
     synthetic = dataset.load(dataset.SYNTHETIC)
     assert len(synthetic) > 1000 and all(r["group"] for r in synthetic)
-    manual = dataset.load(dataset.HOLDOUT)
+    manual = dataset.load(dataset.DEV)
     assert 200 <= len(manual) <= 300
     assert {r["checked"] for r in manual} <= {"evet", "hayir"}
 
 
 def test_no_leakage_between_training_and_manual_set():
-    """Elle set eğitimde görülmemiş olmalı: eğitim (sentetik + sözlük + LLM adları + transferler) ile elle setin
+    """Elle set eğitimde görülmemiş olmalı: eğitim (sentetik + sözlük + adlar + transferler) ile elle setin
     normalize açıklamalarının kesişimi boş."""
     training = {text_of(r["description"], None) for r in dataset.training_rows()}
-    manual = dataset.load(dataset.HOLDOUT)
+    manual = dataset.load(dataset.DEV)
     leaked = [r["description"] for r in manual if text_of(r["description"], None) in training]
     assert leaked == []
 
@@ -64,7 +64,7 @@ def test_unknown_label_is_rejected(tmp_path):
 
 def test_training_is_deterministic():
     rows = dataset.load(dataset.SYNTHETIC)[::4]
-    probe = dataset.items(dataset.load(dataset.HOLDOUT)[:40])
+    probe = dataset.items(dataset.load(dataset.DEV)[:40])
     from app.features import to_record
     a = train(rows, 4.0).predict_proba([to_record(i) for i in probe])
     b = train(rows, 4.0).predict_proba([to_record(i) for i in probe])

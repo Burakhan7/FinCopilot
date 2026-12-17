@@ -1,7 +1,7 @@
 """Sektör sözlüğü: işyeri adlarında kategoriyi ele veren sözcükler (normalize yazım).
 
 Kategori tanımlarından ve genel Türk işyeri adlandırma alışkanlıklarından yazıldı; değerlendirme setine
-(data/holdout_manual.csv) bakılarak değil. Eğitim ve elle set arasında normalize açıklama kesişimi olmaması
+(data/dev_manual.csv) bakılarak değil. Eğitim ve elle set arasında normalize açıklama kesişimi olmaması
 tests/test_training.py'de denetlenir.
 
 Her kategori: (sözcükler, tutar aralığı TL). Sözcük, ad kökleriyle birleştirilerek işyeri adı olur

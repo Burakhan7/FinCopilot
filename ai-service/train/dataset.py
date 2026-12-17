@@ -1,9 +1,10 @@
 """Etiketli veri setlerinin okunması ve doğrulanması.
 
 - data/labels_synthetic.csv: Mock HHS üreteci (`mock-hhs/scripts/export_labels.py`), sütun `group` = şablon.
-- Çoğaltma (train/augment.py): sektör sözlüğü, data/augment_names.csv (Gemini, bir kerelik), kişi transferleri.
-- data/holdout_manual.csv: şablonlarda olmayan elle yazılmış açıklamalar (K7); sadece değerlendirmede kullanılır,
-  eğitime hiç girmez. `checked` = evet olan satırların etiketi Mehmet tarafından kontrol edilmiştir.
+- Çoğaltma (train/augment.py): sektör sözlüğü, data/augment_names.csv (bir kerelik), kişi ve kurum transferleri.
+- data/dev_manual.csv: geliştirme seti; elle yazılmış 279 açıklama. Eğitime girmez ama hataları incelendi, kurallar
+  ona bakılarak iyileştirildi: skoru bağımsız kanıt değildir.
+- data/test_real.csv: bağımsız test seti; gerçek ekstrelerden, anonim (eval/test_set.py). Git'e girmez.
 """
 from __future__ import annotations
 
@@ -16,7 +17,8 @@ from app.categories import SLUGS
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC = ROOT / "data" / "labels_synthetic.csv"
-HOLDOUT = ROOT / "data" / "holdout_manual.csv"
+DEV = ROOT / "data" / "dev_manual.csv"
+TEST = ROOT / "data" / "test_real.csv"
 
 REQUIRED = ["kind", "description", "counterparty", "islTur", "islAmc", "direction", "kanal", "amount", "label"]
 
@@ -48,7 +50,7 @@ def validate(rows: list[dict], source: str) -> list[dict]:
 
 
 def training_rows(synthetic: Path = SYNTHETIC) -> list[dict]:
-    """Eğitim verisi: Mock üreteci + çoğaltma (sözlük, LLM adları, transferler). Elle set girmez."""
+    """Eğitim verisi: Mock üreteci + çoğaltma (sözlük, adlar, transferler). Geliştirme ve test seti girmez."""
     from train import augment
     return load(synthetic) + validate(augment.build(), "augment")
 

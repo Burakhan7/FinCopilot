@@ -1,0 +1,2 @@
+# Yalnız `python -m eval.evaluate --models …,bilge` için (requirements.lock ve ekran kartlı torch üzerine).
+peft==0.22.0

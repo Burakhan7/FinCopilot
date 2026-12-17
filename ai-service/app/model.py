@@ -1,4 +1,6 @@
-"""K3: TF-IDF (karakter 2–5 + kelime 1–2 n-gram) + yapısal alanlar → LogisticRegression.
+"""Karşılaştırma modeli (K3'ün ilk hâli) ve model yükleme. Varsayılan model BERTurk'tür (app/bert.py).
+
+TF-IDF (karakter 2–5 + kelime 1–2 n-gram) + yapısal alanlar → LogisticRegression.
 
 Model paketi (joblib): {"pipeline", "version", "labels", "trained_at", "train_rows", "data_sha256", "sklearn"}.
 """
@@ -62,3 +64,16 @@ class CategoryModel:
         proba = self.pipeline.predict_proba([to_record(i) for i in items])
         best = proba.argmax(axis=1)
         return [(self.labels[j], float(proba[k, j])) for k, j in enumerate(best)]
+
+
+def load_model(path: Path):
+    """Klasör → BERTurk, dosya → TF-IDF. Model yoksa ya da bozuksa ModelNotLoaded."""
+    if path.suffix == ".joblib":
+        return CategoryModel.load(path)
+    if not (path / "fincopilot.json").exists():
+        raise ModelNotLoaded(f"Model klasörü yok: {path}. Üretmek için: python -m train.train_bert")
+    from .bert import BertCategoryModel  # torch yalnızca gerektiğinde yüklenir
+    try:
+        return BertCategoryModel.load(path)
+    except (OSError, ValueError, KeyError) as exc:
+        raise ModelNotLoaded(f"Model yüklenemedi: {path}: {exc}") from exc

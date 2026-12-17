@@ -1,12 +1,8 @@
-# İmaja app/, train/, eğitim verisi (data/) ve requirements.lock girer; model imaj oluşturulurken eğitilir.
-# Elle değerlendirme seti eğitime girmez, imaja da girmez.
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-models/
-tests/
-eval/
-.env
-data/holdout_manual.csv
+# İmaja yalnız requirements.lock, app/ ve eğitilmiş model (models/berturk/) girer; veri, eğitim ve değerlendirme girmez.
+*
+!requirements.lock
+!app/
+!models/
+models/*
+!models/berturk/
+**/__pycache__/

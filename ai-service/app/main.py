@@ -1,4 +1,4 @@
-"""FinCopilot ai-service: işlem kategorizasyonu (ML + isteğe bağlı LLM yedeği).
+"""FinCopilot ai-service: işlem kategorizasyonu (yerel model, internete çıkmaz).
 
     uvicorn app.main:app --port 8070
 """
@@ -11,10 +11,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from . import llm_fallback
 from .categorizer import categorize
 from .config import Settings
-from .model import CategoryModel, ModelNotLoaded
+from .model import ModelNotLoaded, load_model
 from .schemas import CategorizeRequest, CategorizeResponse
 
 log = logging.getLogger("ai-service")
@@ -29,9 +28,8 @@ class ApiError(Exception):
 async def lifespan(app: FastAPI):
     settings = Settings.from_env()
     app.state.settings = settings
-    app.state.llm = llm_fallback.build(settings)
     try:
-        app.state.model = CategoryModel.load(settings.model_path)
+        app.state.model = load_model(settings.model_path)
         app.state.model_error = None
         log.info("Model yüklendi: %s", app.state.model.version)
     except ModelNotLoaded as exc:
@@ -62,16 +60,15 @@ def health(request: Request):
         "status": "ok" if state.model else "degraded",
         "modelVersion": state.model.version if state.model else None,
         "modelError": state.model_error,
-        "llmEnabled": state.llm.enabled,
-        "mlThreshold": state.settings.ml_threshold,
+        "lowConfidence": state.settings.low_confidence,
     }
 
 
 @app.post("/categorize", response_model=CategorizeResponse, dependencies=[Depends(require_key)])
 def categorize_endpoint(body: CategorizeRequest, request: Request) -> CategorizeResponse:
-    # Senkron uç: LLM çağrısı bloklayıcı, FastAPI bunu iş parçacığı havuzunda çalıştırır.
+    # Senkron uç: model hesabı bloklayıcı, FastAPI bunu iş parçacığı havuzunda çalıştırır.
     state = request.app.state
     if state.model is None:
         raise ApiError(503, "model_not_loaded", state.model_error or "Model yüklenemedi.")
-    items = categorize(body.items, state.model, state.llm, state.settings.ml_threshold)
+    items = categorize(body.items, state.model, state.settings.low_confidence)
     return CategorizeResponse(modelVersion=state.model.version, items=items)

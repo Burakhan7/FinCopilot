@@ -1,8 +1,8 @@
-"""Eğitim verisini çoğaltır: sektör sözlüğü (train/lexicon.py) + LLM ile bir kez üretilmiş işyeri adları
-(data/augment_names.csv, train/generate_names.py) + kişiye/kişiden transferler.
+"""Eğitim verisini çoğaltır: sektör sözlüğü (train/lexicon.py) + bir kez üretilmiş işyeri adları
+(data/augment_names.csv) + kişiye/kişiden transferler + kurumlarla havale/EFT.
 
 Deterministiktir (sabit tohum): aynı girdiler → aynı satırlar. Satırlar sentetik CSV ile aynı sütunlara sahiptir;
-`group` = "aug:<kaynak>:<kategori>:<sözcük ya da ad>". Elle set (holdout) eğitime girmez ve burada okunmaz.
+`group` = "aug:<kaynak>:<kategori>:<sözcük ya da ad>". Geliştirme ve test seti eğitime girmez ve burada okunmaz.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAMES = ROOT / "data" / "augment_names.csv"
 SEED = 20261207
 PER_WORD = 6          # sözlükteki her sözcükten üretilecek satır
-PER_NAME = 2          # LLM adı başına satır (farklı POS biçimleri)
+PER_NAME = 2          # üretilmiş ad başına satır (farklı POS biçimleri)
 
 # İlçe ve şube eki: normalizer bunları siler; model gerçek POS gürültüsünü görsün diye eklenir.
 DISTRICTS = ["KADIKOY", "CANKAYA", "BORNOVA", "NILUFER", "MURATPASA", "SELCUKLU", "SEYHAN", "ATAKUM", "TEPEBASI"]
@@ -38,6 +38,34 @@ TRANSFER_NOTES = [
     ("A", "aktarim", "transfer-gelen"), ("A", "yemek parasi", "transfer-gelen"), ("A", "odeme", "transfer-gelen"),
 ]
 TRANSFER_ROWS = 360
+
+# Kurumlarla havale/EFT: (yön, karşı taraf kalıpları, notlar, etiket, tutar aralığı). "{}" uydurma bir ad köküdür.
+# Asıl karar .NET OrganizationRules'tadır; buradaki örnekler kuralın tanımadığı yazımlar içindir. Şirketle olan ama
+# amacı yazmayan para hareketi kişisel transfer değildir: diger / diger-gelir.
+_COMPANIES = ["{} YAZILIM A.S.", "{} TEKNOLOJI LTD STI", "{} GIDA SAN. VE TIC. A.S.", "{} TEKSTIL LTD. STI.",
+              "{} INSAAT A.S.", "{} DANISMANLIK LTD STI", "{} LOJISTIK A.S.", "{} MEDYA", "{} HOLDING", "{} AJANS"]
+ORGANIZATION_TRANSFERS = [
+    ("B", ["{} SITESI YONETIMI", "{} APT YONETIMI", "{} KONUTLARI SITE YONETIMI", "{} EVLERI YONETIM KURULU",
+           "{} REZIDANS YONETIM", "{} TESIS YONETIM HIZMETLERI"],
+     ["", "AIDAT", "DAIRE 8 AIDAT", "AYLIK AIDAT", "YAKIT AVANSI", "ORTAK GIDER"], "aidat", (300, 6000)),
+    ("B", ["{} VERGI DAIRESI", "{} VERGI DAIRESI MUDURLUGU", "GELIR IDARESI", "{} MAL MUDURLUGU",
+           "SOSYAL GUVENLIK KURUMU", "{} BELEDIYESI"],
+     ["", "GELIR VERGISI", "KDV ODEMESI", "MTV", "EMLAK VERGISI", "BAGKUR PRIMI", "TRAFIK CEZASI", "DAMGA VERGISI"],
+     "vergi-sgk", (200, 25000)),
+    ("A", _COMPANIES, ["MAAS", "MAAS ODEMESI", "AYLIK UCRET", "UCRET ODEMESI", "PERSONEL MAAS", "MAAS AVANS"],
+     "maas", (15000, 120000)),
+    ("A", ["{} EGITIM VAKFI", "{} VAKFI", "{} UNIVERSITESI", "{} DERNEGI", "YURTLAR KURUMU"],
+     ["BURS", "BURS ODEMESI", "OGRENCI BURSU", "OGRENIM KREDISI", "AYLIK BURS"], "burs-harclik", (500, 8000)),
+    ("A", _COMPANIES, ["FATURA BEDELI", "HAKEDIS", "PROJE BEDELI", "HIZMET BEDELI", "SERBEST MESLEK MAKBUZU",
+                       "DANISMANLIK BEDELI"], "serbest-gelir", (2000, 90000)),
+    ("B", ["{} EMLAK", "{} GAYRIMENKUL A.S.", "{} YAPI LTD STI"], ["KIRA", "KIRA BEDELI", "IS YERI KIRASI", "AYLIK KIRA"],
+     "kira", (5000, 60000)),
+    ("B", ["{} KOLEJI", "{} UNIVERSITESI", "{} DIL KURSU", "{} EGITIM KURUMLARI"],
+     ["", "OKUL TAKSIDI", "HARC", "KURS UCRETI", "KAYIT UCRETI"], "egitim", (1000, 60000)),
+    ("B", _COMPANIES, ["", "ODEME", "SIPARIS", "CARI ODEME"], "diger", (200, 20000)),
+    ("A", _COMPANIES, ["", "ODEME", "CARI"], "diger-gelir", (200, 20000)),
+]
+ROWS_PER_ORGANIZATION_LABEL = 60
 
 
 def _amount(rng: random.Random, lo: int, hi: int) -> str:
@@ -112,7 +140,25 @@ def transfer_rows(rng: random.Random) -> list[dict]:
     return rows
 
 
+def organization_rows(rng: random.Random) -> list[dict]:
+    rows = []
+    for direction, parties, notes, label, amount_range in ORGANIZATION_TRANSFERS:
+        for _ in range(ROWS_PER_ORGANIZATION_LABEL):
+            tur = rng.choice(["EFT", "HAVALE", "FAST"])
+            party = rng.choice(parties).format(rng.choice(STEMS))
+            note = rng.choice(notes)
+            head = rng.choice([tur, f"{tur} GIDEN"]) if direction == "B" else rng.choice([tur, f"GELEN {tur}"])
+            rows.append({
+                # Bazı bankalar karşı tarafı ayrı alanda vermez, yalnızca açıklamada geçer.
+                "persona": "", "kind": "account", "description": " ".join(p for p in [head, party, note] if p),
+                "counterparty": party if rng.random() < 0.6 else "", "islTur": tur, "islAmc": "",
+                "direction": direction, "kanal": rng.choice(["I", "M"]), "amount": _amount(rng, *amount_range),
+                "label": label, "group": f"aug:org:{label}:{note or '-'}",
+            })
+    return rows
+
+
 def build(names_path: Path = NAMES) -> list[dict]:
     # Her kaynağın kendi üreteci: isim dosyası eklenince/değişince sözlük ve transfer satırları aynı kalır.
     return (lexicon_rows(random.Random(f"{SEED}:lex")) + name_rows(random.Random(f"{SEED}:names"), names_path)
-            + transfer_rows(random.Random(f"{SEED}:transfer")))
+            + transfer_rows(random.Random(f"{SEED}:transfer")) + organization_rows(random.Random(f"{SEED}:org")))

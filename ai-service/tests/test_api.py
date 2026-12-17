@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.llm_fallback import LlmResult
+from app.config import Settings
 from app.main import app
 
 from .conftest import KEY
@@ -18,16 +18,14 @@ def item(i="1", **kw):
 @pytest.fixture()
 def client(model_path, monkeypatch):
     monkeypatch.setenv("AI_MODEL_PATH", str(model_path))
-    monkeypatch.setenv("AI_ML_THRESHOLD", "0.60")
-    monkeypatch.delenv("AI_LLM_ENABLED", raising=False)
+    monkeypatch.setenv("AI_LOW_CONFIDENCE", "0.60")
     with TestClient(app) as c:
         yield c
 
 
 def test_health(client):
     body = client.get("/health").json()
-    assert body == {"status": "ok", "modelVersion": "cat-test", "modelError": None, "llmEnabled": False,
-                    "mlThreshold": 0.6}
+    assert body == {"status": "ok", "modelVersion": "cat-test", "modelError": None, "lowConfidence": 0.6}
 
 
 def test_contract(client):
@@ -37,9 +35,9 @@ def test_contract(client):
     assert body["modelVersion"] == "cat-test"
     assert [x["id"] for x in body["items"]] == ["a", "b"]
     first = body["items"][0]
-    assert set(first) == {"id", "category", "confidence", "stage", "merchantName", "mlCategory", "mlConfidence"}
-    assert first["stage"] == "ml" and first["category"] == "market" and first["confidence"] >= 0.6
-    assert body["items"][1]["mlCategory"] == "akaryakit"
+    assert set(first) == {"id", "category", "confidence", "lowConfidence"}
+    assert first["category"] == "market" and first["confidence"] >= 0.6 and not first["lowConfidence"]
+    assert body["items"][1]["category"] == "akaryakit"
 
 
 def test_empty_list(client):
@@ -77,42 +75,12 @@ def test_deterministic(client):
     assert all(client.post("/categorize", headers=H, json=payload).json() == first for _ in range(3))
 
 
-def test_below_threshold_without_llm_is_none_with_direction_fallback(model_path, monkeypatch):
+def test_low_confidence_keeps_the_guess_and_flags_it(model_path, monkeypatch):
     monkeypatch.setenv("AI_MODEL_PATH", str(model_path))
-    monkeypatch.setenv("AI_ML_THRESHOLD", "1.0")
+    monkeypatch.setenv("AI_LOW_CONFIDENCE", "1.0")
     with TestClient(app) as c:
-        items = c.post("/categorize", headers=H, json={"items": [
-            item("b"), item("a", kind="account", direction="A", islTur="EFT", description="EFT - X - Y")]}).json()["items"]
-    assert [(x["stage"], x["category"], x["confidence"]) for x in items] == [
-        ("none", "diger", 0.0), ("none", "diger-gelir", 0.0)]
-    assert items[0]["mlCategory"] == "market" and 0 < items[0]["mlConfidence"] < 1
-
-
-class FakeLlm:
-    enabled = True
-
-    def __init__(self, results):
-        self.results, self.calls = results, []
-
-    def classify(self, items):
-        self.calls.append([i["id"] for i in items])
-        return self.results
-
-
-def test_llm_used_only_below_threshold(model_path, monkeypatch):
-    monkeypatch.setenv("AI_MODEL_PATH", str(model_path))
-    monkeypatch.setenv("AI_ML_THRESHOLD", "0.60")
-    with TestClient(app) as c:
-        fake = FakeLlm({"x": LlmResult("egitim", 0.85, "KITAPYURDU")})
-        c.app.state.llm = fake
-        items = c.post("/categorize", headers=H, json={"items": [
-            item("m"), item("x", description="ZQXW KLMN PRST"), item("y", description="ZQXW KLMN VBNM")]}).json()["items"]
-    by_id = {x["id"]: x for x in items}
-    assert by_id["m"]["stage"] == "ml"
-    assert fake.calls == [["x", "y"]]  # yalnız eşik altı, tek çağrı
-    assert (by_id["x"]["stage"], by_id["x"]["category"], by_id["x"]["confidence"], by_id["x"]["merchantName"]) == (
-        "llm", "egitim", 0.85, "KITAPYURDU")
-    assert by_id["y"]["stage"] == "none"  # LLM yanıt vermedi
+        [x] = c.post("/categorize", headers=H, json={"items": [item()]}).json()["items"]
+    assert x["category"] == "market" and 0 < x["confidence"] < 1 and x["lowConfidence"]
 
 
 def test_missing_model_is_503_and_health_degraded(tmp_path, monkeypatch):
@@ -122,6 +90,10 @@ def test_missing_model_is_503_and_health_degraded(tmp_path, monkeypatch):
         r = c.post("/categorize", headers=H, json={"items": [item()]})
     assert health["status"] == "degraded" and "python -m train.train" in health["modelError"]
     assert r.status_code == 503 and r.json()["error"] == "model_not_loaded"
+
+
+def test_default_model_is_berturk():
+    assert Settings.from_env({"AI_SERVICE_KEY": "x"}).model_path.name == "berturk"
 
 
 def test_missing_service_key_fails_startup(monkeypatch):

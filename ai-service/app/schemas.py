@@ -29,11 +29,8 @@ class CategorizeResult(BaseModel):
     id: str
     category: str
     confidence: float
-    stage: Literal["ml", "llm", "none"]
-    merchantName: str | None = None
-    # ML'in kendi tahmini (eşik altında kalsa da): aşama bazlı değerlendirme ve eşik ayarı için.
-    mlCategory: str
-    mlConfidence: float
+    # Güven AI_LOW_CONFIDENCE altında: kategori gösterilir, kullanıcıdan onay istenir.
+    lowConfidence: bool
 
 
 class CategorizeResponse(BaseModel):

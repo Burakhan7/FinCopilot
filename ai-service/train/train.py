@@ -1,10 +1,10 @@
-"""Modeli bütün eğitim verisiyle (sentetik + çoğaltma, train/augment.py) eğitir ve kaydeder.
+"""Karşılaştırma modelini (TF-IDF) bütün eğitim verisiyle (sentetik + çoğaltma, train/augment.py) eğitir ve kaydeder.
 
     cd ai-service
     python -m train.train                       # → models/categorizer.joblib
     python -m train.train --out x.joblib --c 4
 
-Genelleme ölçümü (şablon bazlı bölme, elle set) eval/evaluate.py'dedir; elle set eğitime girmez.
+Servisin varsayılan modeli BERTurk'tür: train/train_bert.py. Ölçüm: eval/evaluate.py.
 """
 from __future__ import annotations
 

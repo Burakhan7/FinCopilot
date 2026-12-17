@@ -1,7 +1,7 @@
 """K1 birleşik kategori listesi.
 
 api/src/FinCopilot.Domain/Enrichment/CategoryCatalog.cs ile aynı slug'lar (kimlikler .NET'te; burada sadece slug).
-LLM'e izin verilen listeyi ve hiçbir aşama karar veremediğinde kullanılacak varsayılanı verir.
+Yalnız kuralların skoru ölçülürken kullanılan varsayılanı da verir.
 """
 from __future__ import annotations
 

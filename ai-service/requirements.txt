@@ -3,12 +3,15 @@ fastapi==0.143.1
 opentelemetry-api>=1.40,<1.46
 uvicorn[standard]>=0.30
 pydantic>=2.8,<3
-# Model joblib ile saklanır: eğitim ve servis aynı scikit-learn sürümünü kullanmalı (requirements.lock).
-scikit-learn>=1.6,<2
+# Varsayılan model (BERTurk). Servis ve CI işlemci sürümünü kullanır; eğitim için ekran kartı sürümü: README.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu ; sys_platform == "linux"
+torch==2.14.1 ; sys_platform != "linux"
+transformers==5.27.1
+# Karşılaştırma modeli (TF-IDF) joblib ile saklanır: eğitim ve servis aynı scikit-learn sürümünü kullanmalı.
+scikit-learn==1.9.1
 joblib>=1.4
 numpy>=2.0
-# LLM yedeği (K4): Gemini
-google-genai>=1.0
 
 # test
 pytest>=8
