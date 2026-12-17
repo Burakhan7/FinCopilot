@@ -174,11 +174,12 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | Adım | İçerik | Karar sorusu | Durum |
 |---|---|---|---|
 | 3d-0 | Bekleyen değişikliklerin commit'lenmesi (push ayrıca onaya bağlı) | – | |
-| 3d-1 | Mock 09 → Tablo 25 (kredi kartı): `donemDegeri`, ekstre zarfı, MCC, maskeleme, 99 provizyon | D1 (99'un kesinleşmede `islemNo`'su) | |
+| 3d-1 | Mock 09 → Tablo 25 (kredi kartı): `donemDegeri`, ekstre zarfı, MCC, maskeleme, 99 provizyon | D1 → B (CLAUDE.md); şemayı 3d-5, eşleştirme/iptal ve Mock bayrakları 3d-5b | |
 | 3d-2 | Mock 08 → Tablo 23: yeni alanlar, `{tutar, paraBirimi}`, borç eksi, 08–09 tutarlılığı | – | |
 | 3d-3 | Mock banka kartı 08/09 (0/-1, hesapla tutarlı, %3–5 eşleşmeyen), `srlmYon` (A azalan, Y artan) | – | |
 | 3d-4 | .NET kart DTO'ları, `donemDegeri` ile senkron | D6 → hesapla ortak günlük 4 senkron; D7 → 1…18 çekilmez, 08 `donemTaksitTutarBilgisi` | |
 | 3d-5 | Migration'lar (`card_transactions`, `transactions`, `card_statements`, `sync_jobs`, `mcc_categories`…) | D7 (`card_installment_schedule`) | |
+| 3d-5b | Provizyon (D1): Mock'ta kesinleşmede `islemNo` koruyan/değiştiren bayrak + iptal örneği; `ProvisionSettler` (aynı no → tutar + işyeri + ±3 gün, döviz %3, çok aday → pending; 10 gün → cancelled), kategori taşıma | D1 → B | |
 | 3d-6 | İP5-2 kart döngüsü 08'deki banka tarihlerini önceliklendirir | D3 | |
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
 | 3d-8 | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 (güven değerleri; formül aşağıda onaylı) | |
