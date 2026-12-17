@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<PinGuard>();
         services.AddScoped<ConsentService>();
         services.AddScoped<BankDataWriter>();
+        services.AddScoped<ProvisionSettler>();
         services.AddScoped<SyncService>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<EventProcessor>();

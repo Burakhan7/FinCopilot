@@ -23,6 +23,7 @@ public sealed class SyncService(
     IHhsClient hhs,
     ConsentService consents,
     BankDataWriter writer,
+    ProvisionSettler provisions,
     TimeProvider clock,
     ILogger<SyncService> logger)
 {
@@ -34,14 +35,14 @@ public sealed class SyncService(
     public static readonly TimeSpan SystemWindow = TimeSpan.FromHours(24);
 
     public Task<string> BackfillAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.Backfill, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
+        RunAsync(consentId, SyncKind.Backfill, (s, start, end, plan) => FetchAsync(s, start, end, plan, ct), ct);
 
     public Task<string> ScheduledSyncAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.Scheduled, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
+        RunAsync(consentId, SyncKind.Scheduled, (s, start, end, plan) => FetchAsync(s, start, end, plan, ct), ct);
 
     /// <summary>Kullanıcı tetikli yenileme: son başarılı senkronun ulaştığı andan bugüne (PSU-Initiated=E).</summary>
     public Task<string> UserRefreshAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.UserRefresh, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
+        RunAsync(consentId, SyncKind.UserRefresh, (s, start, end, plan) => FetchAsync(s, start, end, plan, ct), ct);
 
     /// <summary>Yenileme penceresi, boşluk kaçmasın diye bu kadar geriden başlar (tekrar gelen işlemler tekilleşir).</summary>
     public static readonly TimeSpan RefreshOverlap = TimeSpan.FromHours(1);
@@ -129,7 +130,7 @@ public sealed class SyncService(
     }
 
     private async Task<string> RunAsync(
-        Guid consentId, string kind, Func<Session, DateTimeOffset, DateTimeOffset, int, Task> work, CancellationToken ct)
+        Guid consentId, string kind, Func<Session, DateTimeOffset, DateTimeOffset, CardPlan, Task> work, CancellationToken ct)
     {
         var consent = await db.Consents.Include(c => c.Token).FirstOrDefaultAsync(c => c.Id == consentId, ct);
         if (consent is null || consent.RizaDrm != RizaDurumu.YetkiKullanildi || consent.Token is null)
@@ -170,7 +171,7 @@ public sealed class SyncService(
         try
         {
             var session = new Session(consent, psu, await consents.GetAccessTokenAsync(consent, ct));
-            await work(session, start, end, CardPeriods.HistoryFor(kind, now, resumeFrom));
+            await work(session, start, end, CardPeriods.PlanFor(kind, now, resumeFrom));
             job.Status = SyncStatus.Succeeded;
         }
         catch (HhsException e) when (e.IsRateExceeded)
@@ -226,7 +227,7 @@ public sealed class SyncService(
         job.ErrorCode = e?.ErrorCode;
     }
 
-    private async Task FetchAsync(Session s, DateTimeOffset start, DateTimeOffset end, int cardHistory, CancellationToken ct)
+    private async Task FetchAsync(Session s, DateTimeOffset start, DateTimeOffset end, CardPlan cardPlan, CancellationToken ct)
     {
         var izin = s.Consent.IzinTurleri.ToHashSet();
         var window = s.Psu ? PsuWindow : SystemWindow;
@@ -260,28 +261,76 @@ public sealed class SyncService(
                     await writer.UpsertStatementAsync(card, await CallAsync(s, a => hhs.GetCardDetailAsync(a, card.KartRef, ct), ct), ct);
 
                 if (izin.Contains("09"))
-                {
-                    foreach (var donem in CardPeriods.For(card.KartTipi, cardHistory))
-                    {
-                        try
-                        {
-                            cardTxCount += await AllPagesAsync(s,
-                                async (a, page) => (await hhs.GetCardTransactionsAsync(a, card.KartRef, donem, page, CardPageSize, ct)).AsPage(),
-                                items => writer.InsertCardTransactionsAsync(card, items, ct), ct);
-                        }
-                        catch (HhsException e) when (e.IsStatementNotCreated && donem < 0)
-                        {
-                            // Kart yeni: geçmiş dönemler yeniden eskiye sıralı, daha eski ekstre de yok.
-                            logger.LogInformation("Kart {KartRef}: {Donem} döneminin ekstresi yok, daha eskisi istenmiyor", card.KartRef, donem);
-                            break;
-                        }
-                    }
-                }
+                    cardTxCount += await FetchCardPeriodsAsync(s, card, cardPlan, ct);
             }
         }
 
         logger.LogInformation("Senkron tamam: rıza {ConsentId} ({Psu}), {Accounts} hesap, {Tx} yeni işlem, {CardTx} yeni kart hareketi",
             s.Consent.Id, s.Psu ? "E" : "H", accounts.Count, txCount, cardTxCount);
+    }
+
+    private async Task<int> FetchCardPeriodsAsync(Session s, Card card, CardPlan plan, CancellationToken ct)
+    {
+        // D6: kapanmış son dönem (-1) zamanlı senkronda yalnız yeni bir kesimden sonra, bir kez.
+        var closedEnd = await ExpectedClosedPeriodEndAsync(card, ct);
+        var periods = CardPeriods.For(card.KartTipi, plan.History)
+            .Where(d => d != -1 || !plan.LastClosedOnce || CardPeriods.ShouldFetchLastClosed(card.LastClosedPeriodEnd, closedEnd))
+            .ToList();
+
+        int added = 0;
+        bool provisionFetched = false;
+        foreach (var donem in periods)
+        {
+            try
+            {
+                HhsCardPeriod? period = null;
+                added += await AllPagesAsync(s,
+                    async (a, page) =>
+                    {
+                        var r = await hhs.GetCardTransactionsAsync(a, card.KartRef, donem, page, CardPageSize, ct);
+                        period ??= r.Period;
+                        return r.AsPage();
+                    },
+                    items => writer.UpsertCardTransactionsAsync(card, items, ct), ct);
+                provisionFetched |= donem == CardPeriods.Provision;
+                if (donem == -1 && (period?.HesapKesimTarihi ?? period?.Bitis ?? closedEnd) is { } end
+                    && (card.LastClosedPeriodEnd is null || end > card.LastClosedPeriodEnd))
+                {
+                    card.LastClosedPeriodEnd = end;
+                    await db.SaveChangesAsync(ct);
+                }
+            }
+            catch (HhsException e) when (e.IsStatementNotCreated && donem < 0)
+            {
+                // Kart yeni: geçmiş dönemler yeniden eskiye sıralı, daha eski ekstre de yok.
+                logger.LogInformation("Kart {KartRef}: {Donem} döneminin ekstresi yok, daha eskisi istenmiyor", card.KartRef, donem);
+                break;
+            }
+        }
+
+        if (card.KartTipi != "B")
+        {
+            var r = await provisions.RunAsync(card, provisionFetched, ct);
+            if (r.Settled + r.Cancelled + r.Ambiguous > 0)
+                logger.LogInformation("Kart {KartRef} provizyon: {Settled} kesinleşti, {Cancelled} iptal, {Ambiguous} belirsiz",
+                    card.KartRef, r.Settled, r.Cancelled, r.Ambiguous);
+        }
+        return added;
+    }
+
+    /// <summary>
+    /// -1 döneminin beklenen bitişi: kredi kartında son kesilen ekstre (08'den, bu senkronda az önce yazıldı), banka
+    /// kartında önceki takvim ayının son günü (TR). Kredi kartının henüz ekstresi yoksa null (-1 istenmez).
+    /// </summary>
+    private async Task<DateOnly?> ExpectedClosedPeriodEndAsync(Card card, CancellationToken ct)
+    {
+        if (card.KartTipi == "B")
+        {
+            var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TimeSpan.FromHours(3)).DateTime);
+            return new DateOnly(today.Year, today.Month, 1).AddDays(-1);
+        }
+        var cuts = await db.CardStatements.Where(x => x.CardId == card.Id).Select(x => (DateOnly?)x.StatementDate).ToListAsync(ct);
+        return cuts.Max();
     }
 
     private async Task<int> AllPagesAsync<T>(

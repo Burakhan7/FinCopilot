@@ -179,7 +179,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-3 | Mock banka kartı 08/09 (0/-1, hesapla tutarlı, %3–5 eşleşmeyen), `srlmYon` (A azalan, Y artan) | – | |
 | 3d-4 | .NET kart DTO'ları, `donemDegeri` ile senkron | D6 → hesapla ortak günlük 4 senkron; D7 → 1…18 çekilmez, 08 `donemTaksitTutarBilgisi` | |
 | 3d-5 | Migration'lar (`card_transactions`, `transactions`, `card_statements`, `sync_jobs`, `mcc_categories`…) | D7 (`card_installment_schedule`) | |
-| 3d-5b | Provizyon (D1): Mock'ta kesinleşmede `islemNo` koruyan/değiştiren bayrak + iptal örneği; `ProvisionSettler` (aynı no → tutar + işyeri + ±3 gün, döviz %3, çok aday → pending; 10 gün → cancelled), kategori taşıma | D1 → B | |
+| 3d-5b ✅ | Provizyon (D1; D6 -1 bir kez kuralı da burada): Mock'ta kesinleşmede `islemNo` koruyan/değiştiren bayrak + iptal örneği; `ProvisionSettler` (aynı no → tutar + işyeri + ±3 gün, döviz %3, çok aday → pending; 10 gün → cancelled), kategori taşıma | D1 → B | |
 | 3d-6 | İP5-2 kart döngüsü 08'deki banka tarihlerini önceliklendirir | D3 | |
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
 | 3d-8 | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 (güven değerleri; formül aşağıda onaylı) | |
@@ -212,6 +212,10 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | `other` | hiçbiri | kullanıcı kuralı → islAmc → model | evet |
 
 Mevcut `CategoryRules` aşamaları (islAmc, islTur, kurum, işyeri) silinmez; tiplerin zincirlerinde yeniden kullanılır.
+
+#### D1 sonraki adımlara yükü
+- Bekleyen provizyon (`pending`): kullanılabilir limit, nakit akışı tahmini (sonraki ekstre) ve safe-to-spend'e dahil (İP5);
+  harcama dağılımında "bekleyen" işaretli (İP4-6); düzenli kalem tespitine girmez (İP4-5). `settled`/`cancelled` hiçbir toplama girmez.
 
 #### 3d-8 / 3d-9b · Çözücü (onaylı, 17.12.2026)
 Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Evidence(kategori, skor, kaynak, neden)` döner.

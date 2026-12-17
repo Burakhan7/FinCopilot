@@ -94,6 +94,11 @@ public class Card
     public string? KartSema { get; set; }
     public string? UrunAdi { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>
+    /// D6: -1 dönemi (kapanmış son ekstre / banka kartında önceki ay) en son hangi kesim tarihiyle çekildi. Zamanlı senkron
+    /// -1'i yalnız bundan yeni bir kesim olunca, bir kez çeker.
+    /// </summary>
+    public DateOnly? LastClosedPeriodEnd { get; set; }
 }
 
 public class CardStatement
@@ -165,6 +170,8 @@ public class CardTransaction
     public bool IsProvisional { get; set; }
     /// <summary><see cref="CardTransactionStatus"/>; toplamlara posted + pending girer.</summary>
     public string Status { get; set; } = CardTransactionStatus.Posted;
+    /// <summary>Provizyonun 99 sorgusunda en son görüldüğü an; iptal kararı buna göre (D1).</summary>
+    public DateTimeOffset? LastSeenInProvisionAt { get; set; }
     /// <summary>Numarası değişerek kesinleşen provizyonda kesin satır (D1).</summary>
     public Guid? SettledByCardTransactionId { get; set; }
     /// <summary>Banka kartı 09 satırının eşleştiği hesap hareketi (2b).</summary>

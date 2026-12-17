@@ -1,3 +1,4 @@
+using FinCopilot.Application.Sync;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Auth;
 using FinCopilot.Application.Consents;
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddSingleton<ITcknHasher, HmacTcknHasher>();
 
         services.AddOptions<HhsOptions>().Bind(configuration.GetSection(HhsOptions.SectionName));
+        services.AddOptions<ProvisionOptions>().Bind(configuration.GetSection(ProvisionOptions.SectionName));
         services.AddHttpClient<IHhsClient, MockHhsClient>(MockHhsClient.HttpClientName)
             .AddStandardResilienceHandler(o =>
             {

@@ -182,37 +182,72 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
             });
     }
 
-    public async Task<int> InsertCardTransactionsAsync(Card card, IReadOnlyList<HhsCardTransaction> items, CancellationToken ct)
+    /// <summary>
+    /// Kart hareketlerini yazar; yeni eklenen sayısını döner. Aynı <c>islemNo</c> zaten varsa (D1):
+    /// bekleyen provizyon kesin dönemde gelirse yerinde kesinleşir (posted; kategori satırda kalır), 99'da yeniden
+    /// görülürse son görülme anı ve tutarı tazelenir; iptal sayılmış provizyon yeniden görünürse geri alınır.
+    /// Numarası değişerek kesinleşen provizyonu <see cref="ProvisionSettler"/> eşleştirir.
+    /// </summary>
+    public async Task<int> UpsertCardTransactionsAsync(Card card, IReadOnlyList<HhsCardTransaction> items, CancellationToken ct)
     {
-        var fresh = await NewOnlyAsync(items, m => m.IslemNo,
-            keys => db.CardTransactions.Where(m => m.CardId == card.Id && keys.Contains(m.IslemNo)).Select(m => m.IslemNo), ct);
+        if (items.Count == 0)
+            return 0;
+        var now = clock.GetUtcNow();
+        var keys = items.Select(m => m.IslemNo).Distinct().ToList();
+        var existing = await db.CardTransactions.Where(m => m.CardId == card.Id && keys.Contains(m.IslemNo)).ToDictionaryAsync(m => m.IslemNo, ct);
+        var added = 0;
 
-        foreach (var m in fresh)
+        foreach (var m in items.DistinctBy(m => m.IslemNo))
         {
-            db.CardTransactions.Add(new CardTransaction
+            var provisional = m.DonemDegeri == CardPeriods.Provision;
+            if (!existing.TryGetValue(m.IslemNo, out var row))
             {
-                CardId = card.Id,
-                IslemNo = m.IslemNo,
-                OccurredAt = m.Tarih,
-                Amount = m.Tutar,
-                Currency = m.ParaBirimi,
-                Direction = m.BrcAlc,
-                InstallmentCount = m.ToplamTaksitSayisi ?? 1,
-                InstallmentPeriod = m.TaksitDonemi,
-                TotalInstallmentAmount = m.ToplamTaksitTutari,
-                // Kart hareketinde işlem türü ve ayrı işyeri alanı yok; alışverişte açıklama yalnız işyeri adı (Tablo 25).
-                DescriptionRaw = Masking.Truncate(m.Aciklama, 512),
-                Mcc = m.Mcc is { Length: 4 } mcc ? mcc : null,
-                OrigAmount = m.Doviz?.OrijinalTutar,
-                OrigCurrency = m.Doviz?.OrijinalParaBirimi,
-                DonemDegeri = m.DonemDegeri,
-                // Kesinleşme eşleştirmesi ve iptal İP4-3d-5b'de (D1).
-                IsProvisional = m.DonemDegeri == CardPeriods.Provision,
-                Status = m.DonemDegeri == CardPeriods.Provision ? CardTransactionStatus.Pending : CardTransactionStatus.Posted,
-            });
+                row = new CardTransaction { CardId = card.Id, IslemNo = m.IslemNo, Currency = m.ParaBirimi, Direction = m.BrcAlc };
+                Fill(row, m);
+                row.IsProvisional = provisional;
+                row.Status = provisional ? CardTransactionStatus.Pending : CardTransactionStatus.Posted;
+                row.LastSeenInProvisionAt = provisional ? now : null;
+                db.CardTransactions.Add(row);
+                added++;
+                continue;
+            }
+
+            switch (row.Status, provisional)
+            {
+                case (CardTransactionStatus.Pending or CardTransactionStatus.Cancelled, false):
+                    // Aynı numarayla kesinleşti: yerinde posted, kesin tutar ve tarih bankadan.
+                    Fill(row, m);
+                    (row.IsProvisional, row.Status, row.SettledByCardTransactionId) = (false, CardTransactionStatus.Posted, null);
+                    break;
+                case (CardTransactionStatus.Pending or CardTransactionStatus.Cancelled, true):
+                    Fill(row, m);
+                    (row.Status, row.LastSeenInProvisionAt) = (CardTransactionStatus.Pending, now);
+                    break;
+                case (CardTransactionStatus.Posted, false):
+                    row.DonemDegeri = m.DonemDegeri; // dönem içinden ekstreye geçti
+                    break;
+                // posted satır 99'da tekrar görünmez; settled satırın yerini kesin satır aldı: dokunulmaz.
+            }
         }
         await db.SaveChangesAsync(ct);
-        return fresh.Count;
+        return added;
+    }
+
+    private static void Fill(CardTransaction row, HhsCardTransaction m)
+    {
+        row.OccurredAt = m.Tarih;
+        row.Amount = m.Tutar;
+        row.Currency = m.ParaBirimi;
+        row.Direction = m.BrcAlc;
+        row.InstallmentCount = m.ToplamTaksitSayisi ?? 1;
+        row.InstallmentPeriod = m.TaksitDonemi;
+        row.TotalInstallmentAmount = m.ToplamTaksitTutari;
+        // Kart hareketinde işlem türü ve ayrı işyeri alanı yok; alışverişte açıklama yalnız işyeri adı (Tablo 25).
+        row.DescriptionRaw = Masking.Truncate(m.Aciklama, 512);
+        row.Mcc = m.Mcc is { Length: 4 } mcc ? mcc : null;
+        row.OrigAmount = m.Doviz?.OrijinalTutar;
+        row.OrigCurrency = m.Doviz?.OrijinalParaBirimi;
+        row.DonemDegeri = m.DonemDegeri;
     }
 
     /// <summary>Hem veritabanında hem de aynı parti içinde tekrar edenleri ayıklar.</summary>

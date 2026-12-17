@@ -223,7 +223,7 @@ public class SyncTests(ApiFactory factory)
         Assert.Equal(SyncStatus.Succeeded, await ScheduledAsync(c.ConsentId));
 
         var periods = c.Bank.Calls.Where(x => x.Path.StartsWith("/kartlar/K1/kart-hareketleri")).Select(x => x.Path.Split("donemDegeri=")[1]);
-        Assert.Equal(["0", "99", "-1"], periods);
+        Assert.Equal(["0", "99"], periods); // -1 ilk yüklemede çekildi, yeni kesim yok (D6)
         await using var db = factory.CreateDbContext();
         Assert.True(await db.CardTransactions.AnyAsync(m => m.IslemNo == "C-NEW" && db.Cards.Any(k => k.Id == m.CardId && k.ConsentId == c.ConsentId)));
     }

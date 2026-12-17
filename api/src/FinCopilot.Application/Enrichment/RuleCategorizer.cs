@@ -1,3 +1,4 @@
+using FinCopilot.Domain.BankData;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Domain.Enrichment;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,9 @@ public sealed class RuleCategorizer(IAppDbContext db)
             .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null)
             .ToListAsync(ct);
         var cardTxs = await db.CardTransactions
-            .Where(t => cardIds.Contains(t.CardId) && t.CategoryId == null)
+            // Provizyon da kategorize edilir (D1); kesinleşmiş/iptal satırlar toplamlara girmediği için atlanır.
+            .Where(t => cardIds.Contains(t.CardId) && t.CategoryId == null
+                && (t.Status == CardTransactionStatus.Posted || t.Status == CardTransactionStatus.Pending))
             .ToListAsync(ct);
         if (accountTxs.Count == 0 && cardTxs.Count == 0) return new(0, 0);
 

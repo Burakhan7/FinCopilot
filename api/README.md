@@ -71,6 +71,13 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   kredi kartı ilk yüklemede 0, 99, -1…-12 (ekstresi olmayan döneme gelince durur: `StatementNotCreated`), zamanlı senkronda
   0, 99, -1, kullanıcı yenilemesinde boşluğu kapsayacak kadar geçmiş dönem; banka kartı her zaman 0 ve -1. 1…18 çekilmez
   (D7). Kart sorguları aynı senkronun içinde, ayrıca sistem sorgusu yok (D6).
+- D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
+  senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.
+- Provizyon (D1, `ProvisionSettler`): 99 satırları `pending`. Aynı `islemNo` kesin dönemde gelirse yerinde `posted`; numara
+  değişirse aynı yön + normalize işyeri + tutar + ±`Provision:MatchWindowDays` (3) gün (dövizde orijinal tutar aynıysa TL'de
+  `Provision:FxTolerance` %3) tek aday → `settled` (kategori kesin satıra taşınır, kullanıcınınki korunur); birden çok aday →
+  `pending`. 99'da görünmeyen ve son görülmesinden `Provision:CancelAfterDays` (10) gün geçen → `cancelled` (silinmez).
+  Toplamlara `posted` + `pending` girer.
 - Kart detayı (08) yalnız kredi kartında; borçlar uygulamada pozitif (bankada eksi). Banka kartı 09 satırları 2b girdisi:
   saklanır ama ana sayfada ve kategorizasyonda sayılmaz (harcamanın kaydı hesap hareketi). MCC, dönem ve taksit dönemi
   İP4-3d-5 migration'ıyla saklanacak.

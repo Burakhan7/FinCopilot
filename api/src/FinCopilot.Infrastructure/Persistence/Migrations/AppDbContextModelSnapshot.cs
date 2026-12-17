@@ -234,6 +234,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4)")
                         .HasColumnName("kart_turu");
 
+                    b.Property<DateOnly?>("LastClosedPeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("last_closed_period_end");
+
                     b.Property<string>("SonNo")
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)")
@@ -475,6 +479,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("islem_no");
+
+                    b.Property<DateTimeOffset?>("LastSeenInProvisionAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_seen_in_provision_at");
 
                     b.Property<Guid?>("MatchedTransactionId")
                         .HasColumnType("uniqueidentifier")
