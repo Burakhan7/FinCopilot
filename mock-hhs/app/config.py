@@ -49,6 +49,10 @@ CREDIT_PERIODS = set(range(-12, 19)) | {99}  # kredi kartı donemDegeri; banka k
 PROVISION_DAYS = int(os.getenv("MOCK_HHS_PROVISION_DAYS", "2"))  # son N gündeki alışveriş provizyonda (99)
 # Provizyon kesinleşince aynı islemNo ile mi gelir? Spesifikasyonda yok (doğrulanmalı); iki durum da üretilebilir.
 PROVISION_SAME_ISLEMNO = os.getenv("MOCK_HHS_PROVISION_SAME_ISLEMNO", "1") == "1"
+# Dövizli provizyonun TL tutarı kesinleşmede kurla değişir (sentetik oran; gerçek fark bankaya göre).
+PROVISION_FX_DRIFT = float(os.getenv("MOCK_HHS_PROVISION_FX_DRIFT", "0.015"))
+# İptal edilen provizyon (otel, akaryakıt ön provizyonu): 99'da görünür, hiç kesinleşmez. Kart başına günlük olasılık.
+PROVISION_VOID_RATE = float(os.getenv("MOCK_HHS_PROVISION_VOID_RATE", "0.25"))
 # Hassas kelime maskesi: "ilk3" (ilk 3 harf yıldız: ***Z) ya da "tam" (bütün kelime). Gerçek biçim doğrulanmalı.
 MASK_STYLE = os.getenv("MOCK_HHS_MASK_STYLE", "ilk3")
 MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}

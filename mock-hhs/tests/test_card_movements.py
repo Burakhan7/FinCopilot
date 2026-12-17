@@ -8,7 +8,7 @@ from app import config
 from app.config import TR_TZ
 from app.generator.engine import Simulator
 from app.generator.personas import PERSONAS
-from app.generator.store import PURCHASE_KINDS, card_period, dataset, map_card_tx, mask
+from app.generator.store import PURCHASE_KINDS, _provisional_view, card_period, dataset, map_card_tx, mask
 
 from .test_consent_flow import client  # noqa: F401
 from .test_data_endpoints import AMOUNT, connect, hdr
@@ -109,10 +109,10 @@ def test_every_movement_in_exactly_one_period():
     now = datetime.now(TR_TZ)
     for tckn in PERSONAS:
         for card in dataset(tckn).cards.values():
-            seen = [id(m) for _, m in collect(card, now) if m.get("islemNo") and "T" not in m["islemNo"][8:]]
-            seen += [id(m) for m in card_period(card, 99, now)["items"]]
+            seen = [m["islemNo"] for _, m in collect(card, now) if m.get("islemNo") and "T" not in m["islemNo"][8:]]
+            seen += [m["islemNo"] for m in card_period(card, 99, now)["items"] if not m.get("_voided")]
             visible = [m for m in card.movements if m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1]
-            assert sorted(seen) == sorted(id(m) for m in visible)
+            assert sorted(seen) == sorted(m["islemNo"] for m in visible)
 
 
 def test_provision_period(client, monkeypatch):
@@ -138,3 +138,26 @@ def test_sort_filter_and_page_size(client):
     r = get(client, tok, donemDegeri=-1, brcAlc="A")
     assert all(m["borcAlacak"] == "A" for m in r.json()["hareketBilgileri"])
     assert get(client, tok, donemDegeri=-1, syfKytSayi=101).status_code == 400
+
+
+def test_fx_provision_shows_a_different_try_amount():
+    now = datetime.now(TR_TZ)
+    fx = next(m for t in PERSONAS for c in dataset(t).cards.values() for m in c.movements if m["dovizBilgisi"])
+    view = _provisional_view(fx)
+    assert view["islemNo"] == fx["islemNo"] and view["dovizBilgisi"] == fx["dovizBilgisi"]
+    drift = view["islemTutari"] / fx["islemTutari"] - 1
+    assert abs(drift - D(str(config.PROVISION_FX_DRIFT))) < D("0.001")
+
+
+def test_voided_provisions_never_settle(monkeypatch):
+    monkeypatch.setattr(config, "PROVISION_VOID_RATE", 1.0)
+    now = datetime.now(TR_TZ)
+    card = dataset(MEHMET).cards["K9001-MK-01"]
+    voided = [m for m in card_period(card, 99, now)["items"] if m.get("_voided")]
+    assert voided and all(m["mcc"] and m["islemNo"].endswith("V01") for m in voided)
+    later = now + timedelta(days=config.PROVISION_DAYS + 1)  # süresi geçince 99'dan düşer, başka döneme de girmez
+    assert not [m for m in card_period(card, 99, later)["items"] if m["islemNo"] in {v["islemNo"] for v in voided}]
+    settled = {m["islemNo"] for _, m in collect(card, later)}
+    assert not settled & {v["islemNo"] for v in voided}
+    monkeypatch.setattr(config, "PROVISION_VOID_RATE", 0.0)
+    assert not [m for m in card_period(card, 99, now)["items"] if m.get("_voided")]

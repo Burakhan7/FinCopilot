@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import calendar
 import hashlib
+import random
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal as D
@@ -204,7 +205,8 @@ def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY"
     st = sts[-1] if sts else None
     current = card_period(card_state, 0, now)
     nxt = date.fromisoformat(current["env"]["donemBitisTarihi"][:10])
-    moves = current["items"] + card_period(card_state, 99, now)["items"]
+    # İptal edilecek ön provizyonlar dönem içi toplama girmez (sentetik sadeleştirme).
+    moves = current["items"] + [m for m in card_period(card_state, 99, now)["items"] if not m.get("_voided")]
     net = sum(((m["islemTutari"] if m["borcAlacak"] == "A" else -m["islemTutari"]) for m in moves), D("0"))
     remaining = (st["donemBorcu"] - st["odenen"]) if st else D("0")
     remaining_min = max(D("0"), st["asgariOdeme"] - st["odenen"]) if st else D("0")
@@ -315,6 +317,40 @@ def is_provisional(mv: dict, last_cut: date | None, now: datetime) -> bool:
             and (last_cut is None or when.date() > last_cut))
 
 
+VOID_MERCHANTS = [("HILTON OTEL ON PROVIZYON", "7011"), ("SHELL AKARYAKIT ON ODEME", "5542"),
+                  ("ENTERPRISE ARAC KIRALAMA", "7512")]
+
+
+def _provisional_view(m: dict) -> dict:
+    """Dövizli provizyonda TL tutarı kesinleşmede kurla değişir: 99'da `PROVISION_FX_DRIFT` kadar farklı gösterilir."""
+    from .. import config
+    if not m["dovizBilgisi"] or not config.PROVISION_FX_DRIFT:
+        return m
+    return {**m, "islemTutari": (m["islemTutari"] * D(str(1 + config.PROVISION_FX_DRIFT))).quantize(D("0.01"))}
+
+
+def voided_provisions(card_state, now: datetime) -> list[dict]:
+    """Hiç kesinleşmeyen (iptal edilen) provizyonlar: yalnız 99'da, `PROVISION_DAYS` boyunca görünür; dönem içine,
+    ekstreye ve bakiyeye girmez. Gün ve kart başına ayrı rng: ana sentetik veri değişmez."""
+    from .. import config
+    out = []
+    for back in range(config.PROVISION_DAYS + 1):
+        d = now.date() - timedelta(days=back)
+        prng = random.Random(f"{card_state.meta['ref']}:void:{d.isoformat()}")
+        if prng.random() >= config.PROVISION_VOID_RATE:
+            continue
+        name, mcc = prng.choice(VOID_MERCHANTS)
+        when = datetime.combine(d, time(prng.randint(8, 21), prng.randint(0, 59)), TR_TZ)
+        if not (now - timedelta(days=config.PROVISION_DAYS) < when <= now):
+            continue
+        out.append({"islemNo": f"{d:%Y%m%d}{card_state.meta['last4']}V01", "islemTarihi": when,
+                    "islemTutari": D(prng.randint(500, 3000)), "islemParaBirimi": "TRY", "_kind": "ALISVERIS",
+                    "islemAciklama": name, "internet": False, "dovizBilgisi": None, "mcc": mcc,
+                    "toplamTaksitTutari": None, "toplamTaksitSayisi": None, "taksitDonemi": None, "borcAlacak": "B",
+                    "_voided": True})
+    return out
+
+
 def card_period(card_state, donem: int, now: datetime) -> dict:
     """Kredi kartı `donemDegeri` görünümü (Tablo 25 zarfı + hareketler, sırasız).
 
@@ -351,6 +387,8 @@ def card_period(card_state, donem: int, now: datetime) -> dict:
                    and (m["islemTarihi"] <= now or (m["taksitDonemi"] or 1) > 1)]
         prov = {id(m) for m in current if is_provisional(m, last_cut, now)}
         items = [m for m in current if (id(m) in prov) == (donem == 99)]
+        if donem == 99:
+            items = [_provisional_view(m) for m in items] + voided_provisions(card_state, now)
         env.update(donemBaslangicTarihi=iso(start), donemBitisTarihi=iso(end))
     else:
         start, end = future[donem] + timedelta(days=1), future[donem + 1]
