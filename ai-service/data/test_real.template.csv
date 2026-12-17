@@ -1,0 +1,5 @@
+kind,description,counterparty,islTur,islAmc,direction,kanal,amount,label
+card,ORNEK MARKET 1234 ISTANBUL,,ALISVERIS,,B,,245.90,market
+account,ORNEK ECZANESI ANKARA,,UYE_ISYERI_ISLEMLERI,,B,,180.00,saglik-kozmetik
+account,FAST GIDEN - AD SOYAD - kira,AD SOYAD,FAST,,B,,12000.00,kira
+account,EFT - ORNEK YAZILIM A.S. - MAAS,ORNEK YAZILIM A.S.,EFT,,A,,45000.00,maas

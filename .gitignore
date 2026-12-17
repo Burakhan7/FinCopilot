@@ -53,3 +53,9 @@ GoogleService-Info.plist
 models/*.bin
 models/*.gguf
 data/raw/
+
+# ai-service: eğitilmiş modeller, değerlendirme önbelleği ve gerçek ekstrelerden test seti (kişisel harcama verisi)
+ai-service/eval/cache/
+ai-service/data/test_real.csv
+ai-service/data/test_real*.xlsx
+ai-service/eval/confusion_test.csv

@@ -1,41 +1,47 @@
 # ai-service
 
-FinCopilot'un Python FastAPI servisi. Şimdilik: işlem kategorizasyonunun **ML** ve **LLM yedeği** aşamaları (İP4-3).
-Kesin kurallar (kendi hesapları arası, kullanıcı kuralı, islAmc, islTur, işyeri eşleştirme) .NET'te çalışır (K2);
+FinCopilot'un Python FastAPI servisi. Yapay zekâ **tamamen yereldir**, servis internete çıkmaz (karar: 14.12.2026).
+İki ayrı parçası var:
+
+1. **Kategorizasyon modeli** (bu klasörde, hazır): BERTurk uncased, kendi verimizle eğitilmiş.
+2. **Sohbet modeli** (İP6'da eklenecek): backend'in okuma araçlarını çağırabilen yerel bir LLM.
+
+Kesin kurallar (kendi hesapları arası, kullanıcı kuralı, islAmc, islTur, kurum adı, işyeri listesi) .NET'te çalışır (K2);
 buraya yalnızca onların karar veremediği işlemler gelir. Tasarım: [docs/ip4-ip5-plan.md](../docs/ip4-ip5-plan.md).
+Sonuçlar: [docs/degerlendirme/ip4-sonuclar.md](../docs/degerlendirme/ip4-sonuclar.md).
 
 ```
 app/main.py          FastAPI: GET /health, POST /categorize
 app/config.py        ortam değişkenleri (tablo aşağıda)
 app/normalizer.py    açıklama normalizasyonu (.NET DescriptionNormalizer'ın birebir karşılığı)
 app/features.py      model girdisi: normalize metin + yapısal alanlar (tür, islTur, islAmc, yön, kanal, tutar kovası)
-app/model.py         K3: TF-IDF karakter 2–5 + kelime 1–2 n-gram + yapısal alanlar → LogisticRegression
-app/categorizer.py   ML → (LLM) → none kaskadı
-app/llm_fallback.py  K4: Gemini yedeği (varsayılan kapalı)
-app/pii.py           LLM'e gidecek metinden kişi adı, TCKN, IBAN, numara ayıklama
+app/bert.py          varsayılan model: BERTurk
+app/model.py         model yükleme + karşılaştırma modeli (TF-IDF + LogisticRegression)
 app/categories.py    K1 kategori listesi (.NET CategoryCatalog ile aynı slug'lar)
-train/               veri okuma, çoğaltma (lexicon.py sektör sözlüğü, augment.py), eğitim, generate_names.py (Gemini, bir kerelik)
-eval/                değerlendirme (rapor: eval/report.md)
-data/                labels_synthetic.csv (Mock üreteci), augment_names.csv (Gemini adları), holdout_manual.csv (elle set)
-models/              categorizer.joblib (git'e girmez; train ile üretilir)
+train/               veri okuma, çoğaltma (lexicon.py, augment.py), train_bert.py (varsayılan), train.py (TF-IDF)
+eval/                evaluate.py (rapor), bilge.py (karşılaştırma modeli), test_set.py (anonimlik denetimi)
+data/                labels_synthetic.csv, augment_names.csv, dev_manual.csv, test_real.template.csv
+models/              berturk/ (git'e girmez; eğitimle üretilir)
 ```
 
 ## Çalıştırma (yerel)
 
-Python **3.12 veya üstü** gerekir (kilitteki numpy 2.5). Windows'ta 3.11 varsa: `py -3.13 -m venv .venv`.
+Python **3.12 veya üstü** gerekir. Windows'ta: `py -3.13 -m venv .venv`.
 
 ```powershell
 cd ai-service
 py -3.13 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.lock
-python -m train.train                         # → models/categorizer.joblib (~10 sn)
+# Eğitim için ekran kartlı PyTorch (NVIDIA); yalnız servis için gerekmez
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 --force-reinstall --no-deps
+python -m train.train_bert                    # → models/berturk/ (~3 dk; ilk seferde 445 MB temel model iner)
 $env:AI_SERVICE_KEY = "dev-ai-key"
 uvicorn app.main:app --port 8070              # Swagger: http://localhost:8070/docs
-pytest -q
+pytest -q                                     # eğitilmiş model gerektirmez
 ```
 
-Docker (model imaj oluşturulurken, kilitli sürümlerle eğitilir):
+Docker (önce model eğitilmiş olmalı, imaja kopyalanır):
 
 ```powershell
 docker build -t fincopilot-ai-service ai-service
@@ -45,12 +51,8 @@ docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=dev-ai-key fincopilot-ai-service
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `AI_SERVICE_KEY` | (zorunlu) | `X-Service-Key` başlığında beklenen anahtar (.NET: `AiService:Key`). Yoksa servis açılmaz |
-| `AI_MODEL_PATH` | `models/categorizer.joblib` | Model dosyası. Yoksa servis açılır, `/health` `degraded`, `/categorize` 503 |
-| `AI_ML_THRESHOLD` | `0.60` | ML güveni bunun altındaysa LLM'e (açıksa) gider, yoksa `none` |
-| `AI_LLM_ENABLED` | `false` | Gemini yedeği |
-| `GEMINI_API_KEY` | – | LLM açık ama anahtar yoksa yedek kapalı çalışır (uyarı loglanır) |
-| `AI_LLM_MODEL` | `gemini-3.5-flash-lite` | Gemini model adı |
-| `AI_LLM_TIMEOUT_MS` | `20000` | Tek LLM çağrısının zaman aşımı |
+| `AI_MODEL_PATH` | `models/berturk` | Klasör → BERTurk, `.joblib` dosyası → TF-IDF. Yoksa servis açılır, `/health` `degraded`, `/categorize` 503 |
+| `AI_LOW_CONFIDENCE` | `0.60` | Güveni bunun altındaki tahminler `lowConfidence` işaretlenir |
 
 ## POST /categorize
 
@@ -58,55 +60,103 @@ docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=dev-ai-key fincopilot-ai-service
 
 ```json
 // istek
-{"items":[{"id":"7f3c…","kind":"card","description":"SHELL PETROL A.S.","counterparty":null,
+{"items":[{"id":"7f3c…","kind":"card","description":"ORNEK PETROL A.S.","counterparty":null,
            "islTur":"ALISVERIS","islAmc":null,"direction":"B","kanal":null,"amount":"2150.00"}]}
 // yanıt
-{"modelVersion":"cat-2026-12-07-994c8abb","items":[{"id":"7f3c…","category":"akaryakit","confidence":0.9958,
-  "stage":"ml","merchantName":null,"mlCategory":"akaryakit","mlConfidence":0.9958}]}
+{"modelVersion":"berturk-2026-12-14-…","items":[{"id":"7f3c…","category":"akaryakit","confidence":0.9958,
+  "lowConfidence":false}]}
 ```
 
-- `stage`: `ml` (güven ≥ eşik) · `llm` (eşik altı, LLM açık ve listedeki bir kategoriyi döndürdü) · `none`.
-- `none` → kategori yöne göre `diger` (B) ya da `diger-gelir` (A), güven 0. Gelirin gider sayılmaması için yön kullanılır.
-- `merchantName`: yalnızca LLM doldurur (işyerinin sade adı; .NET güven ≥ 0,8 ise `merchant_aliases`'a önbellekler, İP4-4).
-- `mlCategory` / `mlConfidence`: ML'in eşik altında kalsa da verdiği tahmin. Aşama bazlı değerlendirme, eşik ayarı ve
-  kullanıcı düzeltmesi kaydı (`category_corrections`) için.
-- 503 `model_not_loaded`: model dosyası yok ya da başka scikit-learn sürümüyle eğitilmiş.
+- `category`: her zaman modelin en olası tahmini. `lowConfidence` ise uygulama tahmini gösterir, kullanıcıdan onay ister.
+- 503 `model_not_loaded`: model klasörü yok, yarım ya da (TF-IDF'te) başka scikit-learn sürümüyle eğitilmiş.
 
-## LLM yedeği ve kişisel veri (K4)
+## Modeller
 
-Kapalıyken hiçbir veri dışarı gitmez. Açıkken eşik altı kalemler 50'lik partilerle Gemini'ye gider; gönderilen:
-maskelenmiş normalize açıklama, şirketse karşı taraf, tür/yön/islTur ve tutar kovası (2'nin kuvveti). Gönderilmeyen:
-işlem kimliği (yerine sıra no), tam tutar, kişi adı (`[KISI]`), TCKN/IBAN/hesap/kart/telefon (6+ rakamlı token).
-Havale/EFT/FAST'ta karşı taraf kişi ya da bilinmiyorsa kalem LLM'e hiç gitmez. Yanıt şemayla sınırlanır; listede
-olmayan kategori ya da bozuk yanıt atlanır, hata olursa kalemler `none` kalır.
+| Model | Rolü | Lisans |
+|---|---|---|
+| [BERTurk uncased](https://huggingface.co/dbmdz/bert-base-turkish-uncased) | Varsayılan | MIT |
+| TF-IDF + LogisticRegression | Karşılaştırma (önceki ML) | – |
+| [Bilge-embedding-1B](https://huggingface.co/BILGEM-AI/Bilge-embedding-1B) + LoRA | Karşılaştırma, serviste yok | [bilge-community-1.0](https://bilge.gov.tr/license) |
+
+Bilge ile geliştirilmiştir — https://bilge.gov.tr/license (yalnızca karşılaştırma modeli). Çalıştırmak için model
+sayfasındaki şartlar Hugging Face hesabıyla kabul edilir, `hf auth login` yapılır ve
+`pip install -r requirements-compare.txt` kurulur. Model kendi Python kodunu getirir; sürümü incelenen koda sabitlidir.
+
+Transformers'ın Hugging Face'ten ek "kernel" kodu indirmesi kapalıdır (`USE_HUB_KERNELS=NO`, `app/bert.py`).
+
+## İşyeri listesi
+
+Zincirler modele tahmin ettirilmez, .NET'teki `MerchantCatalog` tanır. İki kaynağı var:
+
+- Elle yazılmış kalıplar (Mock HHS şablonları, abonelikler, fatura kurumları, pazar yerleri).
+- `osm_brands.csv`: **OpenStreetMap**, Geofabrik Türkiye dosyası `turkey-261213.osm.pbf` (13.12.2026 tarihli).
+  © OpenStreetMap katkıcıları, [ODbL 1.0](https://www.openstreetmap.org/copyright); türetilmiş liste de ODbL altındadır.
+  `api/tools/brands/build_brands.py` üretir: `brand` etiketi en az 10 yerde geçen her marka, kategorisi OSM etiketinden
+  (yerlerin en az %70'i aynı kategorideyse; değilse işyeri tanınır, kategori modele kalır). Elle ekleme ya da çıkarma yok;
+  geliştirme ve test satırlarına bakılmadı. OSM fiziksel yerleri kapsar: yalnızca internetten satış yapanlar listede olmaz.
+
+**Liste donduruldu (14.12.2026).** Test seti bundan sonra toplanır, toplandıktan sonra listeye ekleme yapılmaz. Denetim:
+`.NET CatalogTests.Catalog_is_frozen`.
 
 ## Veri ve değerlendirme (K7)
 
-Eğitim verisi = sentetik + çoğaltma; elle set eğitime hiç girmez (ne de Docker imajına):
+Eğitim verisi (deterministik, `train/dataset.py`):
 
-- `data/labels_synthetic.csv`: `mock-hhs/scripts/export_labels.py` üretir. Etiket üretecin bildiği gerçek kategori,
-  `group` açıklamanın şablonu (110 şablon).
-- `train/lexicon.py` + `train/augment.py`: sektör sözlüğü (ECZANE, PETROL, KEBAP, OTEL, KIRTASIYE…; kategori bilgisinden
-  yazıldı) ad kökleriyle birleşip POS biçimine sokulur; kişiye/kişiden havale-EFT-FAST satırları. Deterministik.
-- `data/augment_names.csv`: Gemini ile **bir kez** üretilen kategori başına gerçekçi işyeri adları, repoya girer;
-  eğitim LLM'e bağlı değildir. Üretmek için:
-  ```powershell
-  $env:GEMINI_API_KEY = "..."
-  python -m train.generate_names        # elle setle birebir aynı çıkan adları atar, sayısını yazar
-  ```
-- `data/holdout_manual.csv`: şablonlarda olmayan 279 açıklama. Etiketler Claude taslağıdır, Mehmet kontrol edip
-  `checked` sütununu `evet` yapar (rapor kontrol edilenleri ayrıca gösterir). Eğitim ile elle setin normalize açıklama
-  kesişimi 0 olmalı: `tests/test_training.py` denetler.
+- `data/labels_synthetic.csv`: `mock-hhs/scripts/export_labels.py` üretir. Etiket üretecin bildiği gerçek kategori.
+- `train/lexicon.py` + `train/augment.py`: sektör sözlüğü ad kökleriyle birleşip POS biçimine sokulur; kişilerle ve
+  kurumlarla havale-EFT-FAST satırları.
+- `data/augment_names.csv`: kategori başına gerçekçi işyeri adları (1016). Aralık 2026'da bir kez Gemini ile üretildi
+  (betik: commit `186cc65`); ne eğitim ne servis dış bir hizmete bağlıdır.
 
-`python -m eval.evaluate` → `eval/report.md` (hedef: tam kaskadda doğruluk ≥ 0,90). Üç skor ayrı raporlanır:
-**yalnız ML**, **kurallar + ML**, **kurallar + ML + LLM** (`--llm`: eşik altı gerçekten Gemini'ye gider;
-`AI_LLM_ENABLED=true` ve `GEMINI_API_KEY` gerekir). Kurallar .NET'teki gerçek kural aşamalarıdır:
-`api/tools/FinCopilot.RuleEval` (`dotnet run` ile çağrılır, seed'ler bellekte, SQL gerekmez; .NET SDK yoksa ya da
-`--no-rules` ile kural skorları atlanır). Sentetikte şablon bazlı 5 katlı çapraz doğrulama (her satır kendi şablonunu
-görmemiş modelden), elle sette bütün eğitim verisiyle eğitilmiş model; eşik tablosu ve en sık hatalar.
+Değerlendirme setleri eğitime girmez (birebir kesişim 0, `tests/test_training.py`):
+
+- **Geliştirme seti** `data/dev_manual.csv`: 279 elle yazılmış açıklama. Hataları incelendiği için bağımsız kanıt değildir.
+- **Test seti** `data/test_real.csv`: gerçek ekstrelerden en az 100 satır. **Başarı kararı yalnızca buna göre verilir.**
+
+Rapor iki skoru ayrı verir: **(a)** bütün satırlar, zincirler dahil (hedef macro-F1 ≥ 0,90); **(b)** işyeri listede
+olmayan harcamalar, yani modelin kendi başarısı.
+
+```powershell
+python -m eval.evaluate                                # BERTurk + TF-IDF → docs/degerlendirme/ip4-sonuclar.md
+python -m eval.evaluate --models berturk,tfidf,bilge   # üç model (ilk sefer ~45 dk, sonra önbellekten)
+```
+
+.NET SDK gerekir: kurallar `api/tools/FinCopilot.RuleEval` ile gerçek koddan çalışır.
+
+### Test setini toplama
+
+1. `copy data\test_real.template.csv data\test_real.csv`, örnek satırları sil.
+2. Ekstrelerden **arka arkaya** satırlar al (ör. iki tam ay). Kolay ya da ilginç olanları seçme: skor (a) gerçek dağılımı ölçer.
+3. Kişi adlarını `AD SOYAD` yap; IBAN, kart, hesap, TCKN ve telefon numaralarını sil. İşyeri adını olduğu gibi bırak.
+4. Sütunlar: `kind` card/account · `direction` B (çıkan) / A (gelen) · `islTur` kartta `ALISVERIS`, banka kartıyla
+   harcamada `UYE_ISYERI_ISLEMLERI`, para gönderme/almada `HAVALE`/`EFT`/`FAST` · bilinmeyen alan boş.
+5. `label`: `app/categories.py`'deki slug'lardan biri. Modelin tahminine bakmadan ver.
+6. `python -m eval.test_set` biçimi ve kalan numaraları denetler (kişi adlarını bulamaz, onları sen kontrol et).
+
+**Banka Excel'inden** (hesap hareketleri; başlıkta Açıklama, İşlem Tutarı, Label): `Label` sütununu Excel'de doldur, sonra
+
+```
+pip install openpyxl
+python -m eval.import_statement --owner "Ad Soyad" data\test_real1.xlsx data\test_real2.xlsx data\test_real3.xlsx
+python -m eval.test_set
+```
+
+Dönüştürücü (`eval/import_statement.py`) yönü tutarın işaretinden, islTur'u açıklamadaki kesin sözcüklerden alır;
+kart/IBAN/uzun numaraları ve "GÖND: …", "BANKA/…-AD SOYAD/…" kalıplarındaki adları siler (hesap sahibininse
+`HESAP SAHIBI`). Serbest metindeki adlar (ör. "… HAVALE") kalabilir: çıktıya göz at. Bu ekstrelerde `transfer-giden`/
+`transfer-gelen` kullanıcının kendi hesapları arası diye işaretlendiği için `kendi-hesaplari-arasi`'na çevrilir.
+`--owner` çıktıya yazılmaz. Excel dosyaları da git'e girmez.
+
+Dosya kişisel harcama verisidir, git'e girmez (`.gitignore`). Test setinin hatalarına bakıp kural ya da liste
+değiştirilirse set bağımsızlığını yitirir; yenisi gerekir.
 
 ## Doğrulanması gerekenler
 
-- `AI_LLM_MODEL` varsayılanı (`gemini-3.5-flash-lite`): Aralık 2026'da `gemini-2.5-flash` yeni kullanıcılara kapalıydı (404), API bu modeli önerdi. Ücretsiz kota sınırları ve Google'ın önerdiği Interactions API'ye geçiş gerekip gerekmediği kontrol edilmeli.
-- `app/pii.py` kişi/şirket ayrımı belirteç listesine dayanır (LTD, STI, AS, …); gerçek banka verisindeki
-  karşı taraf yazımlarıyla kontrol edilmeli.
+- Gerçek banka ekstrelerinde kurum adlarının yazımı (.NET `OrganizationRules` belirteçleri: SITESI YONETIMI, VERGI
+  DAIRESI, A.S., LTD STI…).
+- Excel'den alınan test setinde islTur bankanın ÖHVPS yanıtından değil, açıklamadaki sözcüklerden türetilir
+  (POS → `UYE_ISYERI_ISLEMLERI`, ATM → `PARA_CEKME`, FAST/EFT/HAVALE). Gerçek bankanın ÖHVPS'te aynı işlem için hangi
+  `islTur`'u verdiği doğrulanmalı; sözcük içermeyen havaleler (ör. "BANKA A.Ş./…-AD SOYAD/not") türsüz kalır, kurallar
+  bunlarda karar veremez.
+- Bilge kullanım şartları ile lisansı, çıktıların başka model eğitiminde kullanımı konusunda farklı şeyler söylüyor.
+  Biz Bilge çıktısıyla eğitim yapmıyoruz; ileride gerekirse netleştirilmeli.

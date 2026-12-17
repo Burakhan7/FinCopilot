@@ -1,63 +1,99 @@
-"""Kategorizasyonun değerlendirmesi (K7). Hedef: tam kaskadda (kurallar + ML + LLM) doğruluk ≥ 0,90.
+"""Kategorizasyonun değerlendirmesi (K7) → docs/degerlendirme/ip4-sonuclar.md
+
+Sistem: gerçek .NET kuralları (api/tools/FinCopilot.RuleEval) karar verir, veremediklerini model tahmin eder.
+Karşılaştırılan modeller: `berturk` (varsayılan), `tfidf` (önceki ML), `bilge` (isteğe bağlı, requirements-compare.txt).
 
 Setler:
-1. Sentetik (Mock üreteci): şablon grubuna göre 5 katlı çapraz doğrulama (GroupKFold). Her satır, kendi şablonunu
-   hiç görmemiş bir modelle tahmin edilir; çoğaltma verisi (train/augment.py) her katta eğitime eklenir.
-2. Elle set (data/holdout_manual.csv): bütün eğitim verisiyle eğitilmiş model. Eğitime hiç girmez.
-   Etiketi kontrol edilmiş (checked=evet) satırlar ayrıca raporlanır.
+- Geliştirme (data/dev_manual.csv): eğitime girmez ama hataları incelendi; iyileştirmeleri izlemek için.
+- Test (data/test_real.csv): gerçek ekstrelerden bağımsız set. Başarı kararı yalnızca buna göre verilir.
 
-Skorlar (ayrı ayrı):
-- Yalnız ML: eşiksiz ve eşikli (eşik altı → diger / diger-gelir).
-- Kurallar + ML: önce gerçek .NET kural aşamaları (api/tools/FinCopilot.RuleEval: kendi hesapları arası, islAmc,
-  islTur, işyeri eşleştirme), karar veremedikleri ML'e, eşik altı → diger / diger-gelir.
-- Kurallar + ML + LLM: `--llm` ile eşik altı kalemler gerçekten Gemini'ye gider (AI_LLM_ENABLED=true, GEMINI_API_KEY).
-
-Kural aracı için .NET SDK gerekir (`dotnet run`); yoksa ya da `--no-rules` verilirse kural skorları atlanır.
+Skorlar: (a) bütün satırlar (gerçek dağılım, zincirler dahil), hedef macro-F1 ≥ 0,90;
+         (b) yalnızca işyeri listede olmayan harcamalar (modelin kendi başarısı).
 
     cd ai-service
-    python -m eval.evaluate                      # → eval/report.md, eval/confusion_*.csv
-    python -m eval.evaluate --llm
+    python -m eval.evaluate                                # berturk + tfidf
+    python -m eval.evaluate --models berturk,tfidf,bilge
+
+Eğitim üç tohumla yapılır; tahminler eval/cache/ altında saklanır (anahtar: eğitim verisi + set karması), veri
+değişmedikçe yeniden eğitilmez.
 """
 from __future__ import annotations
 
 import argparse
 import csv
-import os
+import json
 import shutil
 import subprocess
 import tempfile
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
+import numpy as np
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
-from sklearn.model_selection import GroupKFold
 
-from app import llm_fallback
 from app.categories import fallback_for
-from app.config import Settings
-from app.features import text_of, to_record
-from app.normalizer import normalize
-from train import augment, dataset
-from train.train import train
+from app.features import text_of
+from eval import test_set
+from train import dataset
 
 HERE = Path(__file__).resolve().parent
-RULE_TOOL = dataset.ROOT.parent / "api" / "tools" / "FinCopilot.RuleEval" / "FinCopilot.RuleEval.csproj"
-THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+REPO = dataset.ROOT.parent
+RULE_TOOL = REPO / "api" / "tools" / "FinCopilot.RuleEval" / "FinCopilot.RuleEval.csproj"
+REPORT = REPO / "docs" / "degerlendirme" / "ip4-sonuclar.md"
+CACHE = HERE / "cache"
 TARGET = 0.90
+LOW_CONFIDENCE = 0.60
+THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+MODELS = {"berturk": "BERTurk uncased (varsayılan)", "tfidf": "TF-IDF + LogisticRegression",
+          "bilge": "Bilge-embedding-1B + LoRA"}
+Prediction = tuple[str, float]
 
 
-# ---------------------------------------------------------------- aşamalar
-def predict(pipeline, rows):
-    proba = pipeline.predict_proba([to_record(i) for i in dataset.items(rows)])
-    classes = list(pipeline.classes_)
-    return [(classes[j], float(proba[k, j])) for k, j in enumerate(proba.argmax(axis=1))]
+# ---------------------------------------------------------------- tahminler
+def _fit_predict(name: str, training: list[dict], sets: list[list[dict]], seed: int) -> list[list[Prediction]]:
+    if name == "tfidf":
+        from app.model import CategoryModel
+        from train.train import train
+        model = CategoryModel({"pipeline": train(training, 4.0), "version": "eval"})
+    elif name == "berturk":
+        from app.bert import BertCategoryModel
+        from train import train_bert
+        net, tokenizer, classes = train_bert.train(training, seed)
+        model = BertCategoryModel(net, tokenizer, train_bert.manifest(training, classes, seed))
+    else:
+        from eval import bilge
+        return bilge.fit_predict(training, sets, seed)
+    return [model.predict(dataset.items(rows)) for rows in sets]
 
 
-def run_rules(rows: list[dict]) -> list[str | None] | None:
-    """Her satır için kuralın kategorisi (karar yoksa None). Araç çalışmazsa None."""
-    if shutil.which("dotnet") is None or not RULE_TOOL.exists():
-        print("Kural aracı çalıştırılamıyor (dotnet ya da api/tools yok); kural skorları atlanıyor.")
-        return None
+def predictions(name: str, training: list[dict], sets: dict[str, list[dict]], seeds: list[int],
+                cache: Path = CACHE, fit=_fit_predict) -> dict[str, list[list[Prediction]]]:
+    """set adı → tohum başına tahminler. TF-IDF deterministiktir, tek kez eğitilir."""
+    train_key = dataset.rows_sha256(training)[:12]
+    out: dict[str, list[list[Prediction]]] = {k: [] for k in sets}
+    for seed in (seeds[:1] if name == "tfidf" else seeds):
+        paths = {k: cache / f"{name}-s{seed}-{train_key}-{dataset.rows_sha256(rows)[:12]}.json"
+                 for k, rows in sets.items()}
+        missing = [k for k, p in paths.items() if not p.exists()]
+        if missing:
+            print(f"{name}, tohum {seed}: eğitiliyor ({', '.join(missing)})", flush=True)
+            cache.mkdir(parents=True, exist_ok=True)
+            for k, preds in zip(missing, fit(name, training, [sets[k] for k in missing], seed)):
+                # Önce geçici dosya, sonra yeniden adlandırma: yazarken durdurulursa yarım dosya önbellekte kalmaz.
+                tmp = paths[k].with_suffix(".tmp")
+                tmp.write_text(json.dumps(preds), encoding="utf-8")
+                tmp.replace(paths[k])
+        for k, p in paths.items():
+            out[k].append([(c, float(x)) for c, x in json.loads(p.read_text(encoding="utf-8"))])
+    return out
+
+
+# ---------------------------------------------------------------- kurallar
+def run_rules(rows: list[dict]) -> tuple[list[str | None], list[bool]]:
+    """Satır başına (kuralın kategorisi ya da None, işyeri listede mi)."""
+    if shutil.which("dotnet") is None:
+        raise SystemExit("Değerlendirme gerçek .NET kurallarını çalıştırır: .NET SDK gerekli.")
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = Path(tmp) / "in.csv", Path(tmp) / "out.csv"
         with src.open("w", encoding="utf-8", newline="") as f:
@@ -65,182 +101,163 @@ def run_rules(rows: list[dict]) -> list[str | None] | None:
             w.writerow(["id", "kind", "description", "counterparty", "islTur", "islAmc", "direction", "owner"])
             for i, r in enumerate(rows):
                 w.writerow([i, r["kind"], r["description"], r["counterparty"], r["islTur"], r["islAmc"],
-                            r["direction"], r.get("persona", "")])
+                            r["direction"], r.get("owner") or r.get("persona", "")])
         proc = subprocess.run(["dotnet", "run", "--project", str(RULE_TOOL), "-c", "Release", "--", str(src), str(dst)],
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
-            print(f"Kural aracı hata verdi ({proc.returncode}); kural skorları atlanıyor.\n{proc.stdout[-2000:]}"
-                  f"{proc.stderr[-2000:]}")
-            return None
+            raise SystemExit(f"Kural aracı hata verdi:\n{proc.stdout[-2000:]}{proc.stderr[-2000:]}")
         with dst.open(encoding="utf-8", newline="") as f:
-            out = {int(r["id"]): (r["rule_category"] or None) for r in csv.DictReader(f)}
-    return [out[i] for i in range(len(rows))]
+            out = {int(r["id"]): r for r in csv.DictReader(f)}
+    return ([out[i]["rule_category"] or None for i in range(len(rows))],
+            [bool(out[i]["merchant"]) for i in range(len(rows))])
 
 
-def cascade(rows, preds, threshold, rules=None, llm_results=None) -> list[str]:
-    out = []
-    for k, ((p, c), r) in enumerate(zip(preds, rows)):
-        if rules is not None and rules[k] is not None:
-            out.append(rules[k])
-        elif c >= threshold:
-            out.append(p)
-        elif llm_results is not None and str(k) in llm_results:
-            out.append(llm_results[str(k)].category)
-        else:
-            out.append(fallback_for(r["direction"]))
-    return out
+def cascade(rules: list[str | None], preds: list[Prediction]) -> list[str]:
+    return [r if r is not None else p for r, (p, _) in zip(rules, preds)]
 
 
-def ask_llm(llm, rows, preds, threshold, rules) -> dict:
-    items = dataset.items(rows)
-    low = [dict(items[k], id=str(k)) for k, (_, c) in enumerate(preds)
-           if c < threshold and (rules is None or rules[k] is None)]
-    return llm.classify(low) if low else {}
+def is_purchase(row: dict) -> bool:
+    """İşyeri harcaması: kart alışverişi ya da banka kartı (hesapta UYE_ISYERI_ISLEMLERI)."""
+    if row["direction"] != "B":
+        return False
+    return row["islTur"] == "UYE_ISYERI_ISLEMLERI" if row["kind"] == "account" else row["islTur"].endswith("ALISVERIS")
 
 
-# ---------------------------------------------------------------- rapor
-def macro_f1(y_true, y_pred) -> float:
-    return f1_score(y_true, y_pred, labels=sorted(set(y_true)), average="macro", zero_division=0)
+# ---------------------------------------------------------------- skorlar
+def macro_f1(y: list[str], pred: list[str]) -> float:
+    return float(f1_score(y, pred, labels=sorted(set(y)), average="macro", zero_division=0))
 
 
-def score_row(name, y, pred) -> str:
-    return f"| {name} | {accuracy_score(y, pred):.3f} | {macro_f1(y, pred):.3f} |"
+def interval(y: list[str], pred: list[str], samples: int = 1000) -> tuple[float, float]:
+    """Macro-F1'in %95 bootstrap aralığı: set küçük, tek sayı yanıltır."""
+    rng = np.random.default_rng(0)
+    ya, pa = np.array(y), np.array(pred)
+    scores = []
+    for _ in range(samples):
+        i = rng.integers(0, len(ya), len(ya))
+        scores.append(macro_f1(list(ya[i]), list(pa[i])))
+    low, high = np.percentile(scores, [2.5, 97.5])
+    return float(low), float(high)
 
 
-def section(title, rows, preds, threshold, rules, llm) -> list[str]:
-    y = dataset.labels(rows)
-    ml = [p for p, _ in preds]
-    lines = [f"## {title}", "", f"{len(rows)} satır, {len(set(y))} kategori.", "",
-             "| Skor | Doğruluk | Macro-F1 |", "|---|---|---|",
-             score_row("Yalnız ML (eşiksiz)", y, ml),
-             score_row(f"Yalnız ML (eşik {threshold:.2f}, altı → diğer)", y, cascade(rows, preds, threshold))]
-    if rules is not None:
-        lines.append(score_row(f"**Kurallar + ML** (eşik {threshold:.2f})", y, cascade(rows, preds, threshold, rules)))
-        lines.append(score_row("Kurallar + ML (eşiksiz)", y, cascade(rows, preds, 0.0, rules)))
-    llm_results = None
-    if llm is not None:
-        llm_results = ask_llm(llm, rows, preds, threshold, rules)
-        lines.append(score_row(f"**Kurallar + ML + LLM** (eşik {threshold:.2f})", y,
-                               cascade(rows, preds, threshold, rules, llm_results)))
-    else:
-        lines.append("| Kurallar + ML + LLM | – | – |")
-    lines.append("")
-    if llm is None:
-        lines += ["LLM skoru için: `AI_LLM_ENABLED=true`, `GEMINI_API_KEY` ve `python -m eval.evaluate --llm`.", ""]
-    else:
-        st = getattr(llm, "last_stats", {})
-        lines += [f"LLM: gönderilen {st.get('sent', '?')}, yanıt alınan {st.get('answered', len(llm_results))}, "
-                  f"hata nedeniyle yanıtsız {st.get('failed', '?')}, kişi/kimlik nedeniyle gönderilmeyen "
-                  f"{st.get('ineligible', '?')}.", ""]
-        if st.get("failed"):
-            lines += ["**Uyarı: bazı LLM çağrıları başarısız oldu; bu LLM skoru eksik ölçümdür.**", ""]
+def num(x: float) -> str:
+    return f"{x:.3f}".replace(".", ",")
 
-    if rules is not None:
-        decided = [k for k, r in enumerate(rules) if r is not None]
-        correct = sum(rules[k] == y[k] for k in decided)
-        lines += [f"Kurallar {len(decided)} satıra ({len(decided) / len(rows):.1%}) karar verdi, "
-                  f"doğruluğu {correct / max(1, len(decided)):.3f}. Kalan {len(rows) - len(decided)} satır ML'e gitti.", ""]
-    rest = [k for k in range(len(rows)) if rules is None or rules[k] is None]
-    lines += ["Eşik tablosu (ML'e giden satırlarda kapsama ve doğruluk; son sütun kurallar + ML kaskadı):", "",
-              "| Eşik | ML kapsama | ML kapsanan doğruluk | Kaskad doğruluk |", "|---|---|---|---|"]
-    for t in THRESHOLDS:
-        covered = [k for k in rest if preds[k][1] >= t]
-        acc = sum(preds[k][0] == y[k] for k in covered) / len(covered) if covered else 0
-        full = accuracy_score(y, cascade(rows, preds, t, rules))
-        lines.append(f"| {t:.1f} | {len(covered) / max(1, len(rest)):.1%} | {acc:.3f} | {full:.3f} |")
 
-    final = cascade(rows, preds, threshold, rules, llm_results)
-    errors = Counter((yt, p) for yt, p in zip(y, final) if yt != p).most_common(12)
-    if errors:
-        lines += ["", "En sık hatalar, son kaskad (gerçek → tahmin):", ""]
-        lines += [f"- {a} → {b}: {n}" for (a, b), n in errors]
-    lines += ["", "<details><summary>Sınıf bazında (son kaskad)</summary>", "", "```",
-              classification_report(y, final, labels=sorted(set(y)), zero_division=0), "```", "</details>", ""]
+def spread(values: list[float]) -> str:
+    mean = num(float(np.mean(values)))
+    return mean if len(values) == 1 else f"{mean} ({num(min(values))}–{num(max(values))})"
+
+
+def score_table(y: list[str], systems: list[tuple[str, list[list[str]]]], index: list[int]) -> list[str]:
+    yy = [y[i] for i in index]
+    lines = ["| Sistem | Doğruluk | Macro-F1 |", "|---|---|---|"]
+    for name, runs in systems:
+        sub = [[run[i] for i in index] for run in runs]
+        lines.append(f"| {name} | {spread([accuracy_score(yy, s) for s in sub])} | "
+                     f"{spread([macro_f1(yy, s) for s in sub])} |")
     return lines
 
 
-def write_confusion(path: Path, y, pred):
+def section(title: str, intro: str, rows: list[dict], preds: dict[str, list[list[Prediction]]], is_test: bool) -> list[str]:
+    y = dataset.labels(rows)
+    rules, listed = run_rules(rows)
+    everything = list(range(len(rows)))
+    unlisted = [i for i in everything if is_purchase(rows[i]) and not listed[i]]
+    systems = [("Yalnız kurallar (kalanı diğer)",
+                [[r if r is not None else fallback_for(t["direction"]) for r, t in zip(rules, rows)]])]
+    systems += [(f"Kurallar + {MODELS[m]}", [cascade(rules, p) for p in preds[m]]) for m in preds]
+
+    decided = [i for i in everything if rules[i] is not None]
+    correct = sum(rules[i] == y[i] for i in decided)
+    lines = [f"## {title}", "", intro, "",
+             f"{len(rows)} satır, {len(set(y))} kategori. Kurallar {len(decided)} satıra karar verdi, "
+             f"{correct} tanesi doğru; kalan {len(rows) - len(decided)} satır modele gitti.", "",
+             "### (a) Bütün satırlar", "", *score_table(y, systems, everything), ""]
+    default = next(iter(preds))
+    final = cascade(rules, preds[default][0])
+    f1, (low, high) = macro_f1(y, final), interval(y, final)
+    verdict = ""
+    if is_test:
+        verdict = f" Hedef (macro-F1 ≥ {num(TARGET)}) " + ("**tuttu**." if f1 >= TARGET else "**tutmadı**.")
+    lines += [f"{MODELS[default]}, ilk tohum: macro-F1 {num(f1)}, %95 güven aralığı {num(low)}–{num(high)}.{verdict}", "",
+              f"### (b) İşyeri listede olmayan harcamalar ({len(unlisted)} satır)", ""]
+    lines += score_table(y, systems[1:], unlisted) if unlisted else ["Böyle satır yok."]
+
+    to_model = [i for i in everything if rules[i] is None]
+    first = preds[default][0]
+    lines += ["", f"### Güven ({MODELS[default]}, ilk tohum, modele giden satırlar)", "",
+              "| Güven ≥ | Satır payı | Bu satırlarda doğruluk |", "|---|---|---|"]
+    for t in THRESHOLDS:
+        kept = [i for i in to_model if first[i][1] >= t]
+        acc = num(sum(first[i][0] == y[i] for i in kept) / len(kept)) if kept else "–"
+        lines.append(f"| {num(t)[:4]} | %{100 * len(kept) / max(1, len(to_model)):.0f} | {acc} |")
+
+    errors = Counter((a, b) for a, b in zip(y, final) if a != b).most_common(12)
+    lines += ["", "### En sık hatalar (gerçek → tahmin)", "", *[f"- {a} → {b}: {n}" for (a, b), n in errors]]
+    single = sorted(c for c, n in Counter(y).items() if n < 5)
+    if single:
+        lines += ["", f"5'ten az örneği olan kategoriler macro-F1'i çok oynatır: {', '.join(single)}."]
+    lines += ["", "<details><summary>Kategori bazında</summary>", "", "```",
+              classification_report(y, final, labels=sorted(set(y)), zero_division=0).rstrip(), "```", "", "</details>", ""]
+    write_confusion(HERE / f"confusion_{'test' if is_test else 'dev'}.csv", y, final)
+    return lines
+
+
+def write_confusion(path: Path, y: list[str], pred: list[str]) -> None:
     labels = sorted(set(y) | set(pred))
-    m = confusion_matrix(y, pred, labels=labels)
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["gercek\\tahmin", *labels])
-        for label, row in zip(labels, m):
+        for label, row in zip(labels, confusion_matrix(y, pred, labels=labels)):
             w.writerow([label, *row])
 
 
-def overlap_note(training: list[dict], manual: list[dict]) -> list[str]:
-    """Birebir kesişim 0 olmalı (testle denetlenir); ilk sözcük ortaklığı yalnızca bilgi için."""
-    train_texts = {text_of(r["description"], None) for r in training}
-    exact = sum(text_of(r["description"], None) in train_texts for r in manual)
-    first = {t.split()[0] for t in train_texts if t}
-    shared = sum((normalize(r["description"]).split() or [""])[0] in first for r in manual)
-    return [f"Eğitim–elle set kesişimi: normalize açıklama birebir {exact}; ilk sözcüğü eğitimde geçen "
-            f"{shared}/{len(manual)} (marka ya da sektör sözcüğü olabilir, bilgi amaçlı).", ""]
+def overlap(training: list[dict], rows: list[dict]) -> int:
+    seen = {text_of(r["description"], None) for r in training}
+    return sum(text_of(r["description"], None) in seen for r in rows)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Kategorizasyonu değerlendirir.")
-    ap.add_argument("--c", type=float, default=4.0)
-    ap.add_argument("--threshold", type=float, default=float(os.environ.get("AI_ML_THRESHOLD", "0.60")))
-    ap.add_argument("--folds", type=int, default=5)
-    ap.add_argument("--llm", action="store_true", help="eşik altını gerçekten Gemini'ye gönder")
-    ap.add_argument("--no-rules", action="store_true", help=".NET kural aracını çalıştırma")
-    ap.add_argument("--out", type=Path, default=HERE / "report.md")
+    ap.add_argument("--models", default="berturk,tfidf", help=f"virgülle: {', '.join(MODELS)} (ilki varsayılan sistem)")
+    ap.add_argument("--seeds", default="1,2,3")
+    ap.add_argument("--out", type=Path, default=REPORT)
     args = ap.parse_args(argv)
+    names = args.models.split(",")
+    if unknown := set(names) - set(MODELS):
+        ap.error(f"bilinmeyen model: {', '.join(sorted(unknown))}")
 
-    llm = None
-    if args.llm:
-        # Değerlendirmede geçici hatalara uzun bekleme: ölçüm yarım kalmasın.
-        llm = llm_fallback.build(Settings.from_env({**os.environ, "AI_SERVICE_KEY": "eval"}),
-                                 retry_waits=(10, 20, 40, 60, 60))
-        if not llm.enabled:
-            print("LLM kapalı (AI_LLM_ENABLED / GEMINI_API_KEY); --llm yok sayıldı.")
-            llm = None
+    training = dataset.training_rows()
+    sets = {"dev": dataset.load(dataset.DEV)}
+    if dataset.TEST.exists():
+        if problems := test_set.check(dataset.TEST):
+            raise SystemExit("data/test_real.csv sorunlu (python -m eval.test_set):\n" + "\n".join(problems))
+        sets["test"] = dataset.load(dataset.TEST)
+    preds = {m: predictions(m, training, sets, [int(s) for s in args.seeds.split(",")]) for m in names}
 
-    synthetic = dataset.load(dataset.SYNTHETIC)
-    extra = augment.build()
-    training = synthetic + extra
-    groups = [r["group"] for r in synthetic]
-
-    preds: list = [None] * len(synthetic)
-    for train_idx, test_idx in GroupKFold(n_splits=args.folds).split(synthetic, groups=groups):
-        model = train([synthetic[i] for i in train_idx] + extra, args.c)
-        for i, p in zip(test_idx, predict(model, [synthetic[i] for i in test_idx])):
-            preds[i] = p
-
-    names = "var" if augment.NAMES.exists() else "yok (python -m train.generate_names ile üretilir)"
-    report = ["# Kategorizasyon değerlendirmesi", "",
-              f"Hedef: tam kaskadda doğruluk ≥ {TARGET:.2f}. Model: TF-IDF (karakter 2–5 + kelime 1–2) + yapısal alanlar "
-              f"→ LogisticRegression (C={args.c}). ML eşiği {args.threshold:.2f}.", "",
-              f"Eğitim verisi: sentetik {len(synthetic)} satır ({len(set(groups))} şablon) + çoğaltma {len(extra)} satır "
-              f"(sözlük, kişi transferleri; LLM ad listesi {names}). Karma `{dataset.rows_sha256(training)[:12]}`.", ""]
-
-    rules = None if args.no_rules else run_rules(synthetic)
-    report += section(f"1. Sentetik, şablon bazlı {args.folds} katlı çapraz doğrulama", synthetic, preds,
-                      args.threshold, rules, llm)
-    write_confusion(HERE / "confusion_synthetic.csv", dataset.labels(synthetic),
-                    cascade(synthetic, preds, args.threshold, rules))
-
-    if dataset.HOLDOUT.exists():
-        manual = dataset.load(dataset.HOLDOUT)
-        model = train(training, args.c)
-        preds = predict(model, manual)
-        rules = None if args.no_rules else run_rules(manual)
-        report += section("2. Elle yazılmış set (bütün eğitim verisiyle eğitilmiş model)", manual, preds,
-                          args.threshold, rules, llm)
-        report += overlap_note(training, manual)
-        checked = [k for k, r in enumerate(manual) if r.get("checked", "").strip().lower() == "evet"]
-        if checked:
-            report += section("2b. Elle set, etiketi kontrol edilmiş satırlar", [manual[k] for k in checked],
-                              [preds[k] for k in checked], args.threshold,
-                              None if rules is None else [rules[k] for k in checked], None)
-        else:
-            report += ["Elle setin etiketleri henüz kontrol edilmedi (checked=evet satır yok).", ""]
-        write_confusion(HERE / "confusion_manual.csv", dataset.labels(manual),
-                        cascade(manual, preds, args.threshold, rules))
-
-    args.out.write_text("\n".join(report), encoding="utf-8")
+    lines = ["# İP4 kategorizasyon sonuçları", "",
+             f"`python -m eval.evaluate` üretir, elle düzenlenmez. Tarih: {date.today():%d.%m.%Y}. Eğitim verisi "
+             f"{len(training)} satır, karma `{dataset.rows_sha256(training)[:12]}`.", "",
+             "Sistem önce kesin .NET kurallarını ve işyeri listesini uygular, kalanı yerel model tahmin eder. Parantez "
+             "içindeki aralık, farklı tohumlarla yapılan üç eğitimin en düşük ve en yüksek skorudur.", ""]
+    if "test" in sets:
+        lines += section("1. Test seti (gerçek ekstreler)",
+                         "Bağımsız set: işyeri listesi dondurulduktan sonra toplandı, etiketleri Burakhan verdi. Başarı "
+                         "kararı bu sete göredir.", sets["test"], {m: p["test"] for m, p in preds.items()}, True)
+    else:
+        lines += ["## 1. Test seti (gerçek ekstreler)", "",
+                  f"**Henüz toplanmadı.** Başarı kararı (macro-F1 ≥ {num(TARGET)}, bütün satırlar) yalnızca bu sete göre "
+                  "verilecek. Toplama kuralları: ai-service/README.md.", ""]
+    lines += section("2. Geliştirme seti",
+                     "Elle yazılmış açıklamalar. Hataları incelenip sistem iyileştirildiği için **bağımsız kanıt değildir**; "
+                     "satırların dağılımı da gerçek harcama dağılımı değildir. Etiketler taslaktır.",
+                     sets["dev"], {m: p["dev"] for m, p in preds.items()}, False)
+    lines += ["## Sızıntı denetimi", "",
+              *[f"- {'Test' if k == 'test' else 'Geliştirme'} seti ile eğitim verisinin birebir aynı açıklaması: "
+                f"{overlap(training, rows)}" for k, rows in sets.items()], ""]
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"Rapor: {args.out}")
     return 0
 
