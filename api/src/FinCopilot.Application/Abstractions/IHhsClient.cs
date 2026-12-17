@@ -33,11 +33,15 @@ public interface IHhsClient
     /// <summary>İzin 07.</summary>
     Task<IReadOnlyList<HhsCard>> GetCardsAsync(HhsAccess access, CancellationToken ct);
 
-    /// <summary>İzin 08; sadece kredi kartları.</summary>
+    /// <summary>İzin 08 (Tablo 23). Banka kartında limit, ekstre ve ödeme alanları gelmez (null).</summary>
     Task<HhsCardDetail> GetCardDetailAsync(HhsAccess access, string kartRef, CancellationToken ct);
 
-    /// <summary>İzin 09; pencere kuralları işlemlerle aynı.</summary>
-    Task<HhsPage<HhsCardTransaction>> GetCardTransactionsAsync(HhsAccess access, string kartRef, HhsWindow window, int page, int pageSize, CancellationToken ct);
+    /// <summary>
+    /// İzin 09 (Tablo 24/25). Tarih aralığı yok, <paramref name="donemDegeri"/> ile: kredi kartı -12…0 (geçmiş ekstre /
+    /// dönem içi), 1…18 (taksit), 99 (provizyon); banka kartı 0 (bu ay), -1 (önceki ay). Artan sırada istenir ki
+    /// sayfalar arasında yeni hareket gelse de kayma olmasın. Kesilmemiş ekstre → <see cref="HhsException.IsStatementNotCreated"/>.
+    /// </summary>
+    Task<HhsCardPage> GetCardTransactionsAsync(HhsAccess access, string kartRef, int donemDegeri, int page, int pageSize, CancellationToken ct);
 
     // ---- Olay aboneliği (banka başına tek abonelik)
 
@@ -107,32 +111,70 @@ public sealed record HhsCard(
     string? KartSema,
     string? UrunAdi);
 
-/// <summary>Son kesilen ekstre + limit. ⚠ Alan adları spesifikasyondan doğrulanmadı (README).</summary>
+/// <summary>
+/// Kart detayı, ÖHVPS v2.0.0 Tablo 23. Borç tutarları <b>pozitif</b> (bankada eksi gelir, istemci çevirir); limitler
+/// işaretsiz. <paramref name="DonemIciHareketToplami"/> bankadaki işaretiyle (eksi: net harcama). Banka kartında yalnız
+/// dönem içi toplam ve kesim tarihleri (ayın son günü) gelir. Ekstresi olmayan kartta kesim/son ödeme null.
+/// </summary>
 public sealed record HhsCardDetail(
     string KartRef,
+    string ParaBirimi,
+    decimal? DonemIciHareketToplami,
     DateOnly? HesapKesimTarihi,
-    DateOnly? SonOdemeTarihi,
-    decimal DonemBorcu,
-    decimal AsgariOdeme,
-    decimal? Limit,
-    decimal? KullanilanLimit,
-    string ParaBirimi);
+    DateOnly? SonrakiHesapKesimTarihi,
+    decimal? ToplamLimit = null,
+    decimal? KullanilabilirLimit = null,
+    decimal? EkstreBorcu = null,
+    decimal? KalanEkstreBorcu = null,
+    decimal? AsgariOdemeTutari = null,
+    decimal? KalanAsgariOdemeTutari = null,
+    DateOnly? SonOdemeTarihi = null,
+    DateOnly? SonrakiSonOdemeTarihi = null,
+    decimal? NakitCekimLimiti = null,
+    decimal? KullanilabilirNakitCekimLimiti = null,
+    decimal? KalanToplamTaksitTutari = null,
+    IReadOnlyList<HhsInstallmentPeriod>? DonemTaksitleri = null);
 
-public sealed record HhsFx(decimal OrijinalTutar, string OrijinalParaBirimi, decimal Kur);
+/// <summary>08 `donemTaksitTutarBilgisi`: <paramref name="DonemDegeri"/> (1…18) dönemine yansıyacak taksit toplamı, pozitif.</summary>
+public sealed record HhsInstallmentPeriod(int DonemDegeri, decimal Tutar);
 
-/// <summary>⚠ Alan adları spesifikasyondan doğrulanmadı (README).</summary>
+public sealed record HhsFx(decimal OrijinalTutar, string OrijinalParaBirimi);
+
+/// <summary>
+/// Kart hareketi, Tablo 25. <paramref name="Tutar"/> pozitif, yön <paramref name="BrcAlc"/> ile (B/A/N). Taksitli işlemde
+/// tutar o dönemin taksiti, tarih taksitin yansıyacağı tarih. Kart hareketinde işlem türü ve karşı taraf yoktur;
+/// alışverişte açıklama yalnız işyeri adı, <paramref name="Mcc"/> zorunlu. <paramref name="DonemDegeri"/> hangi dönem
+/// sorgusundan geldiği (99: provizyon).
+/// </summary>
 public sealed record HhsCardTransaction(
     string IslemNo,
     DateTimeOffset Tarih,
     decimal Tutar,
     string ParaBirimi,
     string BrcAlc,
-    string? IslemTuru,
     string? Aciklama,
-    string? UyeIsyeri,
-    string? ReferansNo,
-    int? TaksitSayisi,
-    HhsFx? Doviz);
+    string? Mcc,
+    int DonemDegeri,
+    decimal? ToplamTaksitTutari = null,
+    int? ToplamTaksitSayisi = null,
+    int? TaksitDonemi = null,
+    HhsFx? Doviz = null);
+
+/// <summary>Tablo 25 zarfı. Ekstre alanları yalnız kesilmiş kredi kartı dönemlerinde; tutarlar pozitif.</summary>
+public sealed record HhsCardPeriod(
+    int DonemDegeri,
+    DateOnly? Baslangic,
+    DateOnly? Bitis,
+    decimal? EkstreBorcu = null,
+    decimal? AsgariOdemeTutari = null,
+    decimal? DonemTaksitTutari = null,
+    DateOnly? HesapKesimTarihi = null,
+    DateOnly? SonOdemeTarihi = null);
+
+public sealed record HhsCardPage(HhsCardPeriod Period, IReadOnlyList<HhsCardTransaction> Items, int TotalCount, int TotalPages)
+{
+    public HhsPage<HhsCardTransaction> AsPage() => new(Items, TotalCount, TotalPages);
+}
 
 /// <param name="Decoupled">true: ayrık GKD (yetYntm=A, kullanıcı TCKN ile bankanın kendi uygulamasında onaylar).</param>
 public sealed record HhsConsentRequest(
@@ -172,6 +214,9 @@ public sealed class HhsException(int statusCode, string? errorCode, string messa
 
     /// <summary>Sistem tetikli günlük sorgu kotası doldu.</summary>
     public bool IsRateExceeded => ErrorCode == "TR.OHVPS.Connection.ExceededRate";
+
+    /// <summary>İstenen geçmiş dönemin ekstresi yok (kart yeni). ⚠ Kodun öneki spesifikasyondan doğrulanmalı.</summary>
+    public bool IsStatementNotCreated => ErrorCode?.EndsWith(".StatementNotCreated", StringComparison.Ordinal) == true;
 }
 
 public interface ITcknHasher

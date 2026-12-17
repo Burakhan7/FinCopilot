@@ -153,39 +153,113 @@ public class MockHhsDataTests
     }
 
     [Fact]
-    public async Task Card_detail_dates_are_turkish_calendar_days()
+    public async Task Card_detail_follows_table_23_with_positive_debts()
     {
         var (sut, handler) = Client("kart-detay");
 
         var d = await sut.GetCardDetailAsync(UserAccess, "K9002-ZD-01", default);
 
         Assert.Equal("/kartlar/K9002-ZD-01/kart-detay", handler.Request!.RequestUri!.AbsolutePath);
-        Assert.Equal(new DateOnly(2026, 10, 10), d.HesapKesimTarihi);
-        Assert.Equal(new DateOnly(2026, 10, 20), d.SonOdemeTarihi);
-        Assert.Equal(27182.54m, d.DonemBorcu);
-        Assert.Equal(5436.51m, d.AsgariOdeme);
-        Assert.Equal(60000.00m, d.Limit);
-        Assert.Equal(28754.11m, d.KullanilanLimit);
+        Assert.Equal(new DateOnly(2026, 12, 10), d.HesapKesimTarihi);
+        Assert.Equal(new DateOnly(2027, 1, 10), d.SonrakiHesapKesimTarihi);
+        Assert.Equal(new DateOnly(2026, 12, 20), d.SonOdemeTarihi);
+        Assert.Equal(new DateOnly(2027, 1, 20), d.SonrakiSonOdemeTarihi);
+        Assert.Equal(15415.16m, d.EkstreBorcu);          // bankada -15415.16
+        Assert.Equal(15415.16m, d.KalanEkstreBorcu);
+        Assert.Equal(3083.03m, d.AsgariOdemeTutari);
+        Assert.Equal(3083.03m, d.KalanAsgariOdemeTutari);
+        Assert.Equal(60000.00m, d.ToplamLimit);
+        Assert.Equal(42690.25m, d.KullanilabilirLimit);
+        Assert.Equal(-17309.75m, d.DonemIciHareketToplami); // işaret korunur: eksi = net harcama
+        Assert.Equal(24000.00m, d.NakitCekimLimiti);
+        Assert.Equal(0m, d.KalanToplamTaksitTutari);
+        Assert.Null(d.DonemTaksitleri);
+        Assert.Equal("TRY", d.ParaBirimi);
     }
 
     [Fact]
-    public async Task Card_transactions_include_installments_and_fx()
+    public async Task Card_detail_lists_future_installment_periods()
     {
-        var (sut, _) = Client("kart-hareketleri", headers: new() { ["X-Total-Count"] = "31", ["X-Total-Pages"] = "1" });
-        var window = new HhsWindow(DateTimeOffset.Now.AddDays(-30), DateTimeOffset.Now);
+        var (sut, _) = Client("kart-detay-taksit");
 
-        var page = await sut.GetCardTransactionsAsync(UserAccess, "K9002-ZD-01", window, 1, 100, default);
+        var d = await sut.GetCardDetailAsync(UserAccess, "K9003-MK-01", default);
 
-        Assert.Equal(31, page.TotalCount);
-        Assert.Equal(31, page.Items.Count);
-        Assert.Contains(page.Items, m => m.TaksitSayisi > 1);
+        Assert.Equal(6000.00m, d.KalanToplamTaksitTutari);
+        Assert.Equal([new HhsInstallmentPeriod(1, 3000.00m)], d.DonemTaksitleri);
+    }
 
-        var fx = page.Items.Single(m => m.IslemNo == "20260219330700116");
-        Assert.Equal(867.93m, fx.Tutar);
-        Assert.Equal("B", fx.BrcAlc);
-        Assert.Equal("OPENAI *CHATGPT SUBSCR", fx.UyeIsyeri);
-        Assert.Equal(new HhsFx(20.00m, "USD", 43.3967m), fx.Doviz);
-        Assert.Null(fx.TaksitSayisi);
+    [Fact]
+    public async Task Debit_card_detail_has_no_limit_or_statement_fields()
+    {
+        var (sut, _) = Client("kart-detay-banka");
+
+        var d = await sut.GetCardDetailAsync(UserAccess, "K9003-MK-02", default);
+
+        Assert.Equal(-1512.91m, d.DonemIciHareketToplami);
+        Assert.Equal(new DateOnly(2026, 12, 31), d.HesapKesimTarihi); // ayın son günü
+        Assert.Equal(new DateOnly(2027, 1, 31), d.SonrakiHesapKesimTarihi);
+        Assert.Null(d.ToplamLimit);
+        Assert.Null(d.EkstreBorcu);
+        Assert.Null(d.AsgariOdemeTutari);
+        Assert.Null(d.SonOdemeTarihi);
+        Assert.Null(d.NakitCekimLimiti);
+    }
+
+    [Fact]
+    public async Task Card_transactions_use_period_query_and_table_25_fields()
+    {
+        var (sut, handler) = Client("kart-hareketleri", headers: new() { ["X-Total-Count"] = "20", ["X-Total-Pages"] = "1" });
+
+        var page = await sut.GetCardTransactionsAsync(UserAccess, "K9002-ZD-01", -1, 1, 100, default);
+
+        var q = QueryHelpers.ParseQuery(handler.Request!.RequestUri!.Query);
+        Assert.Equal("-1", q["donemDegeri"]);
+        Assert.Equal("Y", q["srlmYon"]); // artan: sayfalar arasında kayma olmaz
+        Assert.Equal("100", q["syfKytSayi"]);
+        Assert.False(q.ContainsKey("hesapIslemBslTrh"));
+
+        Assert.Equal(20, page.TotalCount);
+        Assert.Equal(20, page.Items.Count);
+        Assert.Equal(new HhsCardPeriod(-1, new DateOnly(2026, 11, 11), new DateOnly(2026, 12, 10), 15415.16m, 3083.03m,
+            4333.33m, new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 20)), page.Period);
+        Assert.All(page.Items, m => Assert.Equal(-1, m.DonemDegeri));
+        Assert.All(page.Items, m => Assert.True(m.Tutar > 0));
+
+        var burger = page.Items.Single(m => m.IslemNo == "20261208330700294");
+        Assert.Equal((410.18m, "B", "BURGER KING 1663 BORNOVA", "5814"), (burger.Tutar, burger.BrcAlc, burger.Aciklama, burger.Mcc));
+        Assert.Equal(new DateTimeOffset(2026, 12, 8, 22, 54, 28, Tr), burger.Tarih);
+        Assert.Null(burger.ToplamTaksitSayisi);
+
+        var taksit = page.Items.First(m => m.ToplamTaksitSayisi > 1);
+        Assert.NotNull(taksit.TaksitDonemi);
+        Assert.True(taksit.ToplamTaksitTutari > taksit.Tutar);
+
+        var fx = page.Items.First(m => m.Doviz is not null);
+        Assert.True(fx.Doviz!.OrijinalTutar > 0);
+        Assert.NotEqual("TRY", fx.Doviz.OrijinalParaBirimi);
+    }
+
+    [Fact]
+    public async Task Debit_card_transactions_have_period_envelope_without_statement()
+    {
+        var (sut, _) = Client("kart-hareketleri-banka", headers: new() { ["X-Total-Count"] = "2", ["X-Total-Pages"] = "1" });
+
+        var page = await sut.GetCardTransactionsAsync(UserAccess, "K9003-MK-02", 0, 1, 100, default);
+
+        Assert.Equal(new HhsCardPeriod(0, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), page.Period);
+        var m = page.Items.Single(x => x.IslemNo == "202612115580D00036");
+        Assert.Equal((396.68m, "B", "ECZANE ATASEHIR 9367", "5912"), (m.Tutar, m.BrcAlc, m.Aciklama, m.Mcc));
+    }
+
+    [Fact]
+    public async Task Missing_statement_is_recognisable()
+    {
+        var (sut, _) = Client("hata-ekstre-yok", HttpStatusCode.BadRequest);
+
+        var ex = await Assert.ThrowsAsync<HhsException>(() => sut.GetCardTransactionsAsync(UserAccess, "K9002-ZD-01", -12, 1, 100, default));
+
+        Assert.True(ex.IsStatementNotCreated);
+        Assert.False(ex.IsRateExceeded);
     }
 
     [Fact]

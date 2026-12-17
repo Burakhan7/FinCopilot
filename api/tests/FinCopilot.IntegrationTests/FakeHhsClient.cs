@@ -34,7 +34,10 @@ public sealed class FakeHhsClient : IHhsClient
         public Dictionary<string, List<HhsTransaction>> Transactions { get; init; } = [];
         public List<HhsCard> Cards { get; init; } = [];
         public Dictionary<string, HhsCardDetail> CardDetails { get; init; } = [];
+        /// <summary>Hareketler, <see cref="HhsCardTransaction.DonemDegeri"/> ile dönemlerine dağıtılmış.</summary>
         public Dictionary<string, List<HhsCardTransaction>> CardTransactions { get; init; } = [];
+        /// <summary>Kartın kaç ekstresi var; daha eski dönem istenirse StatementNotCreated.</summary>
+        public Dictionary<string, int> StatementHistory { get; init; } = [];
     }
 
     public ConcurrentDictionary<string, State> Consents { get; } = new();
@@ -164,12 +167,16 @@ public sealed class FakeHhsClient : IHhsClient
             ? Task.FromResult(d)
             : throw new HhsException(404, "TR.OHVPS.Resource.NotFound", "Bu kart için kredi kartı detayı bulunmuyor.");
 
-    public Task<HhsPage<HhsCardTransaction>> GetCardTransactionsAsync(HhsAccess access, string kartRef, HhsWindow window, int page, int pageSize, CancellationToken ct)
+    public Task<HhsCardPage> GetCardTransactionsAsync(HhsAccess access, string kartRef, int donemDegeri, int page, int pageSize, CancellationToken ct)
     {
-        var data = Data(access, $"/kartlar/{kartRef}/kart-hareketleri", window);
-        if (!data.CardTransactions.TryGetValue(kartRef, out var items))
-            throw new HhsException(404, "TR.OHVPS.Resource.NotFound", "Bu kart için kredi kartı detayı bulunmuyor.");
-        return Task.FromResult(Page(items.Where(m => m.Tarih >= window.Start && m.Tarih <= window.End).OrderByDescending(m => m.Tarih), page, pageSize));
+        var data = Data(access, $"/kartlar/{kartRef}/kart-hareketleri?donemDegeri={donemDegeri}", null);
+        if (!data.Cards.Any(c => c.KartRef == kartRef))
+            throw new HhsException(404, "TR.OHVPS.Resource.NotFound", "Kart bulunamadı.");
+        if (donemDegeri < 0 && data.StatementHistory.TryGetValue(kartRef, out var history) && -donemDegeri > history)
+            throw new HhsException(400, "TR.OHVPS.Business.StatementNotCreated", "Bu dönem için ekstre oluşmamış.");
+        var items = data.CardTransactions.GetValueOrDefault(kartRef, []).Where(m => m.DonemDegeri == donemDegeri).OrderBy(m => m.Tarih);
+        var p = Page(items, page, pageSize);
+        return Task.FromResult(new HhsCardPage(new HhsCardPeriod(donemDegeri, null, null), p.Items, p.TotalCount, p.TotalPages));
     }
 
     /// <summary>Token, rıza durumu, pencere ve kota kontrolleri; çağrıyı kaydeder.</summary>

@@ -1,0 +1,31 @@
+{
+  "kartRef": "K9003-MK-02",
+  "donemDegeri": 0,
+  "donemBaslangicTarihi": "2026-12-01T00:00:00+03:00",
+  "donemBitisTarihi": "2026-12-31T00:00:00+03:00",
+  "ekstreTuru": "TRY",
+  "hareketBilgileri": [
+    {
+      "islemNo": "202612115580D00036",
+      "islemTutari": {
+        "tutar": "396.68",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-11T23:10:06+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "ECZANE ATASEHIR 9367",
+      "saticiKategoriKodu": "5912"
+    },
+    {
+      "islemNo": "202612075580D00035",
+      "islemTutari": {
+        "tutar": "1116.23",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-07T15:25:49+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "MIGROS 4304 USKUDAR TR",
+      "saticiKategoriKodu": "5411"
+    }
+  ]
+}

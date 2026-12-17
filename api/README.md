@@ -67,7 +67,13 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 - İlk yükleme: `PSU-Initiated=E`, rızanın işlem aralığı (≤12 ay), 30 günlük pencereler, tüm sayfalar.
 - Zamanlı: Hangfire tekrarlayan işi `scheduled-sync`, her gün 00/06/12/18 (TR), rıza başına ayrı iş; `PSU-Initiated=H`, son 24 saat; rıza başına günde en fazla 4 (`sync_jobs`'tan sayılır).
 - Hatalar: ağ/5xx → `failed` + Hangfire 3 deneme; 401 → token yenilenip 1 kez tekrar; 429 → `quota`; ConsentRevoked → rıza HHS'den tazelenir, `revoked`; diğer 4xx → `failed`, tekrar yok.
-- Banka kartı hareketleri hesap hareketlerinden okunur; kart detay/hareketleri sadece kredi kartları için çekilir.
+- Kart hareketleri (09) tarih aralığıyla değil `donemDegeri` ile, artan sırada (`srlmYon=Y`), sayfa başına 100 (`CardPeriods`):
+  kredi kartı ilk yüklemede 0, 99, -1…-12 (ekstresi olmayan döneme gelince durur: `StatementNotCreated`), zamanlı senkronda
+  0, 99, -1, kullanıcı yenilemesinde boşluğu kapsayacak kadar geçmiş dönem; banka kartı her zaman 0 ve -1. 1…18 çekilmez
+  (D7). Kart sorguları aynı senkronun içinde, ayrıca sistem sorgusu yok (D6).
+- Kart detayı (08) yalnız kredi kartında; borçlar uygulamada pozitif (bankada eksi). Banka kartı 09 satırları 2b girdisi:
+  saklanır ama ana sayfada ve kategorizasyonda sayılmaz (harcamanın kaydı hesap hareketi). MCC, dönem ve taksit dönemi
+  İP4-3d-5 migration'ıyla saklanacak.
 - Dashboard (Development): `http://localhost:8080/hangfire`
 
 | Uç (JWT) | Açıklama |

@@ -83,7 +83,12 @@ public class BankConnectionE2ETests(E2EEnvironment env)
         {
             var cardIds = await db.Cards.Where(c => c.ConsentId == started.ConsentId).ToDictionaryAsync(c => c.KartTipi, c => c.Id);
             Assert.True(await db.CardTransactions.AnyAsync(m => m.CardId == cardIds["K"] && m.InstallmentCount > 1), "taksitli alışveriş gelmeli");
-            Assert.False(await db.CardTransactions.AnyAsync(m => m.CardId == cardIds["B"]), "banka kartı hareketi hesaptan okunur");
+            // Banka kartı 09 (0 ve -1): 2b girdisi; her satırın hesapta aynı tutarlı, ±1 gün içinde bir harcaması olur.
+            var debit = await db.CardTransactions.Where(m => m.CardId == cardIds["B"]).ToListAsync();
+            Assert.NotEmpty(debit);
+            var pos = await db.Transactions.Where(t => t.IslTur == "UYE_ISYERI_ISLEMLERI"
+                && db.Accounts.Any(a => a.Id == t.AccountId && a.ConsentId == started.ConsentId)).ToListAsync();
+            Assert.Contains(debit, m => pos.Any(t => t.Amount == m.Amount && (t.OccurredAt - m.OccurredAt).Duration() <= TimeSpan.FromDays(1)));
             var oldest = await db.Transactions.Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.ConsentId == started.ConsentId)).MinAsync(t => t.OccurredAt);
             Assert.True(oldest < DateTimeOffset.UtcNow.AddDays(-300), $"12 aylık geçmiş gelmeli (en eski: {oldest:yyyy-MM-dd})");
         }

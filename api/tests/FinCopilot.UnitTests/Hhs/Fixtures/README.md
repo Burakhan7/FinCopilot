@@ -10,6 +10,10 @@ rıza aç → sahte GKD'de onayla → token → her veri ucunu `PSU-Initiated: E
 | `bakiye.json` | `GET /bakiye` |
 | `islemler.json` | `GET /hesaplar/{hspRef}/islemler` (30 gün; `X-Total-Count: 9`) |
 | `kartlar.json` | `GET /kartlar` |
-| `kart-detay.json` | `GET /kartlar/{kartRef}/kart-detay` |
-| `kart-hareketleri.json` | `GET /kartlar/{kartRef}/kart-hareketleri` (taksit ve döviz örnekli pencere; `X-Total-Count: 31`) |
+| `kart-detay.json` | `GET /kartlar/K9002-ZD-01/kart-detay` (Tablo 23, 17.12.2026) |
+| `kart-detay-taksit.json` | `GET /kartlar/K9003-MK-01/kart-detay` (Mehmet, 9003; `donemTaksitTutarBilgisi` dolu) |
+| `kart-detay-banka.json` | `GET /kartlar/K9003-MK-02/kart-detay` (Mehmet'in banka kartı; yalnız banka kartı alanları) |
+| `kart-hareketleri.json` | `GET /kartlar/K9002-ZD-01/kart-hareketleri?donemDegeri=-1` (Tablo 25; taksit ve döviz örnekli; `X-Total-Count: 20`) |
+| `kart-hareketleri-banka.json` | `GET /kartlar/K9003-MK-02/kart-hareketleri?donemDegeri=0` (banka kartı; `X-Total-Count: 2`) |
+| `hata-ekstre-yok.json` | Kesilmemiş ekstre → `400 TR.OHVPS.Business.StatementNotCreated`. Mock'ta yalnız yeni kartta oluşur; gövde `mock-hhs/app/errors.py` biçiminde elle yazıldı |
 | `hata-pencere.json` | 40 günlük pencere → `400 TR.OHVPS.Business.InvalidStartEndTime` |

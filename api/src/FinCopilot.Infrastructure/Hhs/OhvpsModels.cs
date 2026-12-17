@@ -82,15 +82,27 @@ internal sealed record Kart(
     string KartRef, string? KartSonNo, string KartTipi, string? AltKartTipi, string? KartFormu,
     string? KartTuru, string? KartStatu, string? KartSema, string? KartUrunAdi);
 
+/// <summary>ÖHVPS tutar nesnesi: {"tutar": "-1234.50", "paraBirimi": "TRY"}.</summary>
+internal sealed record Tutar([property: System.Text.Json.Serialization.JsonPropertyName("tutar")] decimal Deger, string ParaBirimi);
+
+internal sealed record DonemTaksitTutar(int DonemDegeri, Tutar DonemTaksitTutari);
+
+/// <summary>Tablo 23.</summary>
 internal sealed record KartDetay(
-    string KartRef, DateTimeOffset? HesapKesimTarihi, DateTimeOffset? SonOdemeTarihi, decimal DonemBorcu,
-    decimal AsgariOdeme, decimal? LimitTutari, decimal? KullanilanLimit, string PrBrm);
+    string KartRef, string? EkstreTuru, Tutar? DonemIciHareketToplami, DateTimeOffset? HesapKesimTarihi,
+    DateTimeOffset? SonrakiHesapKesimTarihi, Tutar? ToplamLimit, Tutar? KullanilabilirLimit, Tutar? EkstreBorcu,
+    Tutar? KalanEkstreBorcu, Tutar? AsgariOdemeTutari, Tutar? KalanAsgariOdemeTutari, DateTimeOffset? SonOdemeTarihi,
+    DateTimeOffset? SonrakiSonOdemeTarihi, Tutar? NakitCekimLimiti, Tutar? KullanilabilirNakitCekimLimiti,
+    Tutar? KalanToplamTaksitTutari, IReadOnlyList<DonemTaksitTutar>? DonemTaksitTutarBilgisi);
 
-internal sealed record DovizBilgisi(decimal OrijinalTutar, string OrijinalParaBirimi, decimal Kur);
-
+/// <summary>Tablo 25 hareketi.</summary>
 internal sealed record KartHareketi(
-    string IslemNo, DateTimeOffset IslemTarihi, decimal IslemTutari, string IslemParaBirimi, string BrcAlc,
-    string? IslemTuru, string? IslemAciklama, string? UyeIsyeri, string? ReferansNo, int? TaksitSayisi,
-    DovizBilgisi? DovizBilgisi);
+    string IslemNo, Tutar IslemTutari, Tutar? OrijinalIslemTutari, DateTimeOffset IslemTarihi, string BorcAlacak,
+    string? IslemAciklamasi, Tutar? ToplamTaksitTutari, int? ToplamTaksitSayisi, int? TaksitDonemi,
+    string? SaticiKategoriKodu);
 
-internal sealed record KartHareketiSayfasi(string KartRef, IReadOnlyList<KartHareketi> KartHareketleri);
+/// <summary>Tablo 25 zarfı + hareketler.</summary>
+internal sealed record KartHareketleri(
+    string KartRef, int DonemDegeri, DateTimeOffset? DonemBaslangicTarihi, DateTimeOffset? DonemBitisTarihi,
+    string? EkstreTuru, Tutar? EkstreBorcu, Tutar? AsgariOdemeTutari, Tutar? DonemTaksitTutari,
+    DateTimeOffset? HesapKesimTarihi, DateTimeOffset? SonOdemeTarihi, IReadOnlyList<KartHareketi> HareketBilgileri);

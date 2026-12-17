@@ -1,1 +1,49 @@
-{"kartRef":"K9002-ZD-01","hesapKesimTarihi":"2026-10-10T00:00:00+03:00","sonOdemeTarihi":"2026-10-20T00:00:00+03:00","donemBorcu":"27182.54","asgariOdeme":"5436.51","limitTutari":"60000.00","kullanilanLimit":"28754.11","prBrm":"TRY"}
+{
+  "rizaNo": "1d1130c9-7daa-4103-af6c-702255b65cc0",
+  "kartRef": "K9002-ZD-01",
+  "ekstreTuru": "TRY",
+  "toplamLimit": {
+    "tutar": "60000.00",
+    "paraBirimi": "TRY"
+  },
+  "kullanilabilirLimit": {
+    "tutar": "42690.25",
+    "paraBirimi": "TRY"
+  },
+  "donemIciHareketToplami": {
+    "tutar": "-17309.75",
+    "paraBirimi": "TRY"
+  },
+  "kalanEkstreBorcu": {
+    "tutar": "-15415.16",
+    "paraBirimi": "TRY"
+  },
+  "asgariOdemeTutari": {
+    "tutar": "-3083.03",
+    "paraBirimi": "TRY"
+  },
+  "kalanAsgariOdemeTutari": {
+    "tutar": "-3083.03",
+    "paraBirimi": "TRY"
+  },
+  "hesapKesimTarihi": "2026-12-10T00:00:00+03:00",
+  "sonrakiHesapKesimTarihi": "2027-01-10T00:00:00+03:00",
+  "sonOdemeTarihi": "2026-12-20T00:00:00+03:00",
+  "sonrakiSonOdemeTarihi": "2027-01-20T00:00:00+03:00",
+  "nakitCekimLimiti": {
+    "tutar": "24000.00",
+    "paraBirimi": "TRY"
+  },
+  "kullanilabilirNakitCekimLimiti": {
+    "tutar": "24000.00",
+    "paraBirimi": "TRY"
+  },
+  "kalanToplamTaksitTutari": {
+    "tutar": "0.00",
+    "paraBirimi": "TRY"
+  },
+  "ekstreBorcu": {
+    "tutar": "-15415.16",
+    "paraBirimi": "TRY"
+  }
+}

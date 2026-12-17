@@ -18,7 +18,8 @@ public sealed class RuleCategorizer(IAppDbContext db)
         var accounts = await db.Accounts.Where(a => a.UserId == userId)
             .Select(a => new { a.Id, a.HspShb }).ToListAsync(ct);
         var accountIds = accounts.Select(a => a.Id).ToList();
-        var cardIds = await db.Cards.Where(c => c.UserId == userId).Select(c => c.Id).ToListAsync(ct);
+        // Banka kartı 09 satırları ayrı harcama değil (2b): kaydı hesap hareketidir, onu zenginleştirir (İP4-3d-9).
+        var cardIds = await db.Cards.Where(c => c.UserId == userId && c.KartTipi != "B").Select(c => c.Id).ToListAsync(ct);
 
         var accountTxs = await db.Transactions
             .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null)

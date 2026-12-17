@@ -139,7 +139,7 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
     /// <summary>Son kesilen ekstre; (kart, kesim tarihi) ile tekil. Henüz ekstre kesilmemişse yazılmaz.</summary>
     public async Task UpsertStatementAsync(Card card, HhsCardDetail d, CancellationToken ct)
     {
-        if (d.HesapKesimTarihi is not { } kesim || d.SonOdemeTarihi is not { } sonOdeme)
+        if (d.HesapKesimTarihi is not { } kesim || d.SonOdemeTarihi is not { } sonOdeme || d.EkstreBorcu is not { } borc)
             return;
 
         var s = await db.CardStatements.FirstOrDefaultAsync(x => x.CardId == card.Id && x.StatementDate == kesim, ct);
@@ -149,10 +149,12 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
             db.CardStatements.Add(s);
         }
         s.DueDate = sonOdeme;
-        s.PeriodDebt = d.DonemBorcu;
-        s.MinPayment = d.AsgariOdeme;
-        s.CreditLimit = d.Limit;
-        s.UsedLimit = d.KullanilanLimit;
+        s.PeriodDebt = borc;
+        s.MinPayment = d.AsgariOdemeTutari ?? 0m;
+        s.CreditLimit = d.ToplamLimit;
+        s.UsedLimit = d.ToplamLimit - d.KullanilabilirLimit;
+        s.CashLimit = d.NakitCekimLimiti;
+        s.UsedCashLimit = d.NakitCekimLimiti - d.KullanilabilirNakitCekimLimiti;
         s.Currency = d.ParaBirimi;
         s.FetchedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
@@ -173,9 +175,9 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
                 Amount = m.Tutar,
                 Currency = m.ParaBirimi,
                 Direction = m.BrcAlc,
-                InstallmentCount = m.TaksitSayisi ?? 1,
-                IslTuru = m.IslemTuru,
-                MerchantRaw = Masking.Truncate(m.UyeIsyeri, 256),
+                InstallmentCount = m.ToplamTaksitSayisi ?? 1,
+                // Kart hareketinde işlem türü ve ayrı işyeri alanı yok; alışverişte açıklama yalnız işyeri adı (Tablo 25).
+                // MCC, dönem, taksit dönemi ve provizyon İP4-3d-5 migration'ıyla saklanacak.
                 DescriptionRaw = Masking.Truncate(m.Aciklama, 512),
                 FxInfo = m.Doviz is null ? null : JsonSerializer.Serialize(m.Doviz, JsonSerializerOptions.Web),
             });

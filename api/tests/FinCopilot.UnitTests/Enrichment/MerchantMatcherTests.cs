@@ -76,9 +76,10 @@ public class MerchantMatcherTests
     {
         // Gerçek Mock HHS yanıtı: alışverişlerin büyük kısmı kataloğa düşer, kalanlar genel adlardır (ML'e).
         var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Hhs", "Fixtures", "kart-hareketleri.json"));
-        var shops = JsonDocument.Parse(json).RootElement.GetProperty("kartHareketleri").EnumerateArray()
-            .Where(m => m.TryGetProperty("uyeIsyeri", out var u) && u.ValueKind == JsonValueKind.String)
-            .Select(m => DescriptionNormalizer.Normalize(m.GetProperty("uyeIsyeri").GetString()))
+        // Tablo 25: alışverişte MCC zorunlu ve açıklama yalnız işyeri adı; MCC'siz satırlar (faiz, ödeme) dışarıda.
+        var shops = JsonDocument.Parse(json).RootElement.GetProperty("hareketBilgileri").EnumerateArray()
+            .Where(m => m.TryGetProperty("saticiKategoriKodu", out _) && m.GetProperty("borcAlacak").GetString() == "B")
+            .Select(m => DescriptionNormalizer.Normalize(m.GetProperty("islemAciklamasi").GetString()))
             .ToList();
 
         var unmatched = shops.Where(s => Seed.Match(s) is null).Distinct().Order().ToList();

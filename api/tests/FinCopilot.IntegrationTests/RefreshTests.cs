@@ -51,7 +51,9 @@ public class RefreshTests(ApiFactory factory)
                 .ExecuteUpdateAsync(s => s.SetProperty(j => j.WindowEnd, lastSynced));
 
         c.Bank.Data.Transactions["A1"].Add(new HhsTransaction("T-GAP", "RG", 4500m, "TRY", now.AddDays(-20), "D", "B", "FAST", "01", "FAST - KIRA EKIM", null, null, null));
-        c.Bank.Data.CardTransactions["K1"].Add(new HhsCardTransaction("C-GAP", now.AddDays(-12), 349.90m, "TRY", "B", "ALISVERIS", "SPOTIFY", "SPOTIFY", "RG2", null, null));
+        // Kart hareketi dönem bazlı: -2 ekstresinde. Zamanlı senkron yalnız 0, 99, -1'i çeker; kullanıcı yenilemesi boşluk
+        // kadar (30 gün → 2 dönem) geriye iner.
+        c.Bank.Data.CardTransactions["K1"].Add(new HhsCardTransaction("C-GAP", now.AddDays(-28), 349.90m, "TRY", "B", "SPOTIFY", "5815", -2));
         return lastSynced;
     }
 

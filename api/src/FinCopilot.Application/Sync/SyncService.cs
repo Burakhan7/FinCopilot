@@ -28,18 +28,20 @@ public sealed class SyncService(
 {
     public const int DailySystemQuota = 4;
     public const int PageSize = 100;
+    /// <summary>Kart hareketlerinde sayfa başına en fazla 100 kayıt (Tablo 24).</summary>
+    public const int CardPageSize = 100;
     public static readonly TimeSpan PsuWindow = TimeSpan.FromDays(30);
     public static readonly TimeSpan SystemWindow = TimeSpan.FromHours(24);
 
     public Task<string> BackfillAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.Backfill, (s, start, end) => FetchAsync(s, start, end, ct), ct);
+        RunAsync(consentId, SyncKind.Backfill, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
 
     public Task<string> ScheduledSyncAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.Scheduled, (s, start, end) => FetchAsync(s, start, end, ct), ct);
+        RunAsync(consentId, SyncKind.Scheduled, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
 
     /// <summary>Kullanıcı tetikli yenileme: son başarılı senkronun ulaştığı andan bugüne (PSU-Initiated=E).</summary>
     public Task<string> UserRefreshAsync(Guid consentId, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.UserRefresh, (s, start, end) => FetchAsync(s, start, end, ct), ct);
+        RunAsync(consentId, SyncKind.UserRefresh, (s, start, end, history) => FetchAsync(s, start, end, history, ct), ct);
 
     /// <summary>Yenileme penceresi, boşluk kaçmasın diye bu kadar geriden başlar (tekrar gelen işlemler tekilleşir).</summary>
     public static readonly TimeSpan RefreshOverlap = TimeSpan.FromHours(1);
@@ -100,7 +102,7 @@ public sealed class SyncService(
     /// /bakiye ve /islemler kotalarına dokunmaz; işlemler bir sonraki zamanlı senkronda gelir.
     /// </summary>
     public Task<string> EventBalanceAsync(Guid consentId, string hspRef, CancellationToken ct) =>
-        RunAsync(consentId, SyncKind.Event, async (s, _, _) =>
+        RunAsync(consentId, SyncKind.Event, async (s, _, _, _) =>
         {
             var account = await db.Accounts.FirstOrDefaultAsync(a => a.ConsentId == consentId && a.HspRef == hspRef && a.IsActive, ct);
             if (account is null || !s.Consent.IzinTurleri.Contains("03"))
@@ -127,7 +129,7 @@ public sealed class SyncService(
     }
 
     private async Task<string> RunAsync(
-        Guid consentId, string kind, Func<Session, DateTimeOffset, DateTimeOffset, Task> work, CancellationToken ct)
+        Guid consentId, string kind, Func<Session, DateTimeOffset, DateTimeOffset, int, Task> work, CancellationToken ct)
     {
         var consent = await db.Consents.Include(c => c.Token).FirstOrDefaultAsync(c => c.Id == consentId, ct);
         if (consent is null || consent.RizaDrm != RizaDurumu.YetkiKullanildi || consent.Token is null)
@@ -168,7 +170,7 @@ public sealed class SyncService(
         try
         {
             var session = new Session(consent, psu, await consents.GetAccessTokenAsync(consent, ct));
-            await work(session, start, end);
+            await work(session, start, end, CardPeriods.HistoryFor(kind, now, resumeFrom));
             job.Status = SyncStatus.Succeeded;
         }
         catch (HhsException e) when (e.IsRateExceeded)
@@ -224,7 +226,7 @@ public sealed class SyncService(
         job.ErrorCode = e?.ErrorCode;
     }
 
-    private async Task FetchAsync(Session s, DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
+    private async Task FetchAsync(Session s, DateTimeOffset start, DateTimeOffset end, int cardHistory, CancellationToken ct)
     {
         var izin = s.Consent.IzinTurleri.ToHashSet();
         var window = s.Psu ? PsuWindow : SystemWindow;
@@ -250,18 +252,30 @@ public sealed class SyncService(
         {
             var cards = await writer.UpsertCardsAsync(s.Consent, await CallAsync(s, a => hhs.GetCardsAsync(a, ct), ct), ct);
 
-            // Banka kartı harcamaları hesap hareketlerinden okunur; detay ve hareket sadece kredi kartları için.
-            foreach (var card in cards.Where(c => c.KartTipi == "K"))
+            // D6: kart sorguları bu senkronun içinde (günlük 4 senkron sınırı kartları da kapsar), ayrıca sorgu yok.
+            // Banka kartı detayı (yalnız dönem içi toplam) şimdilik kullanılmıyor, çekilmez.
+            foreach (var card in cards.Where(c => c.KartTipi is "K" or "B"))
             {
-                if (izin.Contains("08"))
+                if (izin.Contains("08") && card.KartTipi == "K")
                     await writer.UpsertStatementAsync(card, await CallAsync(s, a => hhs.GetCardDetailAsync(a, card.KartRef, ct), ct), ct);
 
                 if (izin.Contains("09"))
                 {
-                    foreach (var (ws, we) in SyncWindows.Split(start, end, window))
-                        cardTxCount += await AllPagesAsync(s,
-                            (a, page) => hhs.GetCardTransactionsAsync(a, card.KartRef, new HhsWindow(ws, we), page, PageSize, ct),
-                            items => writer.InsertCardTransactionsAsync(card, items, ct), ct);
+                    foreach (var donem in CardPeriods.For(card.KartTipi, cardHistory))
+                    {
+                        try
+                        {
+                            cardTxCount += await AllPagesAsync(s,
+                                async (a, page) => (await hhs.GetCardTransactionsAsync(a, card.KartRef, donem, page, CardPageSize, ct)).AsPage(),
+                                items => writer.InsertCardTransactionsAsync(card, items, ct), ct);
+                        }
+                        catch (HhsException e) when (e.IsStatementNotCreated && donem < 0)
+                        {
+                            // Kart yeni: geçmiş dönemler yeniden eskiye sıralı, daha eski ekstre de yok.
+                            logger.LogInformation("Kart {KartRef}: {Donem} döneminin ekstresi yok, daha eskisi istenmiyor", card.KartRef, donem);
+                            break;
+                        }
+                    }
                 }
             }
         }

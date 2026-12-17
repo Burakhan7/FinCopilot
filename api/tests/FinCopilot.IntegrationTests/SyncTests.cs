@@ -56,17 +56,21 @@ public class SyncTests(ApiFactory factory)
             ],
             CardDetails = new()
             {
-                ["K1"] = new HhsCardDetail("K1", new DateOnly(2026, 10, 10), new DateOnly(2026, 10, 20), 27182.54m, 5436.51m, 60000m, 28754.11m, "TRY"),
+                ["K1"] = new HhsCardDetail("K1", "TRY", -1017.93m, new DateOnly(2026, 10, 10), new DateOnly(2026, 11, 10),
+                    ToplamLimit: 60000m, KullanilabilirLimit: 31245.89m, EkstreBorcu: 27182.54m, KalanEkstreBorcu: 27182.54m,
+                    AsgariOdemeTutari: 5436.51m, KalanAsgariOdemeTutari: 5436.51m, SonOdemeTarihi: new DateOnly(2026, 10, 20),
+                    NakitCekimLimiti: 24000m, KullanilabilirNakitCekimLimiti: 24000m),
             },
             CardTransactions = new()
             {
                 ["K1"] =
                 [
-                    new HhsCardTransaction("C-TAKSIT", now.AddDays(-200), 12000m, "TRY", "B", "TAKSITLI_ALISVERIS", "VATAN BILGISAYAR", "VATAN BILGISAYAR", "R1", 6, null),
-                    new HhsCardTransaction("C-FX", now.AddDays(-20), 867.93m, "TRY", "B", "ALISVERIS", "OPENAI *CHATGPT", "OPENAI *CHATGPT", "R2", null, new HhsFx(20m, "USD", 43.3967m)),
-                    new HhsCardTransaction("C-IADE", now.AddDays(-5), 150m, "TRY", "A", "IADE", "IADE - ZARA", "ZARA", "R3", null, null),
+                    new HhsCardTransaction("C-TAKSIT", now.AddDays(-200), 2000m, "TRY", "B", "VATAN BILGISAYAR", "5732", -7,
+                        ToplamTaksitTutari: 12000m, ToplamTaksitSayisi: 6, TaksitDonemi: 1),
+                    new HhsCardTransaction("C-FX", now.AddDays(-20), 867.93m, "TRY", "B", "OPENAI *CHATGPT", "5734", -1, Doviz: new HhsFx(20m, "USD")),
+                    new HhsCardTransaction("C-IADE", now.AddDays(-5), 150m, "TRY", "A", "ZARA", "5651", 0),
                 ],
-                ["D1"] = [new HhsCardTransaction("D-1", now.AddDays(-1), 50m, "TRY", "B", "ALISVERIS", "BIM", "BIM", "R4", null, null)],
+                ["D1"] = [new HhsCardTransaction("D-1", now.AddDays(-1), 50m, "TRY", "B", "BIM", "5411", 0)],
             },
         };
     }
@@ -144,16 +148,25 @@ public class SyncTests(ApiFactory factory)
         Assert.Equal(new DateOnly(2026, 10, 20), statement.DueDate);
         Assert.Equal(5436.51m, statement.MinPayment);
 
+        Assert.Equal(60000m - 31245.89m, statement.UsedLimit);
+        Assert.Equal(0m, statement.UsedCashLimit);
+
         var cardTx = await db.CardTransactions.Where(m => m.CardId == credit.Id).ToDictionaryAsync(m => m.IslemNo);
         Assert.Equal(3, cardTx.Count);
-        Assert.Equal(6, cardTx["C-TAKSIT"].InstallmentCount);
+        Assert.Equal((6, 2000m), (cardTx["C-TAKSIT"].InstallmentCount, cardTx["C-TAKSIT"].Amount));
         Assert.Equal("A", cardTx["C-IADE"].Direction);
+        Assert.Equal("ZARA", cardTx["C-IADE"].DescriptionRaw);
         using var fx = JsonDocument.Parse(cardTx["C-FX"].FxInfo!);
         Assert.Equal("USD", fx.RootElement.GetProperty("orijinalParaBirimi").GetString());
 
-        // Banka kartı harcamaları hesap hareketlerinden okunur: kart hareketi çekilmez.
-        Assert.False(await db.CardTransactions.AnyAsync(m => m.CardId == cards[0].Id));
-        Assert.DoesNotContain(c.Bank.Calls, call => call.Path.Contains("D1"));
+        // İlk yükleme dönem bazlı: kredi kartı 0, 99, -1…-12; banka kartı 0, -1 (detayı çekilmez). 1…18 istenmez (D7).
+        int[] Periods(string kartRef) => c.Bank.Calls.Where(x => x.Path.StartsWith($"/kartlar/{kartRef}/kart-hareketleri"))
+            .Select(x => int.Parse(x.Path.Split("donemDegeri=")[1])).ToArray();
+        Assert.Equal([0, 99, .. Enumerable.Range(1, 12).Select(k => -k)], Periods("K1"));
+        Assert.Equal([0, -1], Periods("D1"));
+        Assert.DoesNotContain(c.Bank.Calls, call => call.Path == "/kartlar/D1/kart-detay");
+        var debit = Assert.Single(await db.CardTransactions.Where(m => m.CardId == cards[0].Id).ToListAsync());
+        Assert.Equal(("D-1", 50m, "BIM"), (debit.IslemNo, debit.Amount, debit.DescriptionRaw));
 
         // İlk yükleme kullanıcı tetikli (E) ve pencereler ≤ 1 ay
         Assert.All(c.Bank.Calls, call => Assert.True(call.Psu));
@@ -191,6 +204,38 @@ public class SyncTests(ApiFactory factory)
         Assert.Equal(134, await CountTransactionsAsync(c.ConsentId));
         Assert.All(c.Bank.Calls, call => Assert.False(call.Psu));
         Assert.All(c.Bank.Calls.Where(x => x.Window is not null), x => Assert.True(x.Window!.End - x.Window.Start <= TimeSpan.FromHours(24)));
+    }
+
+    [Fact]
+    public async Task Scheduled_sync_reads_current_last_and_provision_card_periods()
+    {
+        var c = await ConnectAsync();
+        await BackfillAsync(c.ConsentId);
+        while (c.Bank.Calls.TryDequeue(out _)) { }
+        c.Bank.Data.CardTransactions["K1"].Add(new HhsCardTransaction("C-NEW", DateTimeOffset.UtcNow.AddHours(-2), 99m, "TRY", "B", "MIGROS", "5411", 99));
+
+        Assert.Equal(SyncStatus.Succeeded, await ScheduledAsync(c.ConsentId));
+
+        var periods = c.Bank.Calls.Where(x => x.Path.StartsWith("/kartlar/K1/kart-hareketleri")).Select(x => x.Path.Split("donemDegeri=")[1]);
+        Assert.Equal(["0", "99", "-1"], periods);
+        await using var db = factory.CreateDbContext();
+        Assert.True(await db.CardTransactions.AnyAsync(m => m.IslemNo == "C-NEW" && db.Cards.Any(k => k.Id == m.CardId && k.ConsentId == c.ConsentId)));
+    }
+
+    [Fact]
+    public async Task Backfill_stops_at_the_first_statement_that_does_not_exist()
+    {
+        var c = await ConnectAsync();
+        c.Bank.Data.StatementHistory["K1"] = 2; // kart yeni: yalnız -1 ve -2 ekstreleri var
+
+        Assert.Equal(SyncStatus.Succeeded, await BackfillAsync(c.ConsentId));
+
+        var periods = c.Bank.Calls.Where(x => x.Path.StartsWith("/kartlar/K1/kart-hareketleri")).Select(x => x.Path.Split("donemDegeri=")[1]);
+        Assert.Equal(["0", "99", "-1", "-2", "-3"], periods);
+        await using var db = factory.CreateDbContext();
+        var mine = db.CardTransactions.Where(m => db.Cards.Any(k => k.Id == m.CardId && k.ConsentId == c.ConsentId));
+        Assert.True(await mine.AnyAsync(m => m.IslemNo == "C-FX"));      // -1
+        Assert.False(await mine.AnyAsync(m => m.IslemNo == "C-TAKSIT")); // -7: kartın o ekstresi yok
     }
 
     [Fact]

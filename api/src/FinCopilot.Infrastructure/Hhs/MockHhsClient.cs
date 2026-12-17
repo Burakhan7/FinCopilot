@@ -99,22 +99,50 @@ internal sealed class MockHhsClient(HttpClient http, IOptions<HhsOptions> option
     public async Task<HhsCardDetail> GetCardDetailAsync(HhsAccess access, string kartRef, CancellationToken ct)
     {
         var d = (await SendAsync<KartDetay>(Data(access, $"kartlar/{Esc(kartRef)}/kart-detay"), ct))!;
+        var kesim = StatementDate(d.HesapKesimTarihi);
         return new HhsCardDetail(
-            d.KartRef, LocalDate(d.HesapKesimTarihi), LocalDate(d.SonOdemeTarihi), d.DonemBorcu, d.AsgariOdeme,
-            d.LimitTutari, d.KullanilanLimit, d.PrBrm);
+            d.KartRef, d.EkstreTuru ?? "TRY", d.DonemIciHareketToplami?.Deger, kesim, LocalDate(d.SonrakiHesapKesimTarihi),
+            ToplamLimit: d.ToplamLimit?.Deger,
+            KullanilabilirLimit: d.KullanilabilirLimit?.Deger,
+            EkstreBorcu: Debt(d.EkstreBorcu),
+            KalanEkstreBorcu: Debt(d.KalanEkstreBorcu),
+            AsgariOdemeTutari: Debt(d.AsgariOdemeTutari),
+            KalanAsgariOdemeTutari: Debt(d.KalanAsgariOdemeTutari),
+            SonOdemeTarihi: kesim is null ? null : StatementDate(d.SonOdemeTarihi),
+            SonrakiSonOdemeTarihi: LocalDate(d.SonrakiSonOdemeTarihi),
+            NakitCekimLimiti: d.NakitCekimLimiti?.Deger,
+            KullanilabilirNakitCekimLimiti: d.KullanilabilirNakitCekimLimiti?.Deger,
+            KalanToplamTaksitTutari: Debt(d.KalanToplamTaksitTutari),
+            DonemTaksitleri: d.DonemTaksitTutarBilgisi?.Select(t => new HhsInstallmentPeriod(t.DonemDegeri, -t.DonemTaksitTutari.Deger)).ToList());
     }
 
-    public async Task<HhsPage<HhsCardTransaction>> GetCardTransactionsAsync(
-        HhsAccess access, string kartRef, HhsWindow window, int page, int pageSize, CancellationToken ct)
+    public async Task<HhsCardPage> GetCardTransactionsAsync(
+        HhsAccess access, string kartRef, int donemDegeri, int page, int pageSize, CancellationToken ct)
     {
-        var (body, total, pages) = await SendPagedAsync<KartHareketiSayfasi>(
-            Data(access, $"kartlar/{Esc(kartRef)}/kart-hareketleri?{WindowQuery(window, page, pageSize)}"), ct);
+        var q = $"donemDegeri={Num(donemDegeri)}&srlmYon=Y&syfNo={Num(page)}&syfKytSayi={Num(pageSize)}";
+        var (b, total, pages) = await SendPagedAsync<KartHareketleri>(
+            Data(access, $"kartlar/{Esc(kartRef)}/kart-hareketleri?{q}"), ct);
 
-        return new HhsPage<HhsCardTransaction>(body.KartHareketleri.Select(m => new HhsCardTransaction(
-            m.IslemNo, m.IslemTarihi, m.IslemTutari, m.IslemParaBirimi, m.BrcAlc, m.IslemTuru, m.IslemAciklama,
-            m.UyeIsyeri, m.ReferansNo, m.TaksitSayisi,
-            m.DovizBilgisi is { } fx ? new HhsFx(fx.OrijinalTutar, fx.OrijinalParaBirimi, fx.Kur) : null)).ToList(), total, pages);
+        var period = new HhsCardPeriod(
+            b.DonemDegeri, LocalDate(b.DonemBaslangicTarihi), LocalDate(b.DonemBitisTarihi), Debt(b.EkstreBorcu),
+            Debt(b.AsgariOdemeTutari), Debt(b.DonemTaksitTutari), StatementDate(b.HesapKesimTarihi), StatementDate(b.SonOdemeTarihi));
+        var items = b.HareketBilgileri.Select(m => new HhsCardTransaction(
+            m.IslemNo, m.IslemTarihi, Math.Abs(m.IslemTutari.Deger), m.IslemTutari.ParaBirimi, m.BorcAlacak,
+            m.IslemAciklamasi, m.SaticiKategoriKodu, b.DonemDegeri,
+            ToplamTaksitTutari: m.ToplamTaksitTutari is { } t ? Math.Abs(t.Deger) : null,
+            ToplamTaksitSayisi: m.ToplamTaksitSayisi,
+            TaksitDonemi: m.TaksitDonemi,
+            Doviz: m.OrijinalIslemTutari is { } fx ? new HhsFx(Math.Abs(fx.Deger), fx.ParaBirimi) : null)).ToList();
+        return new HhsCardPage(period, items, total, pages);
     }
+
+    /// <summary>Borçlar bankada eksi gelir; uygulama içinde pozitif taşınır.</summary>
+    private static decimal? Debt(Tutar? t) => t is null ? null : -t.Deger;
+
+    /// <summary>Ekstre henüz yoksa spesifikasyon varsayılan tarih (1900-01-01) gönderebilir; null'a çevrilir.</summary>
+    private static DateOnly? StatementDate(DateTimeOffset? d) => LocalDate(d) is { Year: > 1900 } v ? v : null;
+
+    private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ olay aboneliği
 

@@ -1,1 +1,260 @@
-{"kartRef":"K9002-ZD-01","kartHareketleri":[{"islemNo":"20260220330700120","islemTarihi":"2026-02-20T17:58:05+03:00","islemTutari":"227.78","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"LOKANTA BORNOVA 8301","referansNo":"R1868321771","uyeIsyeri":"LOKANTA BORNOVA 8301"},{"islemNo":"20260220330700119","islemTarihi":"2026-02-20T02:10:08+03:00","islemTutari":"785.48","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"TURK TELEKOM FATURA","referansNo":"R9607258571","uyeIsyeri":"TURK TELEKOM FATURA"},{"islemNo":"20260219330700118","islemTarihi":"2026-02-19T23:59:00+03:00","islemTutari":"17427.04","islemParaBirimi":"TRY","brcAlc":"A","islemTuru":"ODEME","islemAciklama":"ODEMENIZ ICIN TESEKKUR EDERIZ","referansNo":"R7414599569"},{"islemNo":"20260219330700117","islemTarihi":"2026-02-19T17:08:13+03:00","islemTutari":"916.76","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"KAHVE DUNYASI BORNOVA","referansNo":"R6110975734","uyeIsyeri":"KAHVE DUNYASI BORNOVA"},{"islemNo":"20260219330700116","islemTarihi":"2026-02-19T02:13:53+03:00","islemTutari":"867.93","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"OPENAI *CHATGPT SUBSCR","referansNo":"R8753034770","uyeIsyeri":"OPENAI *CHATGPT SUBSCR","dovizBilgisi":{"orijinalTutar":"20.00","orijinalParaBirimi":"USD","kur":"43.3967"}},{"islemNo":"20260216330700115","islemTarihi":"2026-02-16T07:31:48+03:00","islemTutari":"820.19","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"TRENDYOL YEMEK","referansNo":"R8976213368","uyeIsyeri":"TRENDYOL YEMEK"},{"islemNo":"20260214330700114","islemTarihi":"2026-02-14T21:40:46+03:00","islemTutari":"544.39","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"SIMIT SARAYI BORNOVA","referansNo":"R2403311626","uyeIsyeri":"SIMIT SARAYI BORNOVA"},{"islemNo":"20260214330700113","islemTarihi":"2026-02-14T16:31:54+03:00","islemTutari":"400.27","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"GRATIS BORNOVA","referansNo":"R3399052454","uyeIsyeri":"GRATIS BORNOVA"},{"islemNo":"20260213330700112","islemTarihi":"2026-02-13T15:36:58+03:00","islemTutari":"823.98","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"HEPSIBURADA.COM","referansNo":"R1191234531","uyeIsyeri":"HEPSIBURADA.COM"},{"islemNo":"20260213330700111","islemTarihi":"2026-02-13T10:09:17+03:00","islemTutari":"173.68","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"MADO KONAK","referansNo":"R5811696742","uyeIsyeri":"MADO KONAK"},{"islemNo":"20260213330700110","islemTarihi":"2026-02-13T05:51:22+03:00","islemTutari":"693.11","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"FIGMA MONTHLY","referansNo":"R4229871944","uyeIsyeri":"FIGMA MONTHLY","dovizBilgisi":{"orijinalTutar":"16.00","orijinalParaBirimi":"USD","kur":"43.3195"}},{"islemNo":"20260211330700109","islemTarihi":"2026-02-11T23:15:12+03:00","islemTutari":"67.84","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"SOK MARKETLER 6604 KONAK","referansNo":"R5548326213","uyeIsyeri":"SOK MARKETLER 6604 KONAK"},{"islemNo":"20260211330700108","islemTarihi":"2026-02-11T22:45:37+03:00","islemTutari":"710.25","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"LOKANTA KONAK 8989","referansNo":"R4907970172","uyeIsyeri":"LOKANTA KONAK 8989"},{"islemNo":"20260210330700106","islemTarihi":"2026-02-10T23:59:00+03:00","islemTutari":"950.00","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"UCRET","islemAciklama":"KART YILLIK UYELIK UCRETI","referansNo":"R9231439111"},{"islemNo":"20260210330700107","islemTarihi":"2026-02-10T23:59:00+03:00","islemTutari":"142.50","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"VERGI","islemAciklama":"BSMV","referansNo":"R7538528674"},{"islemNo":"20260210330700105","islemTarihi":"2026-02-10T22:13:19+03:00","islemTutari":"807.47","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"TRENDYOL YEMEK","referansNo":"R1533534290","uyeIsyeri":"TRENDYOL YEMEK"},{"islemNo":"20260210330700104","islemTarihi":"2026-02-10T18:24:36+03:00","islemTutari":"364.15","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"ECZANE ALSANCAK 9039","referansNo":"R3442347294","uyeIsyeri":"ECZANE ALSANCAK 9039"},{"islemNo":"20260208330700103","islemTarihi":"2026-02-08T20:19:58+03:00","islemTutari":"292.05","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"BURGER KING 7531 BORNOVA","referansNo":"R8410026235","uyeIsyeri":"BURGER KING 7531 BORNOVA"},{"islemNo":"20260208330700102","islemTarihi":"2026-02-08T17:18:02+03:00","islemTutari":"229.94","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"MIGROS 3832 KARSIYAKA TR","referansNo":"R4406448532","uyeIsyeri":"MIGROS 3832 KARSIYAKA TR"},{"islemNo":"20260208330700101","islemTarihi":"2026-02-08T16:21:20+03:00","islemTutari":"292.00","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"STARBUCKS ALSANCAK 3329","referansNo":"R3041464598","uyeIsyeri":"STARBUCKS ALSANCAK 3329"},{"islemNo":"20260207330700100","islemTarihi":"2026-02-07T19:58:20+03:00","islemTutari":"492.71","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"YEMEKSEPETI*SIPARIS","referansNo":"R9678286545","uyeIsyeri":"YEMEKSEPETI*SIPARIS"},{"islemNo":"20260207330700099","islemTarihi":"2026-02-07T08:50:53+03:00","islemTutari":"482.50","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"TRENDYOL.COM","referansNo":"R6421121756","uyeIsyeri":"TRENDYOL.COM"},{"islemNo":"20260206330700098","islemTarihi":"2026-02-06T00:58:00+03:00","islemTutari":"993.84","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"ADOBE *CREATIVE CLOUD","referansNo":"R6990429687","uyeIsyeri":"ADOBE *CREATIVE CLOUD","dovizBilgisi":{"orijinalTutar":"22.99","orijinalParaBirimi":"USD","kur":"43.2293"}},{"islemNo":"20260204330700097","islemTarihi":"2026-02-04T22:19:08+03:00","islemTutari":"668.84","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"WATSONS KONAK","referansNo":"R3292107096","uyeIsyeri":"WATSONS KONAK"},{"islemNo":"20260204330700096","islemTarihi":"2026-02-04T17:07:18+03:00","islemTutari":"235.07","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"ROSSMANN KONAK","referansNo":"R1668511249","uyeIsyeri":"ROSSMANN KONAK"},{"islemNo":"20260202330700095","islemTarihi":"2026-02-02T17:31:07+03:00","islemTutari":"458.70","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"STARBUCKS KONAK 1191","referansNo":"R6257239988","uyeIsyeri":"STARBUCKS KONAK 1191"},{"islemNo":"20260201330700094","islemTarihi":"2026-02-01T12:42:05+03:00","islemTutari":"434.74","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"MADO KONAK","referansNo":"R1720005369","uyeIsyeri":"MADO KONAK"},{"islemNo":"20260126330700093","islemTarihi":"2026-01-26T09:46:16+03:00","islemTutari":"534.67","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"A101 YENI MAGAZACILIK KARSIYAKA","referansNo":"R3507752129","uyeIsyeri":"A101 YENI MAGAZACILIK KARSIYAKA"},{"islemNo":"20260125330700092","islemTarihi":"2026-01-25T20:26:35+03:00","islemTutari":"508.55","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"MADO BORNOVA","referansNo":"R9790943033","uyeIsyeri":"MADO BORNOVA"},{"islemNo":"20260125330700091","islemTarihi":"2026-01-25T16:25:46+03:00","islemTutari":"497.04","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"ALISVERIS","islemAciklama":"TRENDYOL.COM","referansNo":"R4547293497","uyeIsyeri":"TRENDYOL.COM"},{"islemNo":"20260122330700090","islemTarihi":"2026-01-22T16:25:12+03:00","islemTutari":"39000.00","islemParaBirimi":"TRY","brcAlc":"B","islemTuru":"TAKSITLI_ALISVERIS","islemAciklama":"VATAN BILGISAYAR KONAK","referansNo":"R9186757080","uyeIsyeri":"VATAN BILGISAYAR KONAK","taksitSayisi":9}]}
+{
+  "kartRef": "K9002-ZD-01",
+  "donemDegeri": -1,
+  "ekstreTuru": "TRY",
+  "donemBaslangicTarihi": "2026-11-11T00:00:00+03:00",
+  "donemBitisTarihi": "2026-12-10T00:00:00+03:00",
+  "ekstreBorcu": {
+    "tutar": "-15415.16",
+    "paraBirimi": "TRY"
+  },
+  "asgariOdemeTutari": {
+    "tutar": "-3083.03",
+    "paraBirimi": "TRY"
+  },
+  "hesapKesimTarihi": "2026-12-10T00:00:00+03:00",
+  "sonOdemeTarihi": "2026-12-20T00:00:00+03:00",
+  "donemTaksitTutari": {
+    "tutar": "-4333.33",
+    "paraBirimi": "TRY"
+  },
+  "hareketBilgileri": [
+    {
+      "islemNo": "20261208330700294",
+      "islemTutari": {
+        "tutar": "410.18",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-08T22:54:28+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "BURGER KING 1663 BORNOVA",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261206330700293",
+      "islemTutari": {
+        "tutar": "1297.57",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-06T03:38:49+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "ADOBE *CREATIVE CLOUD",
+      "orijinalIslemTutari": {
+        "tutar": "27.99",
+        "paraBirimi": "USD"
+      },
+      "saticiKategoriKodu": "5734"
+    },
+    {
+      "islemNo": "20261202330700292",
+      "islemTutari": {
+        "tutar": "210.92",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-02T22:05:47+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "SOK MARKETLER 9745 BORNOVA",
+      "saticiKategoriKodu": "5411"
+    },
+    {
+      "islemNo": "20261201330700291",
+      "islemTutari": {
+        "tutar": "281.91",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-12-01T18:55:18+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "LOKANTA ALSANCAK 2898",
+      "saticiKategoriKodu": "5812"
+    },
+    {
+      "islemNo": "20261129330700290",
+      "islemTutari": {
+        "tutar": "251.76",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-29T07:43:18+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "LOKANTA ALSANCAK 6015",
+      "saticiKategoriKodu": "5812"
+    },
+    {
+      "islemNo": "20261127330700289",
+      "islemTutari": {
+        "tutar": "262.26",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-27T12:08:16+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "ECZANE KARSIYAKA 4401",
+      "saticiKategoriKodu": "5912"
+    },
+    {
+      "islemNo": "20261126330700288",
+      "islemTutari": {
+        "tutar": "304.82",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-26T20:21:29+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "SIMIT SARAYI KONAK",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261124330700287",
+      "islemTutari": {
+        "tutar": "1071.81",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-24T10:40:38+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "SIMIT SARAYI KARSIYAKA",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261120330700286",
+      "islemTutari": {
+        "tutar": "914.73",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-20T05:55:12+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "TURK TELEKOM FATURA",
+      "saticiKategoriKodu": "4814"
+    },
+    {
+      "islemNo": "20261119330700285",
+      "islemTutari": {
+        "tutar": "20372.11",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-19T23:59:00+03:00",
+      "borcAlacak": "A",
+      "islemAciklamasi": "ODEMENIZ ICIN TESEKKUR EDERIZ"
+    },
+    {
+      "islemNo": "20261119330700284",
+      "islemTutari": {
+        "tutar": "922.79",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-19T05:47:32+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "OPENAI *CHATGPT SUBSCR",
+      "orijinalIslemTutari": {
+        "tutar": "20.00",
+        "paraBirimi": "USD"
+      },
+      "saticiKategoriKodu": "5734"
+    },
+    {
+      "islemNo": "20261118330700283",
+      "islemTutari": {
+        "tutar": "289.63",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-18T21:16:03+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "KAHVE DUNYASI KONAK",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261118330700282",
+      "islemTutari": {
+        "tutar": "859.87",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-18T09:21:16+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "KAHVE DUNYASI BORNOVA",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261115330700281",
+      "islemTutari": {
+        "tutar": "428.03",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-15T18:44:40+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "SIMIT SARAYI KONAK",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261114330700280",
+      "islemTutari": {
+        "tutar": "518.66",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-14T18:53:59+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "LOKANTA KARSIYAKA 9616",
+      "saticiKategoriKodu": "5812"
+    },
+    {
+      "islemNo": "20261114330700279",
+      "islemTutari": {
+        "tutar": "1047.25",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-14T18:30:01+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "TRENDYOL YEMEK",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261113330700278",
+      "islemTutari": {
+        "tutar": "737.00",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-13T01:32:16+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "FIGMA MONTHLY",
+      "orijinalIslemTutari": {
+        "tutar": "16.00",
+        "paraBirimi": "USD"
+      },
+      "saticiKategoriKodu": "5734"
+    },
+    {
+      "islemNo": "20261112330700277",
+      "islemTutari": {
+        "tutar": "621.49",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-12T22:52:49+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "WATSONS KARSIYAKA",
+      "saticiKategoriKodu": "5977"
+    },
+    {
+      "islemNo": "20261112330700276",
+      "islemTutari": {
+        "tutar": "651.15",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-12T09:56:04+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "STARBUCKS KONAK 1873",
+      "saticiKategoriKodu": "5814"
+    },
+    {
+      "islemNo": "20261111330700275",
+      "islemTutari": {
+        "tutar": "4333.33",
+        "paraBirimi": "TRY"
+      },
+      "islemTarihi": "2026-11-11T00:05:00+03:00",
+      "borcAlacak": "B",
+      "islemAciklamasi": "VATAN BILGISAYAR KONAK",
+      "toplamTaksitTutari": {
+        "tutar": "39000.00",
+        "paraBirimi": "TRY"
+      },
+      "toplamTaksitSayisi": 9,
+      "taksitDonemi": 9,
+      "saticiKategoriKodu": "5732"
+    }
+  ]
+}

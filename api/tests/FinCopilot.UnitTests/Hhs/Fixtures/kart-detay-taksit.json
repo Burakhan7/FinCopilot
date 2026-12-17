@@ -1,0 +1,58 @@
+{
+  "rizaNo": "62538d9e-b7aa-4f14-b431-4232346a4c3f",
+  "kartRef": "K9003-MK-01",
+  "ekstreTuru": "TRY",
+  "toplamLimit": {
+    "tutar": "80000.00",
+    "paraBirimi": "TRY"
+  },
+  "kullanilabilirLimit": {
+    "tutar": "44143.27",
+    "paraBirimi": "TRY"
+  },
+  "donemIciHareketToplami": {
+    "tutar": "-2632.54",
+    "paraBirimi": "TRY"
+  },
+  "kalanEkstreBorcu": {
+    "tutar": "0.00",
+    "paraBirimi": "TRY"
+  },
+  "asgariOdemeTutari": {
+    "tutar": "-6044.84",
+    "paraBirimi": "TRY"
+  },
+  "kalanAsgariOdemeTutari": {
+    "tutar": "0.00",
+    "paraBirimi": "TRY"
+  },
+  "hesapKesimTarihi": "2026-11-20T00:00:00+03:00",
+  "sonrakiHesapKesimTarihi": "2026-12-20T00:00:00+03:00",
+  "sonOdemeTarihi": "2026-11-30T00:00:00+03:00",
+  "sonrakiSonOdemeTarihi": "2026-12-30T00:00:00+03:00",
+  "nakitCekimLimiti": {
+    "tutar": "32000.00",
+    "paraBirimi": "TRY"
+  },
+  "kullanilabilirNakitCekimLimiti": {
+    "tutar": "32000.00",
+    "paraBirimi": "TRY"
+  },
+  "kalanToplamTaksitTutari": {
+    "tutar": "-6000.00",
+    "paraBirimi": "TRY"
+  },
+  "ekstreBorcu": {
+    "tutar": "-30224.19",
+    "paraBirimi": "TRY"
+  },
+  "donemTaksitTutarBilgisi": [
+    {
+      "donemDegeri": 1,
+      "donemTaksitTutari": {
+        "tutar": "-3000.00",
+        "paraBirimi": "TRY"
+      }
+    }
+  ]
+}
