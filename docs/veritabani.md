@@ -246,8 +246,8 @@ erDiagram
 | Tablo | Sütunlar | Not |
 |---|---|---|
 | `categories` | id, slug (UK), name_tr, parent_id, icon, is_income, is_transfer, sort_order | Seed: `CategoryCatalog` (K1), sabit kimlikli 32 kategori: 21 gider (fatura altında elektrik/doğalgaz/su/telefon-internet), 6 gelir, kendi-hesapları-arası. `is_transfer` olanlar (kart borcu ödemesi, giden/gelen transfer, kendi hesapları arası) harcama/gelir analizine girmez |
-| `merchants` | id, canonical_name (UK), display_name, logo_url, default_category_id | "MIGROS 4521 KADIKOY" → Migros. Seed: `MerchantCatalog` (Mock şablonları + yaygın zincirler, sabit GUID). Pazar yerlerinde (Trendyol, Hepsiburada, Amazon, n11) varsayılan kategori yok → ML |
-| `merchant_aliases` | id, merchant_id, pattern, pattern_type (exact/prefix/regex), source (seed/ml/llm/user), category_id · **UK** (pattern_type, pattern) | Kalıplar normalize açıklamaya uygulanır, en uzun eşleşme kazanır. `category_id` kalıba özel kategori (GETIR YEMEK → yeme-içme); boşsa işyerininki. LLM sonucu buraya önbelleklenir |
+| `merchants` | id, canonical_name (UK), display_name, logo_url, default_category_id | "MIGROS 4521 KADIKOY" → Migros. Seed: `MerchantCatalog` (Mock şablonları + OpenStreetMap zincirleri `osm_brands.csv`, sabit GUID; 14.12.2026'da donduruldu). Pazar yerlerinde (Trendyol, Hepsiburada, Amazon, n11) varsayılan kategori yok → ML |
+| `merchant_aliases` | id, merchant_id, pattern, pattern_type (exact/prefix/regex), source (seed/ml/llm/user), category_id · **UK** (pattern_type, pattern) | Kalıplar normalize açıklamaya uygulanır, en uzun eşleşme kazanır. `category_id` kalıba özel kategori (GETIR YEMEK → yeme-içme); boşsa işyerininki. Model sonucu buraya yazılmaz |
 | `user_category_rules` | id, user_id, match_key ("m:{merchantId}" ya da normalize anahtar), category_id, created_at, updated_at · **UK** (user_id, match_key) | "Bu işyerinin hepsine uygula" (K6); kesin kurallardan sonra ilk sırada |
 | `category_corrections` | id, user_id, transaction_kind (account/card), transaction_id, old_category_id, old_source, old_confidence, model_version, new_category_id, applied_to_merchant, description_normalized, counterparty_key, isl_tur, isl_amc, direction, kanal, amount, created_at · IX (user_id, created_at) | Her düzeltme (K6). Federe öğrenme (İP7) verisi: modelin girdileri + o anki tahmin, kullanıcı = istemci. Ham açıklama, IBAN, TCKN yok; kişi adı maskeli |
 | `recurring_items` | id, user_id, type (subscription/rent/dues/salary/bill/loan/other), name, counterparty_key, merchant_id, expected_amount, amount_tolerance, period_days, day_of_month, last_seen_at, next_expected_date, status (suggested/confirmed/rejected/manual), source (islAmc/pattern/manual) | Onay ekranı `suggested` olanları gösterir |
@@ -278,4 +278,4 @@ erDiagram
 ## 5. Kurallar
 - ÖHVPS'ten gelen kayıtlar **upsert** edilir; tekillik ÖHVPS anahtarlarıyla (`isl_no`, `islem_no`, `hsp_ref`, `kart_ref`).
 - Rıza `S` veya `I` olduğunda veri silinmez, `is_active=false` olur. Kullanıcı hesap silerse tüm veri kalıcı silinir (KVKK).
-- `description_raw` ve `counterparty_name` LLM'e gönderilmeden önce maskelenir.
+- `description_raw` ve `counterparty_name` dış hizmete gitmez: kategorizasyon ve sohbet modelleri yereldir.

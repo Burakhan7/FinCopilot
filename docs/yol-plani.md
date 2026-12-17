@@ -12,7 +12,7 @@ Varsayımlar: Ekim 2026 – Haziran 2027, bitirme teslimi Haziran 2027. Güz dö
 | Veritabanı | Microsoft SQL Server 2022 |
 | Arka plan işleri | Hangfire (.NET) |
 | Bildirim | Firebase FCM |
-| LLM | Gemini (function calling) + Ollama yerel model (karşılaştırma için) |
+| Yapay zekâ | Tamamen yerel: kategorizasyon modeli + ayrı sohbet modeli (tool çağırabilen yerel LLM) |
 | Dağıtım | Docker Compose, Hetzner VPS, GitHub Actions |
 
 ## Alınan kararlar
@@ -21,7 +21,7 @@ Varsayımlar: Ekim 2026 – Haziran 2027, bitirme teslimi Haziran 2027. Güz dö
 | Veritabanı | Microsoft SQL Server 2022 | 14.10.2026 |
 | Mock HHS | Python FastAPI | 14.10.2026 |
 | Arka plan işleri | Hangfire (SQL Server deposu) | 14.10.2026 |
-| Ana LLM | Gemini (karşılaştırma için yerel model Ollama) | 14.10.2026 |
+| Ana LLM | ~~Gemini (karşılaştırma için yerel model Ollama)~~ → 14.12.2026'da kaldırıldı | 14.10.2026 |
 | Flutter state management | Riverpod | 14.10.2026 |
 | .NET sürümü | .NET 10 LTS (.NET 8 desteği 10.11.2026'da bitiyor) | 18.10.2026 |
 | Mediator | MediatR 12.5.0 (son Apache-2.0 sürüm; 13+ ticari) | 18.10.2026 |
@@ -48,6 +48,7 @@ Varsayımlar: Ekim 2026 – Haziran 2027, bitirme teslimi Haziran 2027. Güz dö
 | Rıza süre dolumu | Her gün 03:00: dolanlar S; 7 gün kala `consent_expiring` uyarısı | 18.10.2026 |
 | Uçtan uca test | xUnit + Testcontainers (Mock HHS container), varsayılan test çalıştırmasında | 18.10.2026 |
 | CI | GitHub Actions: push/PR'da Mock HHS pytest + .NET build ve testler | 18.10.2026 |
+| Yapay zekâ | Tamamen yerel, bulut LLM yok. İki ayrı parça: kategorizasyon modeli (BERTurk uncased) ve sohbet modeli (İP6'da ölçümle seçilecek) | 14.12.2026 |
 
 Not: Teknoloji ve mimari kararları Burakhan verir; yeni bir karar gerektiğinde seçenekler sunulur.
 
@@ -59,7 +60,7 @@ Not: Teknoloji ve mimari kararları Burakhan verir; yeni bir karar gerektiğinde
 | 2. Çekirdek backend + mobil iskelet | Aralık | Kullanıcı kaydı (SMS OTP, PIN/biyometrik), rıza modülü (durum makinesi), senkronizasyon (backfill, zamanlı, olay), Flutter: onboarding + banka bağla akışı | Telefonda "Banka bağla → bankada onay → hesaplar geldi" |
 | 3. Zenginleştirme + ara demo | Ocak | Mağaza normalizasyonu, kategorizasyon (islAmc → Regex → ML), tekrar eden kalem tespiti + onay ekranı | **Güz ara raporu ve demo**, kategorizasyon doğruluk metriği |
 | 4. Analitik + kural motoru | Şubat | Mali tablo, harcama dağılımı, kart döngüleri, kart önerisi, ödeme planı, nakit akışı tahmini, günlük limit, masraf simülasyonu; Flutter dashboard | Ana ekran tam çalışır, kural motoru birim testleri |
-| 5. LLM katmanı | Mart | Tool tanımları, function calling, PII maskeleme, rakam doğrulama, 50–100 soruluk değerlendirme seti, Gemini vs yerel model | Sohbet ekranı, doğruluk/halüsinasyon/gecikme tablosu |
+| 5. LLM katmanı | Mart | Tool tanımları, function calling, PII maskeleme, rakam doğrulama, 50–100 soruluk değerlendirme seti, yerel modellerin karşılaştırması | Sohbet ekranı, doğruluk/halüsinasyon/gecikme tablosu |
 | 6. Bildirim + para kazandıranlar | Nisan | Uyarı kuralları, sabah brifingi, maaş günü planı, KMH kurtarıcı, masraf avcısı, kazanç sayacı, widget | Uygulama "proaktif" hale gelir |
 | 7. Test + cilalama | Mayıs | Entegrasyon ve yük testleri, güvenlik kontrolleri, UI cilası, zaman kalırsa F2 özellikleri | Özellik dondurma (feature freeze) |
 | 8. Teslim | Haziran başı | Final rapor, sunum, demo videosu | Jüri |
@@ -69,5 +70,5 @@ Not: Teknoloji ve mimari kararları Burakhan verir; yeni bir karar gerektiğinde
 |---|---|
 | Kapsam şişmesi | Ocak'tan sonra yeni özellik yok, F2 listesi sadece Mayıs'ta |
 | Kategorizasyon için etiketli veri yok | Sentetik veri + elle etiketlenmiş 500–1.000 gerçekçi işlem açıklaması |
-| LLM maliyeti / kota | Önbellek, kısa bağlam, yerel model yedeği |
+| Yerel sohbet modelinin kalitesi / hızı (6 GB VRAM) | Küçük model, az ve net tool, kısa bağlam, rakam doğrulama; modeli değerlendirme setiyle seçmek |
 | Kart detay / hareket alan adları belirsiz | Faz 1'de spesifikasyondan elle doğrulama |

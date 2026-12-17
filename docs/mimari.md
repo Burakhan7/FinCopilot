@@ -13,7 +13,8 @@ flowchart LR
     subgraph Backend["Bizim backend"]
         API["Core API<br/>.NET 10"]
         WORKER["Worker<br/>Hangfire işleri"]
-        AI["AI Service<br/>FastAPI"]
+        AI["AI Service<br/>FastAPI + kategorizasyon modeli"]
+        LLM["Yerel sohbet modeli<br/>tool çağırabilen LLM"]
         DB[("SQL Server")]
     end
 
@@ -23,8 +24,6 @@ flowchart LR
     end
 
     subgraph External["Dış servisler"]
-        LLM["Gemini API"]
-        OLLAMA["Ollama<br/>yerel model"]
         FCM["Firebase FCM"]
         TUIK["TCMB / TÜİK<br/>faiz, TÜFE"]
     end
@@ -41,8 +40,7 @@ flowchart LR
 
     API -- "kategorize, sohbet" --> AI
     AI -- "tool çağrısı<br/>/internal/tools/*" --> API
-    AI --> LLM
-    AI -.-> OLLAMA
+    AI -- "sadece sohbet" --> LLM
 
     WORKER --> FCM
     FCM -.-> APP
@@ -56,7 +54,7 @@ flowchart LR
 | **Mobile** | Arayüz, banka bağlama akışı, sohbet ekranı, widget, push alma | Flutter |
 | **Core API** | Kimlik, rıza yönetimi, ÖHVPS istemcisi, analitik ve kural motoru, LLM tool uçları, olay dinleme | .NET 10, Clean Architecture, CQRS/MediatR, EF Core |
 | **Worker** | Zamanlı senkronizasyon, uyarı kuralları, sabah brifingi, rıza süresi kontrolü, faiz ve TÜFE güncelleme | Hangfire (Core API ile aynı çözüm, ayrı süreç) |
-| **AI Service** | Kategorizasyon (Regex → ML → LLM fallback), tekrarlayan kalem tespiti, LLM orkestrasyonu, PII maskeleme, rakam doğrulama | Python, FastAPI, scikit-learn |
+| **AI Service** | Kategorizasyon (kurallar → yerel model), tekrarlayan kalem tespiti, LLM orkestrasyonu, PII maskeleme, rakam doğrulama | Python, FastAPI, scikit-learn |
 | **Mock HHS** | ÖHVPS v2.0.0 Hesap Bilgisi uçları, sahte GKD sayfası, sentetik veri, olay gönderimi | Python, FastAPI |
 | **SQL Server** | Tüm kalıcı veri + Hangfire iş deposu (bkz. [veritabani.md](veritabani.md)) | SQL Server 2022 |
 
@@ -148,7 +146,7 @@ sequenceDiagram
     participant M as Mobile
     participant A as Core API
     participant AI as AI Service
-    participant L as Gemini
+    participant L as Yerel sohbet modeli
 
     U->>M: "Bu ay dışarıda yemeğe ne harcadım?"
     M->>A: POST /chat

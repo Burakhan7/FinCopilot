@@ -76,7 +76,7 @@ Sütunlar: 🤖 = LLM tool olarak açık · ⏱ = arka plan işi (cron veya olay
 |---|---|
 | Rıza ve GKD | `create_consent`, `handle_gkd_callback` (drmKod doğrulama), `exchange_token`, `refresh_token`, `revoke_consent`, `check_consent_expiry` ⏱ |
 | Senkronizasyon | `initial_backfill` (kullanıcı tetikli, 12 ay), `scheduled_sync` ⏱ (günde ≤4 çağrı, 24 saat penceresi), `handle_event_notification` (POST /olay-dinleme) |
-| Zenginleştirme | `normalize_merchant`, `categorize_transaction` (islAmc/islTur → Regex → ML → LLM fallback + önbellek), `extract_installments` |
+| Zenginleştirme | `normalize_merchant`, `categorize_transaction` (islAmc/islTur → kurum adı → işyeri listesi → yerel model), `extract_installments` |
 | Güvenlik | `mask_pii` (LLM'e giden her veride), `validate_llm_numbers` (cevaptaki rakamları tool çıktısıyla karşılaştırır) |
 
 ## Dışarıdan gerekecek veriler (API'de yok)

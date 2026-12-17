@@ -36,10 +36,10 @@
 | K1 | **Kategori listesi.** Dokümandaki seed listesi (14 kategori) ile Mock HHS üretecindeki kategoriler (market, yeme_icme, akaryakit, ulasim, giyim, elektronik, saglik_kozmetik, eglence, ev_yasam, seyahat + kira, aidat, fatura, abonelik…) uyuşmuyor. | A) Dokümandaki 14 kategori · B) Birleşik liste, iki seviyeli (aşağıda) | **B**. Mock'taki etiketlerle birebir eşlenebilir olmalı, yoksa değerlendirme yapılamaz. |
 | K2 | **Kategorizasyon nerede çalışacak?** | A) Hepsi `ai-service`'te (dokümandaki çizim) · B) Kesin kurallar (kendi hesapları arası transfer, islAmc, islTur, işyeri eşleştirme) .NET'te; yalnızca ML ve LLM `ai-service`'te | **B**. `merchant_aliases` ve kullanıcı kuralları DB'de duruyor, `ai-service` ise DB'ye erişemiyor. Kural aşamaları ağ çağrısı yapmadan, test edilebilir şekilde çalışır. |
 | K3 | **ML modeli** | A) TF-IDF (karakter n-gram) + LogisticRegression · B) LinearSVC · C) BERTurk gibi transformer | **A**. Hızlı, güven skoru (olasılık) verir, CPU'da çalışır, 4 haftaya sığar. |
-| K4 | **LLM yedeği İP4'te mi?** | A) Şimdi Gemini ile, bayrakla açılıp kapanır · B) İP6'ya bırak, şimdilik `diger` ve düşük güven | **A**, ama `Llm:Enabled=false` varsayılan. Anahtar yoksa sistem çalışmaya devam eder. |
+| K4 | **LLM yedeği İP4'te mi?** | A) Şimdi Gemini ile, bayrakla açılıp kapanır · B) İP6'ya bırak, şimdilik `diger` ve düşük güven | **A**, ama `Llm:Enabled=false` varsayılan. Anahtar yoksa sistem çalışmaya devam eder. **14.12.2026'da değişti (Burakhan): Gemini yok, yapay zekâ tamamen yerel ve iki parça: kategorizasyon modeli (BERTurk uncased, bkz. İP4-3c) ve İP6'da ayrı sohbet modeli.** |
 | K5 | **Tekrarlayan kalem tespiti nerede?** | A) `ai-service` (doküman) · B) .NET Application katmanı (deterministik) | **B**. Veri DB'de, kurallar deterministik, xUnit ile test edilir. |
 | K6 | **Kullanıcı düzeltmesi kapsamı** | A) Yalnızca o işlem · B) "Bu işyerinin hepsine uygula" seçeneğiyle kullanıcıya özel kural (`user_category_rules`) · C) Global `merchant_aliases`'a yaz | **B**. Global yazmak bir kullanıcının hatasını herkese yayar. Düzeltmeler İP7 (federe öğrenme) için `category_corrections` tablosuna da kaydedilir. |
-| K7 | **Etiketli değerlendirme verisi** | A) Yalnızca Mock üretecinden otomatik etiket · B) Otomatik etiket + elle yazılmış, şablon dışı 200–300 açıklamalık test seti | **B**. Sentetik açıklamalar az sayıda şablondan üretildiği için yalnızca A ile F1 yapay olarak yüksek çıkar. Elle yazılan seti Mehmet etiketler/kontrol eder. |
+| K7 | **Etiketli değerlendirme verisi** | A) Yalnızca Mock üretecinden otomatik etiket · B) Otomatik etiket + elle yazılmış, şablon dışı 200–300 açıklamalık test seti | **B**. Sentetik açıklamalar az sayıda şablondan üretildiği için yalnızca A ile F1 yapay olarak yüksek çıkar. Elle yazılan seti Burakhan kontrol eder. |
 
 K1 için önerilen birleşik liste. `slug` (üst kategori), `is_income` işaretli olanlar gelir:
 
@@ -118,7 +118,7 @@ Nötr:   kendi-hesaplari-arasi
 - **Etiketli veri (K7):**
   - `mock-hhs`'e bir dışa aktarım betiği ekle: `mock-hhs/scripts/export_labels.py`. Üretecin bildiği gerçek kategoriyi (CATEGORIES anahtarı, sabit ödemeler, abonelikler) K1 listesine eşleyip `description, counterparty, islTur, islAmc, direction, kanal, amount, label` CSV'si üretsin.
   - Üreteç etiketi tutmuyorsa yalnızca betikte hesapla. **API yanıtlarını değiştirme.** 36 test geçmeye devam etmeli.
-  - `holdout_manual.csv`: şablonlarda olmayan 200–300 gerçekçi açıklama ("MIGROS JET 123 IZMIR", "SHELL PETROL A.S.", "YEMEKSEPETI*SIPARIS 99" vb.). Claude taslak üretebilir, **etiketleri Mehmet kontrol eder.**
+  - `holdout_manual.csv`: şablonlarda olmayan 200–300 gerçekçi açıklama ("MIGROS JET 123 IZMIR", "SHELL PETROL A.S.", "YEMEKSEPETI*SIPARIS 99" vb.). Claude taslak üretebilir, **etiketleri Burakhan kontrol eder.**
   - Eğitim ve test bölmesi şablon/işyeri grubuna göre yapılır (GroupShuffleSplit), aynı şablon iki tarafa düşmesin.
 - `POST /categorize` sözleşmesi (toplu, en fazla 500 kalem):
   ```json
@@ -133,6 +133,7 @@ Nötr:   kendi-hesaplari-arasi
 - Eşik: ML güveni ≥ 0,60 ise `ml`. Altındaysa LLM açıksa `llm`, değilse `stage:"none"` ve kategori `diger`. Eşik config'ten gelir ve değerlendirmede ayarlanır.
 - Test (pytest): sözleşme, boş liste, 500+ kalemde 422, anahtar yoksa 401, model dosyası yoksa anlamlı hata, tahmin deterministik.
 - Commit: `ai-service: FastAPI iskeleti, ML kategorizasyon modeli ve eğitim betikleri`
+- **Yukarıdaki sözleşme, eşik ve yapı İP4-3c ile değişti (aşağıda); güncel hâli `ai-service/README.md`.**
 - **Uygulamada (İP4-3) planla farkları:**
   - Etiket betikte hesaplanmadı: üreteç her hareketin gerçek kategorisini ve şablonunu iç alanlarda (`_label`, `_group`) tutar. Tersine mühendislikten daha doğru; API yanıtları birebir aynı (karma ile doğrulandı), Mock testi `test_labels.py` sızmadığını denetler.
   - `train/build_dataset.py` yerine `train/dataset.py` (okuma + doğrulama); CSV'yi Mock betiği üretiyor.
@@ -142,13 +143,104 @@ Nötr:   kendi-hesaplari-arasi
   - Model Docker imajı oluşturulurken eğitilir; port 8070; ortam değişkenleri `AI_` önekli (README).
 - **İlk ölçüm (eval/report.md):** şablon dışı açıklamada yalnız ML doğruluğu sentetik 0,39 / elle set 0,34; eşik 0,60'ta elle setin %25'ine %75 doğrulukla karar veriyor. Model ayarı (C, özellik seçimi) bunu değiştirmiyor; sorun eğitim verisinin çeşitliliği.
 - **Karar (Burakhan, 07.12.2026):** sözlükle çoğaltma + Gemini ile bir kerelik işyeri adı listesi (`data/augment_names.csv`, repoya girer, eğitim deterministik). Sözlük kategori bilgisinden yazılır, elle sete bakılmaz; eğitim–elle set normalize kesişimi 0 testle denetlenir. Değerlendirmede üç skor ayrı: yalnız ML, kurallar + ML, kurallar + ML + LLM; hedef tam kaskad ≥ 0,90. Kurallar `api/tools/FinCopilot.RuleEval` (.NET konsol aracı, seed'ler bellekte) ile çalışır; CI'da derlenir, çalıştırılmaz.
-- **Dikkat:** elle seti de, sözlüğü de aynı yazar (Claude) hazırladı; birebir kesişim 0 olsa da bağımsızlık tam değil. Mehmet'in kontrolü sırasında kendi yazdığı satırları eklemesi ölçümü güçlendirir.
+- **Dikkat:** elle seti de, sözlüğü de aynı yazar (Claude) hazırladı; birebir kesişim 0 olsa da bağımsızlık tam değil. Bağımsız ölçüm İP4-3c'deki gerçek ekstre setiyle yapılır.
+
+### İP4-3c · Yerel model, kurum kuralı ve işyeri listesi (karar: Burakhan, 14.12.2026)
+- **Model:** BERTurk uncased varsayılan, kendi verimizle eğitilir. TF-IDF ve Bilge-embedding-1B (LoRA) yalnızca değerlendirmede karşılaştırma. Gemini kodu silindi; servis internete çıkmaz.
+- **Yanıt:** `{id, category, confidence, lowConfidence}`. `stage`, `merchantName`, `none` kalktı: kategori her zaman modelin tahmini, düşük güvende kullanıcıdan onay istenir.
+- **Kurum kuralı** (`OrganizationRules`, .NET): amaç kodu gelmeyen havale/EFT/FAST'ta karşı kurumun adı → site yönetimi: aidat; vergi dairesi/GİB/SGK: vergi-sgk; belediye: su ya da vergi-sgk; şirket (A.Ş., LTD ŞTİ): açıklamadaki amaç sözcüğüne göre (maaş, fatura, kira, aidat, iade), yoksa modele. Sıra: islAmc → islTur → **kurum** → işyeri. Eğitim verisine de kurumsal havale örnekleri eklendi.
+- **İşyeri listesi:** OpenStreetMap'ten mekanik kurallarla (`api/tools/brands`), 14.12.2026'da donduruldu.
+- **Setler:** `dev_manual.csv` (279 satır) geliştirme seti. Bağımsız test seti: gerçek ekstrelerden en az 100 anonim satır, etiketler Burakhan'dan; toplandıktan sonra listeye ekleme yapılmaz.
+- **Skorlar ayrı:** (a) gerçek dağılım, zincirler dahil — **hedef macro-F1 ≥ 0,90**; (b) listede olmayan işyerleri. Rapor: [docs/degerlendirme/ip4-sonuclar.md](degerlendirme/ip4-sonuclar.md).
+- **İlk sonuç (geliştirme seti, 14.12.2026):** (a) macro-F1 BERTurk 0,919, TF-IDF 0,920, Bilge 0,877; (b) 0,878 / 0,856 / 0,862. Yeni eğitim verisiyle TF-IDF, BERTurk'e çok yaklaştı: model seçimi test setinde yeniden değerlendirilir.
+- **Gerçek ekstre seti (16.12.2026, 234 satır, tek banka, hesap hareketleri):** (a) macro-F1 BERTurk 0,364, TF-IDF 0,355, Bilge 0,295; hedef tutmadı. Kurallar yalnızca 12 satıra karar verdi. Nedenler: banka metni ("POS SATIŞ … KART NO … İŞYERİ: X PROV: …") eğitim ve liste biçiminden farklı; Excel'de islTur/islAmc/MCC yok (KK ödemesi → banka masrafı 24 hata); kişiden gelen para burs/harçlık mı bilinemez (15 hata). **Karar (Burakhan): bu set teşhis setidir**, skoru alt sınır olarak raporlanır; tasarım İP4-3d ile değişir, başarı kararı yeni bir test setiyle verilir.
+
+### İP4-3d · Spesifikasyona uyum, hareket tipi, kanıt birleştirme, MCC ve eşleştirme (kararlar: Burakhan, 16–17.12.2026)
+
+Ayrıntılı yol planı: [ip4-3d-yol-plani.md](ip4-3d-yol-plani.md) (adımlar, takvim, D1–D9 karar seçenekleri, doğrulanması gerekenler, riskler). Eski banka kartı hareketleri: [ip4-3d-9b-mcc-yayilimi.md](ip4-3d-9b-mcc-yayilimi.md). Bu bölüm adımların özetini ve onaylanan tasarım ayrıntılarını tutar. **D1–D9 her biri ilgili adıma gelindiğinde Burakhan'a sorulur; cevap gelmeden o adımın o kısmı kodlanmaz.**
+
+Kaynak: ÖHVPS v2.0.0 HBH 9.8 (Tablo 19), 9.10 (Tablo 22–23), 9.11 (Tablo 24–25); bkz. `docs/ohvps-hesap-bilgisi-referans.md` §8. Kart hareketinde `islemAciklamasi` alışverişte **yalnızca işyeri adıdır**, `saticiKategoriKodu` (MCC) alışverişte zorunludur; kart hareketinde karşı taraf, `islTur` ve `islAmc` **yoktur**. Kart hareketleri `donemDegeri` ile sorgulanır (banka kartı 0/-1, kredi -12…18 ve 99). Hesap hareketinde `islAcklm` bankanın kendi metnidir, `islTur`/`islAmc` zorunludur.
+
+**Genel akış** (her hareket için):
+```
+hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım (3d-9b)] ──► [hareket tipi (3d-8)] ──► tipin zinciri ──► kanıtlar ──► [çözücü (3d-8)]
+                                                                                                         │                          │
+                                                                                          (yalnız gereken tiplerde) model     kategori ya da Kategorisiz,
+                                                                                                                              güven, lowConfidence, neden
+```
+
+#### Adımlar
+
+| Adım | İçerik | Karar sorusu | Durum |
+|---|---|---|---|
+| 3d-0 | Bekleyen değişikliklerin commit'lenmesi (push ayrıca onaya bağlı) | – | |
+| 3d-1 | Mock 09 → Tablo 25 (kredi kartı): `donemDegeri`, ekstre zarfı, MCC, maskeleme, 99 provizyon | D1 (99'un kesinleşmede `islemNo`'su) | |
+| 3d-2 | Mock 08 → Tablo 23: yeni alanlar, `{tutar, paraBirimi}`, borç eksi, 08–09 tutarlılığı | – | |
+| 3d-3 | Mock banka kartı 08/09 (0/-1, hesapla tutarlı, %3–5 eşleşmeyen), `srlmYon` (A azalan, Y artan) | – | |
+| 3d-4 | .NET kart DTO'ları, `donemDegeri` ile senkron | D6 (kart ucu kotası), D7 (pozitif dönemler) | |
+| 3d-5 | Migration'lar (`card_transactions`, `transactions`, `card_statements`, `sync_jobs`, `mcc_categories`…) | D7 (`card_installment_schedule`) | |
+| 3d-6 | İP5-2 kart döngüsü 08'deki banka tarihlerini önceliklendirir | D3 | |
+| 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
+| 3d-8 | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 (güven değerleri; formül aşağıda onaylı) | |
+| 3d-9 | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 (pencereler), D2 | |
+| 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon | (onaylı, aşağıda) | |
+| 3d-10 | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon | D1, D4 | |
+| ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
+| 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
+
+**Takvim (yol planı 2.1'in 3d-11 çıkarılmış hâli):** 17 Ara 3d-0, 3d-1 · 18 Ara 3d-2, 3d-3 · 19 Ara 3d-4, 3d-5 · 20 Ara 3d-6, 3d-7 · 21 Ara 3d-8 · 22 Ara 3d-9, 3d-10 · 23 Ara 3d-9b · 24 Ara İP4-4, İP4-5 · 25 Ara İP4-6, İP5-3 · 26 Ara İP5-4, İP5-5 · **27 Ara dondurma** (İP5-7 dondurma günü sabahı, yetişmezse İP5-5'in ardından) · 28–30 Ara yeni test seti, 3d-12, İP4-7, İP5-8 · 31 Ara–1 Oca belgeler, teslim. Sıkışırsa kesme sırası: İP5-6 → model yeniden eğitimi (MCC girdisi) → 3d-10'daki iade eşleştirmesi (KK ödemesi eşleştirmesi kesilmez).
+
+#### 3d-8 · Hareket tipleri
+`MovementTypeClassifier` (saf fonksiyon). Kart tarafı `islemTuru`'na dayanmaz (spesifikasyonda yok): `borcAlacak`, MCC, taksit alanları, maskeli kelime ve eşleştirmeler.
+
+| Tip | Nasıl belirlenir (kesin sinyal önce) | Aşama zinciri | Model? |
+|---|---|---|---|
+| `card_purchase` | kart, B, MCC var ya da alışveriş | kullanıcı kuralı → liste + MCC → model | evet |
+| `card_refund` | kart, A, orijinal alışverişle eşleşti (3d-10) | orijinalin kategorisi | hayır |
+| `card_payment` | kart, A, hesaptaki KK ödemesiyle eşleşti; ya da açıklamada ödeme ifadesi | `kredi-karti-odemesi` (transfer) | hayır |
+| `installment` | kart, `toplamTaksitSayisi` dolu | ilk taksitin/orijinalin kategorisi, yoksa `card_purchase` zinciri | gerekirse |
+| `bank_fee` | islTur `UCRET_KOMISYON_FAIZ`; kartta maskeli faiz/komisyon kelimesi | `banka-masrafi` | hayır |
+| `cc_payment` | hesap, islTur `KK_ODEMESI` | `kredi-karti-odemesi` (transfer) | hayır |
+| `transfer_own` | kendi hesabı (eşleşme, ad, "HESAPLARIM ARASI") | `kendi-hesaplari-arasi` | hayır |
+| `transfer_person` | HAVALE/EFT/FAST, karşı taraf kişi | kullanıcı kuralı → islAmc → `transfer-giden/gelen` (düzenliyse "düzenli transfer" işareti, D10) | hayır |
+| `transfer_org` | HAVALE/EFT/FAST, karşı taraf kurum (`OrganizationRules`) | islAmc → kurum kuralı → model | gerekirse |
+| `bill` | islTur `KURUM_FATURA_ODEMESI` | kurumdan alt kategori → `fatura` | hayır |
+| `salary` | islAmc 05, A | `maas` | hayır |
+| `atm` | islTur `PARA_CEKME` / `PARA_YATIRMA`; kartta MCC 6010/6011 (doğrulanmalı) | `nakit-cekim` / gelir zinciri | hayır |
+| `debit_purchase` | hesap, `UYE_ISYERI_ISLEMLERI` | eşleşen 09 satırının işyeri adı + MCC (3d-9), yoksa sözlük/yayılım (3d-9b), yoksa ayrıştırıcı → `card_purchase` zinciri | evet |
+| `other` | hiçbiri | kullanıcı kuralı → islAmc → model | evet |
+
+Mevcut `CategoryRules` aşamaları (islAmc, islTur, kurum, işyeri) silinmez; tiplerin zincirlerinde yeniden kullanılır.
+
+#### 3d-8 / 3d-9b · Çözücü (onaylı, 17.12.2026)
+Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Evidence(kategori, skor, kaynak, neden)` döner.
+1. **Kesin kaynaklar doğrudan kazanır, birleştirmeye girmez:** kullanıcı kuralı (K6), islAmc/islTur, `krsUnvan` kuralları (kurum, kendi hesabı), eşleştirmeler (3d-9, 3d-10). `category_source = 'user'` hiçbir aşamada ezilmez.
+2. **Ada dayanan kaynaklar bir grup sayılır** (işyeri listesi 0,85; bulanık MCC yayılımı 0,75; model): her kategori için grubun **en yükseği** alınır (aynı addan beslendikleri için bağımsız sayılmaz).
+3. **Model:** yalnızca **en yüksek tahmini** katkı verir; skoru = olasılık × 0,8 (katsayı kalibrasyonla ayarlanır; BERTurk teşhis setinde aşırı emin: ≥ 0,95 güvende doğruluk 0,75).
+4. **Bağımsız kaynak:** bankadan gelen ya da tam anahtarla yayılan MCC (kesin kod, 0,90). Grup skoru ile MCC skoru aynı kategoride `1 − (1 − s_ad)(1 − s_mcc)` ile birleşir.
+5. **Liste ile MCC çelişirse liste kazanır**, `lowConfidence = true` (MCC ödeme kuruluşunun kodu olabilir). Bu kural 6'dan önce uygulanır.
+6. **Belirsizlik koşulu:** birleştirme **sonrası** en yüksek ve ikinci kategori skoru arasındaki fark < 0,15 ise satır baraja bakılmadan **Kategorisiz** kalır (D12). Çarpanlı ceza yok.
+7. **Baraj:** en yüksek birleşik skor ≥ baraj → kategori yazılır (`category_source = 'fusion'`, güven = skor, `category_reason` katkı verenleri gösterir); altındaysa Kategorisiz, nedeni "baraj altı: en iyi aday …". **Baraj şimdilik Mock kalibrasyonunda seçilen değerin 0,05 üstü**; raporda "geçici, temkinli baraj; gerçek ÖHVPS/BKM verisiyle yeniden kalibre edilecek" diye yazılır.
+- Başlangıç skorları (9b belgesi 4.2) 3d-2'deki eski önerinin (liste 0,95…) yerine geçer. D5'teki seçenekler bu formülle birlikte 3d-8'de yeniden sorulur.
+
+#### 3d-9 / 3d-10 · Eşleştirmeler
+- Tablo `transaction_links (id, user_id, link_type, from_kind, from_id, to_kind, to_id, created_at)` ya da yol planındaki `matched_transaction_id` sütunu (3d-5'te karar), KVKK cascade.
+- **Banka kartı (2b):** 09 B satırı ↔ hesaptaki `UYE_ISYERI_ISLEMLERI` (aynı tutar, B, pencere D4, aynı banka). Hesap hareketi tek kayıt; 09'un işyeri adı ve MCC'si ona eklenir, 09 satırı analizde sayılmaz. Birden çok aday → en yakın tarih; eşitlikte eşleştirme yok. Bağlı hesap ÖHVPS'te açık değil (doğrulanmalı); o zamana kadar aynı bankanın vadesiz hesapları aday.
+- **`BankDescriptionParser`:** banka başına kalıp tablosu; ilk kalıp teşhis setindeki banka. **Teşhis seti bulgusu (17.12.2026):** 85 POS satırının hepsi `POS … KART NO: **** İŞYERİ: <ad> MUTABAKAT: <7 hane>` biçiminde; **terminal/işyeri numarası alanı yok**. `MUTABAKAT` her işlemde farklı (85/85 tekil, aynı işyerinde de) → işleme özgü, anahtar olarak kullanılamaz. Tek banka; diğer bankalar doğrulanmalı.
+- **KK ödemesi ↔ kart A satırı**, **iade ↔ orijinal alışveriş**, **taksit grubu** (`islemTutari` dönem taksitidir; toplam `toplamTaksitTutari`): pencereler D4. **Maskeli faiz/komisyon** kartta `bank_fee` sinyali (kanıt).
+- Kota: kart uçlarında günlük sınır spesifikasyonda yok; davranış D6'ya göre.
+
+#### 3d-7 · MCC tablosu
+`mcc_categories` seed, **yalnızca anlamı kesin kodlar** (`is_precise`); geniş kodlar (5999, 5399, 7299, 8999…) kural vermez, modele ipucu. Kodlar uydurulmaz, her satır kaynakta (D9) doğrulanır; kaynak ve sürüm `api/README.md`'de; tablo karması testle dondurulur.
+
+#### 3d-12 · Değerlendirme
+(1) teşhis seti, MCC'siz alt sınır; (2) teşhis setinin kart satırları ÖHVPS biçiminde; (3) Mock'tan MCC'li sentetik; (4) yeni test setinde "ilk gün" ve "K6 sonrası" (ilk %20 düzeltme kural, kalan %80'de ölçüm). Hata analizi hareket tipine göre. 9b barajının kalibrasyon tablosu (baraj, doğruluk, kapsam) ayrı bölüm. Başarı kararı yalnızca yeni test setiyle (hedef (a) macro-F1 ≥ 0,90).
 
 ### İP4-4 · .NET ↔ ai-service entegrasyonu ve senkron sonrası iş
-- `IAiCategorizer` (Application) → `AiServiceCategorizer` (Infrastructure, typed HttpClient + Microsoft.Extensions.Http.Resilience: 2 deneme, 10 sn zaman aşımı).
+- `IAiCategorizer` (Application) → `AiServiceCategorizer` (Infrastructure, typed HttpClient + Microsoft.Extensions.Http.Resilience: 2 deneme). **Zaman aşımı/parti:** BERTurk işlemcide 500 kalemi ~13 sn'de bitiriyor (14.12.2026 ölçümü, Docker); 10 sn yetmez → parti 100 kalem ya da zaman aşımı 60 sn.
 - `EnrichmentJobs.CategorizeNew(userId)` (Hangfire, Worker):
   - Kategorisi boş işlemleri al, kural aşamalarından geçir, kalanları 500'lük partilerle ai-service'e gönder.
-  - LLM sonucu güven ≥ 0,8 ise `merchant_aliases`'a önbellekle (kaynak `llm`, global, yalnızca işyeri adı; kişisel veri yok).
+  - Model sonucu `category_source = 'ml'` ve güveniyle yazılır; `merchant_aliases`'a model sonucu yazılmaz (liste donduruldu, modelin hatası herkese yayılmasın).
 - Tetik: `BankDataWriter` yeni işlem yazdıktan sonra kuyruğa ekler (ilk yükleme, zamanlı senkron, `POST /sync`, olaylar).
 - ai-service kapalıysa işlemler kategorisiz kalır ve bir sonraki çalışmada yeniden denenir. Senkron **asla** bu yüzden başarısız olmaz.
 - Docker: `docker-compose.yml`'a `ai-service` ekle. `scripts/dev-baslat.ps1` onu da başlatsın.
@@ -183,16 +275,17 @@ Nötr:   kendi-hesaplari-arasi
 
 ### İP4-7 · Değerlendirme ve rapor
 - `ai-service/eval/evaluate.py`: aynı test setinde şunları ölçer:
-  - (a) yalnız kurallar, (b) kurallar + ML, (c) kurallar + ML + LLM (açıksa).
-  - Her biri için macro-F1, kategori bazında F1, aşama payı (% kaç işlem hangi aşamada çözüldü), ortalama gecikme, LLM çağrı sayısı ve tahmini maliyet.
+  - Yalnız kurallar, kurallar + BERTurk, kurallar + TF-IDF, kurallar + Bilge; skorlar (a) ve (b) ayrı (İP4-3c).
+  - Her biri için macro-F1, kategori bazında F1, aşama payı (% kaç işlem hangi aşamada çözüldü), ortalama gecikme.
 - Kural aşamaları .NET'te olduğu için değerlendirmede aynı kurallar gerekiyor. İki yol var:
   - Kuralları Python'a da taşımak (tekrar, riskli).
   - .NET'e bir CLI/test komutu eklemek: CSV'yi okuyup kural aşamasını çalıştırsın, sonucu CSV olarak yazsın. **Bunu tercih et.**
 - Çıktı: `docs/degerlendirme/ip4-sonuclar.md` (tablolar + karışıklık matrisi PNG). Final raporunun "Discussion of the Results" bölümünde kullanılacak.
-- Hedef tutmazsa sırayla: normalizer iyileştirme → yeni alias seed'leri → eşik ayarı → n-gram aralığı. Her denemeyi kaydet.
+- Değerlendirme setleri ve tip bazında hata analizi İP4-3d-12 ile genişledi.
+- Hedef tutmazsa iyileştirme geliştirme setinde yapılır ve yeni bir test setiyle ölçülür; aynı test setine göre ayar yapılmaz. Her denemeyi kaydet.
 - Commit: `ai-service: kategorizasyon değerlendirmesi ve sonuç raporu`
 
-**İP4 bitti sayılır, eğer:** tüm testler (dotnet, pytest, mock-hhs 36) geçiyor; elle yazılmış sette macro-F1 ≥ 0,90 ya da değilse nedeni raporlandı; senkron sonrası yeni işlemler otomatik kategorileniyor; düzeltme ve düzenli kalem uçları çalışıyor.
+**İP4 bitti sayılır, eğer:** tüm testler (dotnet, pytest, mock-hhs 36) geçiyor; gerçek ekstre test setinde (a) macro-F1 ≥ 0,90 ya da değilse nedeni raporlandı; senkron sonrası yeni işlemler otomatik kategorileniyor; düzeltme ve düzenli kalem uçları çalışıyor.
 
 ---
 
@@ -326,3 +419,9 @@ Nötr:   kendi-hesaplari-arasi
 - Son ödeme tarihi hafta sonuna denk gelirse ilk iş gününe kayıyor mu?
 - Asgari ödeme eşiği (100.000 TL) toplam limit mi, kart bazlı limit mi?
 - Kart faizi hesabının (gün/30 sadeleştirmesi) banka hesabıyla farkı.
+- (İP4-3d) Banka kartının hangi hesaba bağlı olduğu ÖHVPS'te açık bir alanla geliyor mu? Gelmiyorsa eşleştirme aynı bankanın vadesiz hesaplarıyla yapılır.
+- (İP4-3d) Banka kartı alışverişinin 09'da da `islemAciklamasi` = yalnız işyeri adı ve MCC ile gelip gelmediği (spesifikasyonda "kredi ve banka kartı için zorunlu" yazıyor; gerçek bankada denenmedi).
+- (İP4-3d) Maskelemenin gerçek biçimi ("kelimelerin ilk 3 hanesi maskeli"): `***Z` mi, `***İZ` mi, yıldız sayısı sabit mi? Spesifikasyonda örnek yok.
+- (İP4-3d) `islAcklm` gerçekten banka ekstresindeki metinle aynı mı? Spesifikasyon: "HHS kendi işlem hareketlerine yansıttığı açıklamayı buraya yansıtmalıdır."
+- (İP4-3d) ÖHVPS 2.0.1 ve 2.1.0 taslağında Tablo 19/25 farkları (yalnız 2.0.0 okundu).
+- (İP4-3d) Kamuya açık Visa/Mastercard MCC listelerinin kullanım koşulları ve sürümü.

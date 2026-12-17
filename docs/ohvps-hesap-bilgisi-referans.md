@@ -108,7 +108,26 @@ Limit aşılırsa `TR.OHVPS.Connection.ExceededRate` hatası döner.
 
 **Kart detay (08):** hesap kesim tarihi, son ödeme tarihi, dönem borcu, asgari ödeme, limit ve kullanılan limit, nakit limit. ⚠ Alan adları özet araçtan geldi, doğrulanmalı.
 
-**Kart hareketleri (09):** işlem no/tarih/tutar/para birimi, taksit sayısı, döviz bilgisi, üye işyeri, açıklama. ⚠ Alan adları doğrulanmalı.
+**İşlem açıklaması (`islAcklm`, Tablo 19, Z, AN1..200):** "HHS kendi işlem hareketlerine yansıttığı açıklamayı buraya
+yansıtmalıdır." Banka ekstresindeki metinle aynı olduğu açıkça yazmıyor, ama en yakın anlam bu. Hassas veri içeren
+hareketlerde maskeli gelir: kelimelerin ilk 3 hanesi maskeli, sakıncalı kelimeler (faiz, komisyon) tamamen maskeli
+olabilir. `islTur` (Z, `TR.OHVPS.DataCode.IslemTuru`) ve `islAmc` (Z, `IslemAmaci`) zorunlu. `krsTrf.krsUnvan` (K,
+AN3..140) "maskelenmeden iletilmelidir".
+
+**Kart hareketleri (09)** `GET /kartlar/{kartRef}/kart-hareketleri` → `KartHareketleri` (Tablo 25). Doğrulama:
+ohvps.github.io v2.0.0, HBH 9.11, 16.12.2026; güncel sürüm 2.0.1, taslak 2.1.0 (farkları okunmadı).
+- Üst alanlar: `kartRef`, `donemDegeri`, `donemBaslangicTarihi`, `donemBitisTarihi`, `ekstreTuru`, `ekstreBorcu`,
+  `asgariOdemeTutari`, `donemTaksitTutari`, `hesapKesimTarihi`, `sonOdemeTarihi`, `hareketBilgileri[]` (kullanıcının
+  paylaştığı alan özetinden alındı; hareket alanları sayfadan doğrulandı).
+- Hareket: `islemNo` (Z), `islemTutari {tutar, paraBirimi}` (Z), `orijinalIslemTutari` (K), `islemTarihi` (Z),
+  `borcAlacak` (Z: B/A/N), `islemAciklamasi` (Z, AN1..200), `islemPuanBilgileri[]` (K), `toplamTaksitTutari`,
+  `toplamTaksitSayisi`, `taksitDonemi` (K), `saticiKategoriKodu` (K, AN4).
+- `islemAciklamasi`: "Alışveriş işlemi olması durumunda sadece işyeri adını içeren açıklama, diğer işlemler için mevcut
+  işlem açıklaması iletilir." Hassas kelimeler `islAcklm` ile aynı kuralla maskeli.
+- `saticiKategoriKodu` (MCC): "varsa iletilmesi zorunludur. Alışveriş işlemlerinde gönderimi zorunludur"; kredi ve
+  banka kartı için dönülmesi zorunlu.
+- Kart hareketlerinde **karşı taraf, `islTur` ve `islAmc` yok**; işyeri bilgisi açıklama ve MCC'den gelir.
+- ⚠ Mock HHS ve `IHhsClient` şu an `saticiKategoriKodu` üretmiyor ya da okumuyor.
 
 ## 9. Olay bildirim
 - Olay tipleri: `KAYNAK_GUNCELLENDI`, `AYRIK_GKD_BASARILI`, `AYRIK_GKD_BASARISIZ`, `HHS_YOS_GUNCELLENDI`
