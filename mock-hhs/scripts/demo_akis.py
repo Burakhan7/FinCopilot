@@ -125,6 +125,26 @@ def main():
         b = bakiyeler[t["hspRef"]]
         kmh = f"  (KMH kullanılan: {b['krdHsp']['kulKrdTtr']})" if "krdHsp" in b else ""
         print(f"   🏦 {t['hspUrunAdi']:<16} {t['hspNo']}  bakiye:{tl(b['bky']['bkyTtr'])} {t['prBrm']}{kmh}")
+        w = {"hesapIslemBslTrh": (now - timedelta(days=30)).isoformat(), "hesapIslemBtsTrh": now.isoformat(),
+             "syfKytSayi": 5}
+        r = c.get(f"/hesaplar/{t['hspRef']}/islemler", headers=h(a.banka, tok, "E"), params=w)
+        if r.status_code != 200:
+            fail(r)
+        print(f"      son 30 gün: {r.headers['X-Total-Count']} işlem, en yeni 5:")
+        for i in r.json()["isller"]:
+            x = i["islTml"]
+            sign = "+" if x["brcAlc"] == "A" else "-"
+            print(f"      {x['islGrckZaman'][:10]} {sign}{tl(x['islTtr'])}  {x['islTur']:<22} {x.get('islAcklm', '')[:45]}")
+
+    for k in c.get("/kartlar", headers=h(a.banka, tok, "E")).json():
+        print(f"   💳 {k['kartUrunAdi']} ****{k['kartSonNo']} ({'kredi' if k['kartTipi'] == 'K' else 'banka'} kartı)")
+        if k["kartTipi"] != "K":
+            continue
+        d = c.get(f"/kartlar/{k['kartRef']}/kart-detay", headers=h(a.banka, tok, "E")).json()
+        print(f"      limit:{tl(d['toplamLimit']['tutar'])}  kullanılabilir:{tl(d['kullanilabilirLimit']['tutar'])}")
+        print(f"      son ekstre: kesim {d['hesapKesimTarihi'][:10]} · son ödeme {d['sonOdemeTarihi'][:10]}"
+              f" · borç {tl(d['ekstreBorcu']['tutar']).strip()} · asgari {tl(d['asgariOdemeTutari']['tutar']).strip()}"
+              f" · sonraki kesim {d['sonrakiHesapKesimTarihi'][:10]}")
         w = {"donemDegeri": 0, "syfKytSayi": 5}
         r = c.get(f"/kartlar/{k['kartRef']}/kart-hareketleri", headers=h(a.banka, tok, "E"), params=w)
         print(f"      dönem içi: {r.headers['X-Total-Count']} hareket, en yeni 5:")

@@ -130,7 +130,8 @@ YÖS kodu (FinCopilot): `8001` · SMS kodu: `123456`
 
 ## Spesifikasyondan doğrulanması gerekenler
 
-- İşlem detayı (`islDty`), kart listesi ve kart detay alan adları. Hepsi `app/generator/store.py` içindeki dönüştürücülerde tek yerde.
+- **Kart detayı (08)** Tablo 23'e göre (17.12.2026, kredi kartı): `toplamLimit`, `kullanilabilirLimit`, `donemIciHareketToplami`, `ekstreBorcu`, `kalan*`, `sonraki*` tarihler, nakit limitleri, `kalanToplamTaksitTutari`, `donemTaksitTutarBilgisi[]`; borçlar eksi, 09 ile tutarlı (testli). Sentetik varsayım: nakit çekim limiti = kart limiti × `MOCK_HHS_CASH_ADVANCE_LIMIT_RATIO` (0,4); `puanBilgisi` üretilmiyor. Tarihler saatli ISO biçiminde (`2026-12-05T00:00:00+03:00`); ISODate'in düz tarih mi olduğu doğrulanmalı.
+- İşlem detayı (`islDty`) ve kart listesi alan adları. Hepsi `app/generator/store.py` içindeki dönüştürücülerde tek yerde.
 - **Kart hareketleri (09)** ÖHVPS v2.0.0 Tablo 24/25'e göre (16–17.12.2026): `donemDegeri` zorunlu (kredi kartı -12…18, 99), tarih aralığı yok, zarf + `hareketBilgileri`, tutar `{tutar, paraBirimi}`, alışverişte açıklama yalnız işyeri adı ve `saticiKategoriKodu` (MCC, `merchants.py`'de temsili atama), taksitli alışverişte her dönem ayrı satır, `srlmYon` A azalan / Y artan (varsayılan A), sayfa 100. Doğrulanmamış varsayımlar (ayarlanabilir):
   - 1…18 dönemleri = ileriki dönemlere yansıyacak taksitler (`islemNo` öngörü numarası).
   - 99 = son `MOCK_HHS_PROVISION_DAYS` (2) gündeki kesinleşmemiş alışverişler; kesinleşince aynı `islemNo` mu gelir: `MOCK_HHS_PROVISION_SAME_ISLEMNO` (1 = aynı, 0 = provizyonda `P` önekli).
