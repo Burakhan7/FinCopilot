@@ -29,6 +29,11 @@ public class MerchantMatcherTests
     [InlineData("SPOTIFY P2F8A1 STOCKHOLM", "SPOTIFY", "abonelik")]
     [InlineData("APPLE.COM/BILL ICLOUD", "APPLE", "abonelik")]
     [InlineData("FLO*ONLINE", "FLO", "giyim")]
+    [InlineData("IYZICO*SPOTIFY", "SPOTIFY", "abonelik")] // ödeme kuruluşu öneki
+    [InlineData("A-101 4412 BORNOVA", "A101", "market")] // tireli yazım
+    [InlineData("LUKOIL 12 BORNOVA", "LUKOIL", "akaryakit")] // OSM listesi
+    [InlineData("PASAPORTPIZZA KONAK", "PASAPORT PIZZA", "yeme-icme")] // bitişik yazım
+    [InlineData("BEST", "BEST", "akaryakit")]
     public void Finds_merchant_and_category(string raw, string merchant, string category)
     {
         var m = Seed.Match(DescriptionNormalizer.Normalize(raw));
@@ -58,6 +63,8 @@ public class MerchantMatcherTests
     [InlineData("ECZANE ALSANCAK 9039")]
     [InlineData("MIGROSX TICARET")] // kalıp kelimenin ortasında değil
     [InlineData("IYZICO*KUZEY KIRTASIYE")]
+    [InlineData("BEST KIRTASIYE")] // genel sözcük olan marka yalnız birebir eşleşir
+    [InlineData("KELEBEK ANAOKULU")]
     [InlineData("")]
     public void Unknown_or_generic_text_is_left_to_ml(string raw)
     {

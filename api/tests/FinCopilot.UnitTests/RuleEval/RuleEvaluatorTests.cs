@@ -31,7 +31,8 @@ public class RuleEvaluatorTests
         Assert.Equal(("kredi-karti-odemesi", "islTur", "1"), Row(rows[2]));
         Assert.Equal(("kendi-hesaplari-arasi", "rule", "1"), Row(rows[3]));
         Assert.Equal(("", "", ""), Row(rows[4]));
-        Assert.Equal(("", "", ""), Row(rows[5])); // pazar yeri: işyeri bulunur, kategori ML'e kalır
+        Assert.Equal(("", "", ""), Row(rows[5])); // pazar yeri: işyeri bulunur, kategori modele kalır
+        Assert.Equal(["MIGROS", "", "", "", "", "TRENDYOL"], rows.Select(r => r["merchant"]));
     }
 
     [Fact]

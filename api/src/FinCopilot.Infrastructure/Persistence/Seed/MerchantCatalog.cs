@@ -7,7 +7,10 @@ namespace FinCopilot.Infrastructure.Persistence.Seed;
 /// <summary>
 /// İşyeri ve açıklama kalıpları (<c>merchants</c>, <c>merchant_aliases</c>; kaynak <c>seed</c>).
 /// Mock HHS üretecinin işyeri şablonlarından (<c>mock-hhs/app/generator/merchants.py</c>, personaların abonelik ve
-/// fatura kurumları) ve yaygın birkaç Türk zincirinden türetildi.
+/// fatura kurumları) ve yaygın birkaç Türk zincirinden türetildi. İkinci kaynak <c>osm_brands.csv</c>: OpenStreetMap'e
+/// göre Türkiye'de en az 10 yeri olan zincirler (<c>api/tools/brands/build_brands.py</c>, elle seçim yok; ODbL).
+/// <b>Katalog dondurulmuştur</b> (14.12.2026): bağımsız test seti bu listeye göre toplanır, sonrasında ekleme yapılmaz;
+/// <c>CatalogTests.Catalog_is_frozen</c> denetler.
 ///
 /// Kalıplar <b>normalize edilmiş açıklama</b> üzerinde çalışır (İP4-2 <c>DescriptionNormalizer</c>): büyük harf,
 /// Türkçe karakterler katlanmış (İ→I, Ş→S…), rakam blokları / ilçe / "TR" eki atılmış, <c>*</c> iki yanında boşluk.
@@ -146,7 +149,9 @@ public static class MerchantCatalog
         new("N11", "n11", null, P("N11.COM"), P("N11")),
     ];
 
-    public static IEnumerable<Merchant> Merchants => Entries.Select(e => new Merchant
+    private static readonly Entry[] AllEntries = [.. Entries, .. OsmBrands()];
+
+    public static IEnumerable<Merchant> Merchants => AllEntries.Select(e => new Merchant
     {
         Id = StableId("merchant", e.Canonical),
         CanonicalName = e.Canonical,
@@ -154,7 +159,7 @@ public static class MerchantCatalog
         DefaultCategoryId = e.Category is null ? null : CategoryCatalog.IdOf(e.Category),
     });
 
-    public static IEnumerable<MerchantAlias> Aliases => Entries.SelectMany(e => e.Aliases.Select(a => new MerchantAlias
+    public static IEnumerable<MerchantAlias> Aliases => AllEntries.SelectMany(e => e.Aliases.Select(a => new MerchantAlias
     {
         Id = StableId("alias", $"{e.Canonical}|{a.Type}|{a.Pattern}"),
         MerchantId = StableId("merchant", e.Canonical),
@@ -163,6 +168,42 @@ public static class MerchantCatalog
         Source = "seed",
         CategoryId = a.Category is null ? null : CategoryCatalog.IdOf(a.Category),
     }));
+
+    /// <summary>
+    /// OSM zincirleri. Elle yazılmış kalıplardan birinin zaten tanıdığı marka atlanır (elle yazılan önceliklidir).
+    /// Birden çok sözcüklü adların bitişik yazımı da kalıptır (banka ekstrelerinde boşluk sık düşer).
+    /// </summary>
+    private static IEnumerable<Entry> OsmBrands()
+    {
+        using var stream = typeof(MerchantCatalog).Assembly.GetManifestResourceStream("osm_brands.csv")
+            ?? throw new InvalidOperationException("osm_brands.csv gömülü değil.");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+
+        var curated = Entries.SelectMany(e => e.Aliases).ToList();
+        var used = curated.Select(a => a.Pattern).ToHashSet(StringComparer.Ordinal);
+        var names = Entries.Select(e => e.Canonical).ToHashSet(StringComparer.Ordinal);
+        reader.ReadLine(); // başlık: pattern,display,category,match,places
+        while (reader.ReadLine() is { } line)
+        {
+            // display virgül içerebilir: ilk alan ve son üç alan sabit.
+            var first = line.IndexOf(',', StringComparison.Ordinal);
+            var places = line.LastIndexOf(',');
+            var match = line.LastIndexOf(',', places - 1);
+            var category = line.LastIndexOf(',', match - 1);
+            var type = line[(match + 1)..places];
+            var pattern = line[..first];
+            var slug = line[(category + 1)..match];
+            if (names.Contains(pattern) || curated.Any(a => IsCoveredBy(pattern, a))) continue;
+
+            var aliases = new[] { pattern, pattern.Replace(" ", "", StringComparison.Ordinal) }
+                .Where(p => used.Add(p)).Select(p => new AliasEntry(p, type)).ToArray();
+            if (aliases.Length == 0) continue;
+            yield return new Entry(pattern, line[(first + 1)..category].Trim('"'), slug.Length == 0 ? null : slug, aliases);
+        }
+    }
+
+    private static bool IsCoveredBy(string pattern, AliasEntry alias) =>
+        alias.Type == "prefix" && (pattern == alias.Pattern || pattern.StartsWith(alias.Pattern + " ", StringComparison.Ordinal));
 
     /// <summary>Addan türetilmiş sabit GUID (MD5; güvenlik amaçlı değil, sadece tekrarlanabilirlik için).</summary>
     public static Guid StableId(string kind, string name) =>

@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Persistence\Seed\osm_brands.csv" LogicalName="osm_brands.csv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="FinCopilot.UnitTests" />
     <InternalsVisibleTo Include="FinCopilot.IntegrationTests" />
   </ItemGroup>

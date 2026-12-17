@@ -15,6 +15,7 @@ tests/
   FinCopilot.IntegrationTests Testcontainers ile gerçek SQL Server 2022, HHS sahte (FakeHhsClient)
   FinCopilot.E2ETests         Gerçek Mock HHS (mock-hhs/Dockerfile'dan container) + SQL Server + Api (Kestrel) + Hangfire
 tools/
+  brands/build_brands.py      OpenStreetMap dosyasından zincir işyeri listesi (osm_brands.csv; liste 14.12.2026'da donduruldu)
   FinCopilot.RuleEval         CSV'deki işlemlere gerçek kategori kurallarını uygular (seed'ler bellekte, DB yok);
                               ai-service/eval/evaluate.py çağırır. CI'da derlenir, çalıştırılmaz
 ```

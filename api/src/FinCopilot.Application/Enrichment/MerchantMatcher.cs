@@ -14,7 +14,8 @@ public sealed record MerchantMatch(Guid MerchantId, int? CategoryId, string Patt
 /// NETFLIX; ✗ "MIGROSX").</item>
 /// <item><c>regex</c>: .NET düzenli ifadesi (100 ms zaman aşımı).</item>
 /// </list>
-/// Birden çok kalıp eşleşirse en uzun kalıp kazanır ("GETIR YEMEK" &gt; "GETIR").
+/// Birden çok kalıp eşleşirse en uzun kalıp kazanır ("GETIR YEMEK" &gt; "GETIR"). Metin olduğu gibi eşleşmezse sırayla
+/// ödeme kuruluşu öneki ("IYZICO * X" → "X") ve tire ("X-1" → "X1") atılarak yeniden denenir.
 /// </summary>
 public sealed class MerchantMatcher
 {
@@ -35,7 +36,18 @@ public sealed class MerchantMatcher
             .ToList();
     }
 
+    /// <summary>Sanal POS ödeme kuruluşları: asıl işyeri '*' işaretinden sonra yazılır.</summary>
+    private static readonly string[] PaymentPrefixes = ["IYZICO * ", "IYZ * ", "PAYTR * ", "PARAM * ", "SIPAY * ", "PAYU * "];
+
     public MerchantMatch? Match(string normalized)
+    {
+        if (Find(normalized) is { } direct) return direct;
+        var merchant = PaymentPrefixes.FirstOrDefault(p => normalized.StartsWith(p, StringComparison.Ordinal)) is { } prefix
+            ? normalized[prefix.Length..] : normalized;
+        return Find(merchant) ?? Find(merchant.Replace("-", "", StringComparison.Ordinal));
+    }
+
+    private MerchantMatch? Find(string normalized)
     {
         if (normalized.Length == 0) return null;
         foreach (var e in _entries)

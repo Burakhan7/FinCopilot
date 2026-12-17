@@ -8,13 +8,14 @@ namespace FinCopilot.RuleEval;
 /// CSV'deki her işleme <see cref="CategoryRules.Decide"/> uygular (gerçek kural aşamaları, seed işyeri kataloğu).
 /// <para>Girdi sütunları: <c>id, kind, description, counterparty, islTur, islAmc, direction</c>; isteğe bağlı <c>owner</c>
 /// (hesap sahibinin adı: karşı taraf buysa kendi hesapları arası).</para>
-/// <para>Çıktı: <c>id, rule_category, rule_source, confidence</c>; kural karar veremediyse son üçü boş (ML'e gider).</para>
+/// <para>Çıktı: <c>id, rule_category, rule_source, confidence, merchant</c>; kural karar veremediyse ortadaki üçü boş
+/// (ML'e gider). <c>merchant</c>: listede bulunan işyeri; boşsa işyeri listede yok.</para>
 /// Değerlendirme setinde olmayanlar: kullanıcı kuralı (yeni kullanıcı varsayımı) ve ±1 dk eşleşen transfer bacakları
 /// (zaman ve hesap bilgisi yok). Kendi hesapları arası açıklama ve sahip adından yakalanır.
 /// </summary>
 internal static class RuleEvaluator
 {
-    public static readonly string[] OutputHeader = ["id", "rule_category", "rule_source", "confidence"];
+    public static readonly string[] OutputHeader = ["id", "rule_category", "rule_source", "confidence", "merchant"];
 
     private static readonly string[] Required = ["id", "kind", "description", "counterparty", "islTur", "islAmc", "direction"];
 
@@ -26,6 +27,7 @@ internal static class RuleEvaluator
 
         var matcher = new MerchantMatcher(
             MerchantCatalog.Aliases, MerchantCatalog.Merchants.ToDictionary(m => m.Id, m => m.DefaultCategoryId));
+        var names = MerchantCatalog.Merchants.ToDictionary(m => m.Id, m => m.CanonicalName);
         var results = new List<string?[]>(rows.Count);
         var decided = 0;
         foreach (var row in rows)
@@ -48,9 +50,10 @@ internal static class RuleEvaluator
             }, context);
 
             if (d.IsDecided) decided++;
+            var merchant = d.MerchantId is { } m ? names[m] : null;
             results.Add(d.IsDecided
-                ? [row["id"], Slug(d.CategoryId!.Value), d.Source, d.Confidence!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]
-                : [row["id"], null, null, null]);
+                ? [row["id"], Slug(d.CategoryId!.Value), d.Source, d.Confidence!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), merchant]
+                : [row["id"], null, null, null, merchant]);
         }
 
         Csv.Write(output, OutputHeader, results);

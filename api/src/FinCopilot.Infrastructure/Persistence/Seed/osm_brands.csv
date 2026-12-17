@@ -1,0 +1,195 @@
+pattern,display,category,match,places
+A101,A101,market,prefix,3528
+BIM,BİM,market,prefix,2932
+SOK,Şok,market,prefix,2378
+PETROL OFISI,Petrol Ofisi,akaryakit,prefix,1201
+OPET,Opet,akaryakit,prefix,1087
+MIGROS,Migros,market,prefix,1056
+SHELL,Shell,akaryakit,prefix,901
+TURKCELL,Turkcell,elektronik,prefix,517
+STARBUCKS,Starbucks,yeme-icme,prefix,408
+BURGER KING,Burger King,yeme-icme,prefix,394
+VODAFONE,Vodafone,elektronik,prefix,376
+AYTEMIZ,Aytemiz,akaryakit,prefix,348
+TOTALENERGIES,TotalEnergies,akaryakit,prefix,333
+ISPARK,İSPARK,ulasim,prefix,299
+CARREFOURSA,CarrefourSA,market,prefix,258
+MIGROS JET,Migros Jet,market,prefix,258
+TURK TELEKOM,Türk Telekom,elektronik,prefix,241
+LC WAIKIKI,LC Waikiki,giyim,prefix,234
+KOMAGENE,Komagene,yeme-icme,prefix,218
+MCDONALDS,McDonald's,yeme-icme,prefix,213
+TURKIYE PETROLLERI,Türkiye Petrolleri,akaryakit,prefix,199
+DOMINOS,Domino's,yeme-icme,prefix,187
+GRATIS,Gratis,saglik-kozmetik,prefix,168
+TURKIYE TARIM KREDI KOOPERATIF MARKET,Türkiye Tarım Kredi Kooperatif Market,market,prefix,166
+TUVTURK,TÜVTÜRK,,prefix,165
+ARCELIK,Arçelik,elektronik,prefix,163
+LUKOIL,Lukoil,akaryakit,prefix,162
+MADO,Mado,yeme-icme,prefix,153
+KOFTECI YUSUF,Köfteci Yusuf,yeme-icme,prefix,150
+ISTANBUL HALK EKMEK,İstanbul Halk Ekmek,yeme-icme,prefix,135
+VESTEL,Vestel,elektronik,prefix,134
+ISTIKBAL,İstikbal,ev-yasam,prefix,126
+KAHVE DUNYASI,Kahve Dünyası,yeme-icme,prefix,126
+ALPET,Alpet,akaryakit,prefix,125
+FLO,FLO,giyim,prefix,123
+BEKO,Beko,elektronik,prefix,120
+DEFACTO,DeFacto,giyim,prefix,117
+BOSCH,Bosch,elektronik,prefix,115
+POPEYES,Popeyes,yeme-icme,prefix,112
+MAVI,Mavi,giyim,exact,101
+SUNPET,Sunpet,akaryakit,prefix,100
+BELLONA,Bellona,ev-yasam,prefix,99
+MOIL,Moil,akaryakit,prefix,96
+KOTON,Koton,giyim,prefix,91
+TOTAL,Total,akaryakit,prefix,88
+WATSONS,Watsons,saglik-kozmetik,prefix,88
+HAKMAR,Hakmar,market,prefix,85
+TERMO,termo,akaryakit,prefix,84
+PENTI,Penti,giyim,prefix,79
+RENAULT,Renault,diger,prefix,79
+CARREFOUR,Carrefour,market,prefix,78
+TEKZEN,Tekzen,ev-yasam,prefix,75
+EKOMINI,Ekomini,market,prefix,74
+HAKMAR EXPRESS,Hakmar Express,market,prefix,74
+KOCTAS,Koçtaş,ev-yasam,prefix,74
+TEKNOSA,Teknosa,elektronik,prefix,74
+MERCEDES-BENZ,Mercedes-Benz,diger,prefix,73
+MACROCENTER,Macrocenter,market,prefix,71
+EGITIM-SEN,Eğitim-Sen,,prefix,70
+ESPRESSOLAB,Espressolab,yeme-icme,prefix,70
+TAVUK DUNYASI,Tavuk Dünyası,yeme-icme,prefix,67
+D&R,D&R,egitim,prefix,64
+ATASUN OPTIK,Atasun Optik,saglik-kozmetik,prefix,63
+FORD,Ford,diger,prefix,63
+SAMSUNG,Samsung,elektronik,prefix,63
+SHELL SELECT,Shell Select,market,prefix,59
+VATAN BILGISAYAR,Vatan Bilgisayar,elektronik,prefix,59
+GLORIA JEANS,Gloria Jean's,yeme-icme,prefix,57
+KADOIL,Kadoil,akaryakit,prefix,57
+SUBWAY,Subway,yeme-icme,prefix,55
+ISBIKE,İSBİKE,ulasim,prefix,54
+SIMIT SARAYI,Simit Sarayı,yeme-icme,prefix,53
+CAFFE NERO,Caffè Nero,yeme-icme,prefix,51
+FILE MARKET,File Market,market,prefix,51
+RAMADA,Ramada,seyahat,prefix,51
+EBEBEK,ebebek,,prefix,50
+BAHCESEHIR KOLEJI,Bahçeşehir Koleji,egitim,prefix,49
+MEDIAMARKT,MediaMarkt,elektronik,prefix,48
+COLINS,Colin's,giyim,prefix,45
+DOGA KOLEJI,Doğa Koleji,egitim,prefix,45
+MADAME COCO,Madame Coco,ev-yasam,prefix,44
+TOYZZ SHOP,Toyzz Shop,,prefix,44
+ENGLISH HOME,English Home,ev-yasam,prefix,43
+FIAT,Fiat,diger,prefix,43
+TOYOTA,Toyota,diger,prefix,42
+ADIDAS,Adidas,,prefix,41
+YVES ROCHER,Yves Rocher,saglik-kozmetik,prefix,41
+AYGAZ,Aygaz,akaryakit,prefix,40
+BOYNER,Boyner,giyim,prefix,40
+ROSSMANN,Rossmann,saglik-kozmetik,prefix,40
+YATAS BEDDING,Yataş Bedding,ev-yasam,prefix,40
+OPEL,Opel,diger,prefix,39
+VOLKSWAGEN,Volkswagen,diger,prefix,39
+ARABICA,Arabica,yeme-icme,prefix,38
+BAMBI YATAK,Bambi Yatak,ev-yasam,prefix,38
+HONDA,Honda,diger,prefix,38
+MONDI,Mondi,ev-yasam,prefix,38
+LITTLE CAESARS,Little Caesars,yeme-icme,prefix,37
+DECATHLON,Decathlon,,prefix,36
+BIGCHEFS,BigChefs,yeme-icme,prefix,34
+TURK KIZILAYI,Türk Kızılayı,saglik-kozmetik,prefix,34
+KELEBEK,Kelebek,ev-yasam,exact,33
+MACFIT,MACFit,abonelik,prefix,32
+METRO,METRO,market,exact,32
+PROFILO,Profilo,elektronik,prefix,32
+U.S. POLO ASSN.,U.S. Polo Assn.,giyim,prefix,30
+DEICHMANN,Deichmann,giyim,prefix,29
+DOUBLETREE,DoubleTree,seyahat,prefix,28
+NIKE,Nike,giyim,prefix,28
+IDAS,İDAŞ,ev-yasam,prefix,27
+KTM,KTM,diger,exact,27
+RE/MAX,RE/MAX,,prefix,27
+SBARRO,Sbarro,yeme-icme,prefix,26
+ZIPCAR,Zipcar,,prefix,26
+PEUGEOT,Peugeot,diger,prefix,25
+USTA DONERCI,Usta Dönerci,yeme-icme,prefix,25
+CITROEN,Citroën,diger,prefix,24
+OZSUT,Özsüt,yeme-icme,prefix,24
+HYUNDAI,Hyundai,diger,prefix,23
+ONUR MARKET,Onur Market,market,prefix,23
+ARBYS,Arby's,yeme-icme,prefix,22
+ENERGY,Energy,akaryakit,prefix,22
+KIGILI,Kiğılı,giyim,prefix,22
+SKODA,Škoda,diger,prefix,22
+IZMAR,İZMAR,market,prefix,21
+MANGO,Mango,giyim,prefix,21
+CARREFOUR EXPRESS,Carrefour Express,market,prefix,20
+DOGTAS,Doğtaş,ev-yasam,prefix,20
+BOSCH CAR SERVICE,Bosch Car Service,diger,prefix,19
+ZARA,Zara,giyim,exact,19
+BAYDONER,Baydöner,yeme-icme,prefix,18
+CARREFOUR MARKET,Carrefour Market,market,prefix,18
+DACIA,Dacia,diger,prefix,18
+H&M,H&M,giyim,prefix,18
+HAMPTON,Hampton,seyahat,prefix,18
+HILTON GARDEN INN,Hilton Garden Inn,seyahat,prefix,18
+IBB,İBB,yeme-icme,exact,18
+TECO,Teco,akaryakit,prefix,18
+WESTERN UNION,Western Union,,prefix,18
+AS KONTEYNER,As Konteyner,,prefix,17
+CARIBOU COFFEE,Caribou Coffee,yeme-icme,prefix,17
+HD ISKENDER,HD İskender,yeme-icme,prefix,17
+HILTON,Hilton,seyahat,prefix,17
+OKYANUS KOLEJI,Okyanus Koleji,egitim,prefix,17
+PASAPORT PIZZA,Pasaport Pizza,yeme-icme,prefix,17
+ALTINBAS,Altınbaş,diger,prefix,16
+ATASAY,Atasay,diger,prefix,16
+CIGKOFTEM,Çiğköftem,yeme-icme,prefix,16
+COLUMBIA,Columbia,giyim,prefix,16
+IKEA,IKEA,ev-yasam,prefix,16
+MICHELIN,Michelin,diger,prefix,16
+PIERRE CARDIN,Pierre Cardin,giyim,prefix,16
+BEST,Best,akaryakit,exact,15
+ENZA HOME,Enza Home,ev-yasam,prefix,15
+KIA,Kia,diger,prefix,15
+MR.DIY,MR.DIY,ev-yasam,prefix,15
+PAPA JOHNS,Papa John's,yeme-icme,prefix,15
+AVIS,Avis,seyahat,prefix,14
+BRIDGESTONE,Bridgestone,diger,prefix,14
+LEVIS,Levi's,giyim,prefix,14
+SOCAR,SOCAR,akaryakit,prefix,14
+YURTICI KARGO,Yurtiçi Kargo,,prefix,14
+BESAS,BESAŞ,yeme-icme,prefix,13
+DHL ECOMMERCE,DHL eCommerce,,prefix,13
+KFC,KFC,yeme-icme,prefix,13
+KODAK EXPRESS,Kodak Express,elektronik,prefix,13
+MAC COSMETICS,MAC Cosmetics,saglik-kozmetik,prefix,13
+PUMA,Puma,giyim,prefix,13
+RADISSON BLU,Radisson Blu,seyahat,prefix,13
+SARAR,Sarar,giyim,prefix,13
+AUDI,Audi,diger,prefix,12
+BPET,Bpet,akaryakit,prefix,12
+ETILER MARMARIS,Etiler Marmaris,yeme-icme,prefix,12
+SURAT KARGO,Sürat Kargo,,prefix,12
+SUZUKI,Suzuki,diger,prefix,12
+VOLVO,Volvo,diger,prefix,12
+VOLVO TRUCKS,Volvo Trucks,,prefix,12
+BMW,BMW,diger,prefix,11
+ISKUR,İŞKUR,,prefix,11
+LOVA YATAK,Lova Yatak,ev-yasam,prefix,11
+NISSAN,Nissan,diger,prefix,11
+SKECHERS,Skechers,giyim,prefix,11
+APPLE STORE,Apple Store,elektronik,prefix,10
+COFFEE LAB,Coffee Lab,yeme-icme,prefix,10
+DERIMOD,Derimod,giyim,prefix,10
+DHL,DHL,,prefix,10
+DOMINOS PIZZA,Domino's Pizza,yeme-icme,prefix,10
+HOLIDAY INN,Holiday Inn,seyahat,prefix,10
+KIPA,Kipa,market,prefix,10
+MAPFRE,Mapfre,saglik-kozmetik,prefix,10
+PIZZA HUT,Pizza Hut,yeme-icme,prefix,10
+PULL & BEAR,Pull & Bear,giyim,prefix,10
+SHERATON,Sheraton,seyahat,prefix,10
+TURKISH AIRLINES,Turkish Airlines,seyahat,prefix,10

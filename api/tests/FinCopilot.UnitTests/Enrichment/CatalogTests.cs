@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Infrastructure.Persistence.Seed;
 
@@ -45,8 +47,35 @@ public class CatalogTests
         Assert.All(merchants.Where(m => m.DefaultCategoryId is not null), m => Assert.Contains(m.DefaultCategoryId!.Value, categoryIds));
         Assert.All(aliases.Where(a => a.CategoryId is not null), a => Assert.Contains(a.CategoryId!.Value, categoryIds));
         // Kalıplar normalize biçimde: büyük harf, Türkçe karakter yok.
-        Assert.All(aliases.Where(a => a.PatternType == "prefix"), a =>
+        Assert.All(aliases.Where(a => a.PatternType != "regex"), a =>
             Assert.Matches(@"^[A-Z0-9][A-Z0-9 .*/&-]*$", a.Pattern));
+    }
+
+    /// <summary>
+    /// Katalog 14.12.2026'da donduruldu: bağımsız test seti (ai-service/data/test_real.csv) bundan sonra toplanır.
+    /// Bu test kırıldıysa listeye ekleme/çıkarma yapılmıştır; toplanmış test seti artık bağımsız sayılmaz.
+    /// </summary>
+    [Fact]
+    public void Catalog_is_frozen()
+    {
+        var merchants = MerchantCatalog.Merchants.ToDictionary(m => m.Id);
+        var lines = MerchantCatalog.Aliases
+            .Select(a => $"{a.PatternType}|{a.Pattern}|{a.CategoryId ?? merchants[a.MerchantId].DefaultCategoryId}")
+            .Order(StringComparer.Ordinal);
+
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
+
+        Assert.Equal("565FF9D42DFB8EE2FBFE8A8A4C0A3C703AB0895AE5EB0104C45A7AFE55F7C82F", hash);
+    }
+
+    [Fact]
+    public void Osm_brands_extend_the_curated_list_without_overriding_it()
+    {
+        var merchants = MerchantCatalog.Merchants.ToDictionary(m => m.CanonicalName);
+
+        Assert.Equal(CategoryCatalog.IdOf("akaryakit"), merchants["LUKOIL"].DefaultCategoryId); // yalnız OSM'de
+        Assert.Equal(CategoryCatalog.IdOf("telefon-internet"), merchants["TURKCELL"].DefaultCategoryId); // OSM: elektronik
+        Assert.DoesNotContain("MIGROS JET", merchants.Keys); // MIGROS kalıbı zaten tanıyor
     }
 
     [Fact]

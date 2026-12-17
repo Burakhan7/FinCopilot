@@ -44,6 +44,7 @@ public sealed record CategoryDecision(int? CategoryId, string? Source, decimal? 
 /// <item>Kullanıcı kuralı (<c>user</c>)</item>
 /// <item>İşlem amacı kodu islAmc (<c>islAmc</c>)</item>
 /// <item>İşlem türü islTur / kartta islemTuru (<c>islTur</c>)</item>
+/// <item>Havale/EFT/FAST'ta karşı kurumun adı (<c>rule</c>, <see cref="OrganizationRules"/>)</item>
 /// <item>İşyeri eşleştirme (<c>alias</c>)</item>
 /// </list>
 /// Kurallar deterministiktir; güven 1. Hiçbiri tutmazsa karar ML'e kalır.
@@ -71,6 +72,8 @@ public static class CategoryRules
             return Decided(category.Value, CategorySource.IslAmc);
         if ((category = tx.Kind == "account" ? FromAccountIslTur(tx, match) : FromCardIslTur(tx)) is not null)
             return Decided(category.Value, CategorySource.IslTur);
+        if (tx.Kind == "account" && (category = FromOrganization(tx)) is not null)
+            return Decided(category.Value, CategorySource.Rule);
         if (match?.CategoryId is { } aliasCategory)
             return Decided(aliasCategory, CategorySource.Alias);
 
@@ -134,6 +137,14 @@ public static class CategoryRules
             _ => null,
         };
         return slug is null ? null : CategoryCatalog.IdOf(slug);
+    }
+
+    /// <summary>Amaç kodu gelmeyen kurumsal havale: site yönetimi → aidat, vergi dairesi/SGK → vergi-sgk…</summary>
+    private static int? FromOrganization(CategorizationInput tx)
+    {
+        if (tx.IslTur is null || !TransferTypes.Contains(tx.IslTur)) return null;
+        return OrganizationRules.CategoryOf(tx.Direction, tx.Counterparty, tx.Description) is { } slug
+            ? CategoryCatalog.IdOf(slug) : null;
     }
 
     private static int? FromAccountIslTur(CategorizationInput tx, MerchantMatch? match)
