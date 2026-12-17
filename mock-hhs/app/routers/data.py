@@ -215,9 +215,13 @@ def card(kartRef: str, cx: Ctx = Depends(ctx)):
 
 
 @router.get("/kartlar/{kartRef}/kart-detay")
-def card_detail(kartRef: str, cx: Ctx = Depends(ctx)):
+def card_detail(kartRef: str, ekstreTuru: str = Query("TRY"), cx: Ctx = Depends(ctx)):
+    """ÖHVPS v2.0.0 Tablo 22/23 (kredi kartı; banka kartı İP4-3d-3)."""
     cx.need("08")
-    out = store.map_card_detail(cx.credit_card(kartRef), cx.now)
+    card_state = cx.credit_card(kartRef)
+    if ekstreTuru != "TRY":
+        raise errors.invalid_field("Bu kartın yalnızca TRY ekstresi var.")
+    out = store.map_card_detail(card_state, cx.now, cx.c.riza_no, ekstreTuru)
     cx.log_success()
     return out
 

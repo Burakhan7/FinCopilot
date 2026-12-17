@@ -52,3 +52,6 @@ PROVISION_SAME_ISLEMNO = os.getenv("MOCK_HHS_PROVISION_SAME_ISLEMNO", "1") == "1
 # Hassas kelime maskesi: "ilk3" (ilk 3 harf yıldız: ***Z) ya da "tam" (bütün kelime). Gerçek biçim doğrulanmalı.
 MASK_STYLE = os.getenv("MOCK_HHS_MASK_STYLE", "ilk3")
 MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}
+# Kart detayı (08): Mock'ta nakit avans limiti yok; spesifikasyon kredi kartında zorunlu tutuyor. Sentetik varsayım:
+# kart limitinin bu oranı (gerçek bankalar ürüne göre belirler).
+CASH_ADVANCE_LIMIT_RATIO = float(os.getenv("MOCK_HHS_CASH_ADVANCE_LIMIT_RATIO", "0.4"))

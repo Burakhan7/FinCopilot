@@ -106,8 +106,8 @@ def test_cards_detail_and_movements(client):
     cards = client.get("/kartlar", headers=hdr(tok)).json()
     assert [c["kartRef"] for c in cards] == ["K9001-MK-01"]
     det = client.get("/kartlar/K9001-MK-01/kart-detay", headers=hdr(tok)).json()
-    assert det["limitTutari"] == "120000.00"
-    borc, asg = D(det["donemBorcu"]), D(det["asgariOdeme"])
+    assert det["toplamLimit"] == {"tutar": "120000.00", "paraBirimi": "TRY"}
+    borc, asg = -D(det["ekstreBorcu"]["tutar"]), -D(det["asgariOdemeTutari"]["tutar"])
     assert asg == (borc * params.MIN_PAYMENT_RATE_HIGH).quantize(D("0.01"))  # limit > 100.000 → %40
     mv = client.get("/kartlar/K9001-MK-01/kart-hareketleri", headers=hdr(tok), params={"donemDegeri": -1}).json()
     assert mv["hareketBilgileri"]

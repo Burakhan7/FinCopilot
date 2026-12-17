@@ -168,23 +168,75 @@ def map_card(card_meta: dict, persona: dict, riza_no: str) -> dict:
     }
 
 
-def map_card_detail(card_state, now: datetime) -> dict:
-    sts = [s for s in card_state.statements if s["hesapKesimTarihi"] <= now.date()]
+def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY") -> dict:
+    """Kredi kartı detayı, ÖHVPS v2.0.0 Tablo 23. Tutarlar {tutar, paraBirimi}; borçlar eksi, limitler işaretsiz.
+
+    09 ile tutarlı: `ekstreBorcu` = 09'da -1 döneminin ekstre borcu; `donemTaksitTutarBilgisi[j]` = 09'da j. dönemin
+    `donemTaksitTutari`; `kalanToplamTaksitTutari` = dönem içi + ileriki dönem taksitleri.
+    """
+    from .. import config
+    day = card_state.meta["statement_day"]
+    sts = [st for st in card_state.statements if st["hesapKesimTarihi"] <= now.date()]
     st = sts[-1] if sts else None
-    return {
+    current = card_period(card_state, 0, now)
+    nxt = date.fromisoformat(current["env"]["donemBitisTarihi"][:10])
+    moves = current["items"] + card_period(card_state, 99, now)["items"]
+    net = sum(((m["islemTutari"] if m["borcAlacak"] == "A" else -m["islemTutari"]) for m in moves), D("0"))
+    remaining = (st["donemBorcu"] - st["odenen"]) if st else D("0")
+    remaining_min = max(D("0"), st["asgariOdeme"] - st["odenen"]) if st else D("0")
+    future = []
+    for j in range(1, 19):
+        env = card_period(card_state, j, now)["env"]
+        if "donemTaksitTutari" in env:
+            future.append({"donemDegeri": j, "donemTaksitTutari": env["donemTaksitTutari"]})
+    current_inst = sum((m["islemTutari"] for m in current["items"] if m["toplamTaksitSayisi"]), D("0"))
+    all_inst = current_inst + sum((-D(f["donemTaksitTutari"]["tutar"]) for f in future), D("0"))
+    cash = q2(card_state.limit * D(str(config.CASH_ADVANCE_LIMIT_RATIO)))
+    available = card_state.limit - card_state.used
+    out = {
+        "rizaNo": riza_no,
         "kartRef": card_state.meta["ref"],
-        "hesapKesimTarihi": iso(st["hesapKesimTarihi"]) if st else None,
-        "sonOdemeTarihi": iso(st["sonOdemeTarihi"]) if st else None,
-        "donemBorcu": amt(st["donemBorcu"]) if st else "0.00",
-        "asgariOdeme": amt(st["asgariOdeme"]) if st else "0.00",
-        "limitTutari": amt(card_state.limit),
-        "kullanilanLimit": amt(card_state.used),
-        "prBrm": "TRY",
+        "ekstreTuru": ekstre,
+        "toplamLimit": tutar(card_state.limit, ekstre),
+        "kullanilabilirLimit": tutar(available, ekstre),
+        "donemIciHareketToplami": tutar_signed(net - remaining, ekstre),
+        "kalanEkstreBorcu": tutar(remaining, ekstre, negative=True),
+        "asgariOdemeTutari": tutar(st["asgariOdeme"] if st else D("0"), ekstre, negative=True),
+        "kalanAsgariOdemeTutari": tutar(remaining_min, ekstre, negative=True),
+        "hesapKesimTarihi": iso(st["hesapKesimTarihi"] if st else NO_STATEMENT),
+        "sonrakiHesapKesimTarihi": iso(nxt),
+        "sonOdemeTarihi": iso(st["sonOdemeTarihi"] if st else NO_STATEMENT),
+        "sonrakiSonOdemeTarihi": iso(nxt + timedelta(days=_due_days())),
+        "nakitCekimLimiti": tutar(cash, "TRY"),
+        "kullanilabilirNakitCekimLimiti": tutar_signed(min(cash, available), "TRY"),
+        "kalanToplamTaksitTutari": tutar(all_inst, ekstre, negative=True),
     }
+    if st:
+        out["ekstreBorcu"] = tutar(st["donemBorcu"], ekstre, negative=True)
+    if future:
+        out["donemTaksitTutarBilgisi"] = future
+    return out
+
+
+NO_STATEMENT = date(1900, 1, 1)  # spesifikasyon: henüz ekstre yoksa varsayılan tarih gelebilir
+
+
+def _due_days() -> int:
+    from . import params
+    return params.STATEMENT_TO_DUE_DAYS
+
+
+def q2(x: D) -> D:
+    return x.quantize(D("0.01"))
+
+
+def tutar_signed(x: D, ccy: str = "TRY") -> dict:
+    """İşaretli tutar (eksi olabilir): kullanılabilir limit aşımı, dönem içi hareket toplamı."""
+    return {"tutar": ("-" if x < 0 else "") + amt(abs(x)), "paraBirimi": ccy}
 
 
 def tutar(x, ccy: str = "TRY", negative: bool = False) -> dict:
-    """ÖHVPS tutar nesnesi {tutar, paraBirimi}; kart detay/ekstre alanlarında borç eksi."""
+    """ÖHVPS tutar nesnesi {tutar, paraBirimi}; kart detay/ekstre alanlarında borç eksi (sıfır işaretsiz)."""
     return {"tutar": ("-" if negative and x else "") + amt(x), "paraBirimi": ccy}
 
 

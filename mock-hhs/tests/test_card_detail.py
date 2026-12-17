@@ -1,0 +1,75 @@
+"""Kart detayı (08) ÖHVPS v2.0.0 Tablo 23'e uygun mu ve kart hareketleriyle (09) tutarlı mı."""
+from datetime import datetime
+from decimal import Decimal as D
+
+import pytest
+
+from app.config import TR_TZ
+from app.generator.personas import PERSONAS
+from app.generator.store import card_period, dataset, map_card_detail
+
+from .test_consent_flow import client  # noqa: F401
+from .test_data_endpoints import AMOUNT, connect, hdr
+
+FIELDS = {"rizaNo", "kartRef", "ekstreTuru", "toplamLimit", "kullanilabilirLimit", "donemIciHareketToplami",
+          "ekstreBorcu", "kalanEkstreBorcu", "asgariOdemeTutari", "kalanAsgariOdemeTutari", "hesapKesimTarihi",
+          "sonrakiHesapKesimTarihi", "sonOdemeTarihi", "sonrakiSonOdemeTarihi", "puanBilgisi", "nakitCekimLimiti",
+          "kullanilabilirNakitCekimLimiti", "kalanToplamTaksitTutari", "donemTaksitTutarBilgisi"}
+CREDIT_REQUIRED = {"rizaNo", "kartRef", "ekstreTuru", "toplamLimit", "kullanilabilirLimit", "donemIciHareketToplami",
+                   "kalanEkstreBorcu", "asgariOdemeTutari", "kalanAsgariOdemeTutari", "hesapKesimTarihi",
+                   "sonrakiHesapKesimTarihi", "sonOdemeTarihi", "sonrakiSonOdemeTarihi", "nakitCekimLimiti",
+                   "kullanilabilirNakitCekimLimiti", "kalanToplamTaksitTutari"}
+CARDS = [(t, r) for t in PERSONAS for r in dataset(t).cards]
+
+
+def money(obj) -> D:
+    assert set(obj) == {"tutar", "paraBirimi"} and AMOUNT.match(obj["tutar"])
+    return D(obj["tutar"])
+
+
+def test_api_fields_and_old_fields_removed(client):
+    tok = connect(client)
+    r = client.get("/kartlar/K9001-MK-01/kart-detay", headers=hdr(tok))
+    assert r.status_code == 200, r.text
+    det = r.json()
+    assert CREDIT_REQUIRED <= set(det) <= FIELDS
+    assert not set(det) & {"donemBorcu", "asgariOdeme", "limitTutari", "kullanilanLimit", "prBrm"}
+    assert det["ekstreTuru"] == "TRY" and det["rizaNo"]
+    assert client.get("/kartlar/K9001-MK-01/kart-detay", headers=hdr(tok), params={"ekstreTuru": "USD"}).status_code == 400
+
+
+@pytest.mark.parametrize("tckn,ref", CARDS)
+def test_signs_and_relations(tckn, ref):
+    now = datetime.now(TR_TZ)
+    card = dataset(tckn).cards[ref]
+    det = map_card_detail(card, now, "R")
+    assert money(det["toplamLimit"]) > 0 and money(det["nakitCekimLimiti"]) > 0  # işaretsiz
+    for k in ("ekstreBorcu", "kalanEkstreBorcu", "asgariOdemeTutari", "kalanAsgariOdemeTutari", "kalanToplamTaksitTutari"):
+        if k in det:
+            assert money(det[k]) <= 0, k  # borç eksi, asla artı değil
+    assert money(det["kalanEkstreBorcu"]) >= money(det["ekstreBorcu"])  # kalan ≤ ekstre (mutlak)
+    assert money(det["kullanilabilirNakitCekimLimiti"]) <= money(det["nakitCekimLimiti"])
+    assert det["sonrakiHesapKesimTarihi"] > det["hesapKesimTarihi"]
+    assert det["sonrakiSonOdemeTarihi"] > det["sonrakiHesapKesimTarihi"]
+
+
+@pytest.mark.parametrize("tckn,ref", CARDS)
+def test_consistent_with_card_movements(tckn, ref):
+    now = datetime.now(TR_TZ)
+    card = dataset(tckn).cards[ref]
+    det = map_card_detail(card, now, "R")
+    last = card_period(card, -1, now)["env"]
+    assert det["ekstreBorcu"] == last["ekstreBorcu"] and det["hesapKesimTarihi"] == last["hesapKesimTarihi"]
+    assert det["sonrakiHesapKesimTarihi"] == card_period(card, 0, now)["env"]["donemBitisTarihi"]
+    for f in det.get("donemTaksitTutarBilgisi", []):
+        assert f["donemDegeri"] >= 1
+        assert card_period(card, f["donemDegeri"], now)["env"]["donemTaksitTutari"] == f["donemTaksitTutari"]
+    remaining = sum((p.per * (p.n - p.billed) for p in card.plans), D("0"))
+    assert -money(det["kalanToplamTaksitTutari"]) == remaining
+
+
+def test_installment_card_lists_future_periods():
+    det = map_card_detail(dataset("10000000214").cards["K9003-MK-01"], datetime.now(TR_TZ), "R")
+    future = det["donemTaksitTutarBilgisi"]
+    assert future and all(money(f["donemTaksitTutari"]) == D("-3000.00") for f in future)
+    assert [f["donemDegeri"] for f in future] == list(range(1, len(future) + 1))
