@@ -136,6 +136,7 @@ public class CardCycleCalculatorTests
         Assert.Equal((D("2026-12-05"), D("2026-12-15"), "calculated"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
         Assert.Equal((24_000m, 4_800m, "calculated"), (c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource));
         Assert.Contains("tarihi hesaplandı", c.Explanation);
+        Assert.False(c.BankDatesInconsistent); // banka hiç vermedi: tutarsızlık değil
         Assert.Contains("kalan ekstre borcu hesaplandı", c.Explanation, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -148,6 +149,8 @@ public class CardCycleCalculatorTests
             BankNextStatementDate: D(next), BankNextDueDate: D(due)), P, today: D("2026-11-10"));
 
         Assert.Equal((D("2026-12-05"), D("2026-12-15"), "calculated"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
+        Assert.True(c.BankDatesInconsistent);
+        Assert.StartsWith("Sonraki kesim ve son ödeme tarihi bankanın değeri tutarsızdı, hesaplandı.", c.Explanation);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using FinCopilot.Application.Sync;
 using FinCopilot.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FinCopilot.Application.BankData;
 
@@ -43,7 +44,8 @@ public sealed record CardCycleDto(
 /// <summary>Aktif kredi kartlarının döngüleri (son ekstresi olmayan kart atlanır), en yakın son ödemeden başlayarak.</summary>
 public sealed record GetCardCyclesQuery(Guid UserId) : IRequest<IReadOnlyList<CardCycleDto>>;
 
-public sealed class GetCardCyclesHandler(IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock)
+public sealed class GetCardCyclesHandler(
+    IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock, ILogger<GetCardCyclesHandler> logger)
     : IRequestHandler<GetCardCyclesQuery, IReadOnlyList<CardCycleDto>>
 {
     public async Task<IReadOnlyList<CardCycleDto>> Handle(GetCardCyclesQuery request, CancellationToken ct)
@@ -72,6 +74,10 @@ public sealed class GetCardCyclesHandler(IAppDbContext db, IFinancialParameterPr
                 var c = CardCycleCalculator.Calculate(
                     new StatementInfo(r.StatementDate, r.DueDate, r.PeriodDebt, r.MinPayment, r.CreditLimit, r.UsedLimit,
                         r.NextStatementDate, r.NextDueDate, r.RemainingDebt, r.RemainingMinPayment), p, today);
+                if (c.BankDatesInconsistent)
+                    logger.LogWarning(
+                        "Kart {CardId}: 08 sonraki kesim/son ödeme tutarsız (kesim {StatementDate}, sonraki kesim {Next}, sonraki son ödeme {NextDue}); hesaplandı",
+                        r.Id, r.StatementDate, r.NextStatementDate, r.NextDueDate);
                 var i = c.InterestIfMinPaid;
                 return new CardCycleDto(
                     r.Id, r.BankName, r.UrunAdi ?? "Kredi kartı", r.SonNo,

@@ -36,6 +36,7 @@ public sealed record InterestEstimate(
 /// <param name="RemainingDebt">Ekstre borcunun ödenmemiş kısmı (banka vermediyse dönem borcu).</param>
 /// <param name="RemainingMinPaymentSource"><c>bank</c> ya da <c>calculated</c> (asgari − ödenen).</param>
 /// <param name="Explanation">Kaynakların Türkçe özeti ("bankadan" / "hesaplandı").</param>
+/// <param name="BankDatesInconsistent">08 sonraki tarihleri geldi ama tutarsızdı (kesimden önce); hesaplamaya geçildi.</param>
 public sealed record CardCycle(
     StatementInfo LastStatement,
     DateOnly NextStatementDate,
@@ -50,7 +51,8 @@ public sealed record CardCycle(
     decimal RemainingDebt,
     decimal RemainingMinPayment,
     string RemainingMinPaymentSource,
-    string Explanation);
+    string Explanation,
+    bool BankDatesInconsistent);
 
 /// <summary>
 /// Kart döngüsü, asgari ödeme ve faiz tahmini (İP5-2). Deterministik; parametreler <see cref="FinancialParameters"/>'tan.
@@ -75,6 +77,7 @@ public static class CardCycleCalculator
         // Banka tarihi tutarsızsa (kesimden önce) kullanılmaz; ikisi birlikte kaynak sayılır.
         var bankDates = s.BankNextStatementDate is { } bs && bs > s.StatementDate
                         && s.BankNextDueDate is { } bd && bd > bs;
+        var inconsistent = !bankDates && (s.BankNextStatementDate is not null || s.BankNextDueDate is not null);
         var nextStatement = bankDates ? s.BankNextStatementDate!.Value : s.StatementDate.AddMonths(1); // AddMonths ay sonunda kırpar
         var nextDue = bankDates ? s.BankNextDueDate!.Value : nextStatement.AddDays(s.DueDate.DayNumber - s.StatementDate.DayNumber);
 
@@ -90,7 +93,7 @@ public static class CardCycleCalculator
 
         var explanation = string.Format(Tr,
             "Sonraki kesim ve son ödeme tarihi {0}. Asgari ödeme {1}. Kalan ekstre borcu {2}, kalan asgari ödeme {3}.",
-            bankDates ? "bankadan" : "hesaplandı",
+            bankDates ? "bankadan" : inconsistent ? "bankanın değeri tutarsızdı, hesaplandı" : "hesaplandı",
             minSource == "statement" ? "bankadan" : "hesaplandı (BDDK oranı)",
             s.RemainingDebt is null ? "hesaplandı (ödeme bilgisi yok)" : "bankadan",
             remainingMinSource == "bank" ? "bankadan" : "hesaplandı");
@@ -99,7 +102,7 @@ public static class CardCycleCalculator
             s, nextStatement, nextDue, upcoming, upcoming.DayNumber - today.DayNumber,
             minPayment, minSource, available,
             Interest(remainingDebt - remainingMin, s.PeriodDebt, s.StatementDate, nextStatement, p),
-            bankDates ? "bank" : "calculated", remainingDebt, remainingMin, remainingMinSource, explanation);
+            bankDates ? "bank" : "calculated", remainingDebt, remainingMin, remainingMinSource, explanation, inconsistent);
     }
 
     public static (decimal Amount, string Source) MinPayment(StatementInfo s, FinancialParameters p)
