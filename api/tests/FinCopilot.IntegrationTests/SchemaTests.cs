@@ -136,7 +136,18 @@ public class SchemaTests(ApiFactory factory)
             db.AddRange(user, consent, account, card, cardTx, device);
             db.Add(new UserSession { UserId = user.Id, UserDeviceId = device.Id, RefreshTokenHash = Guid.NewGuid().ToString("N"), ExpiresAt = DateTimeOffset.UtcNow.AddDays(1) });
             db.Add(new ConsentToken { ConsentId = consent.Id, AccessTokenEnc = [1, 2, 3], AccessExpiresAt = DateTimeOffset.UtcNow });
-            db.Add(new Transaction { AccountId = account.Id, IslNo = "T1", Amount = 99.90m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow });
+            var tx = new Transaction { Id = Guid.NewGuid(), AccountId = account.Id, IslNo = "T1", Amount = 99.90m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow };
+            db.Add(tx);
+            // İki cascade yolu arasında NO ACTION bağlar: provizyon → kesin satır (aynı tablo), banka kartı → hesap hareketi (2b).
+            var debit = new Card { Id = Guid.NewGuid(), UserId = user.Id, ConsentId = consent.Id, HhsKod = ApiFactory.TestBankCode, KartRef = "D1", KartTipi = "B" };
+            db.Add(debit);
+            db.Add(new CardTransaction { CardId = debit.Id, IslemNo = "D-1", Amount = 99.90m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow, MatchedTransactionId = tx.Id, Mcc = "5411" });
+            db.Add(new CardTransaction
+            {
+                CardId = card.Id, IslemNo = "P-1", Amount = 1200m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow,
+                IsProvisional = true, Status = CardTransactionStatus.Settled, SettledByCardTransactionId = cardTx.Id, DonemDegeri = 99,
+            });
+            db.Add(new CardInstallmentSchedule { CardId = card.Id, DonemDegeri = 1, Amount = 400m, Currency = "TRY", FetchedAt = DateTimeOffset.UtcNow });
             db.Add(new BalanceSnapshot { AccountId = account.Id, BkyTtr = 1234.50m, ParaBirimi = "TRY", BkyZmn = DateTimeOffset.UtcNow, Source = "sync" });
             db.Add(new Installment { CardTransactionId = cardTx.Id, CardId = card.Id, InstallmentNo = 1, TotalInstallments = 3, Amount = 400m, DueMonth = new DateOnly(2026, 11, 1) });
             db.Add(NewRule(user.Id, "MIGROS"));
@@ -167,7 +178,23 @@ public class SchemaTests(ApiFactory factory)
             Assert.False(await db.Cards.AnyAsync(c => c.UserId == user.Id));
             Assert.False(await db.CardTransactions.AnyAsync(t => t.CardId == card.Id));
             Assert.False(await db.Installments.AnyAsync(i => i.CardId == card.Id));
+            Assert.False(await db.CardInstallmentSchedules.AnyAsync(i => i.CardId == card.Id));
         }
+    }
+
+    [Theory]
+    [InlineData(false, "pending")]   // provizyon olmayan satır bekleyemez
+    [InlineData(true, "bilinmiyor")]
+    public async Task Card_transaction_status_is_constrained(bool provisional, string status)
+    {
+        var user = NewUser();
+        var consent = NewConsent(user.Id, RizaDurumu.YetkiKullanildi);
+        var card = new Card { Id = Guid.NewGuid(), UserId = user.Id, ConsentId = consent.Id, HhsKod = ApiFactory.TestBankCode, KartRef = "K1", KartTipi = "K" };
+        await using var db = factory.CreateDbContext();
+        db.AddRange(user, consent, card);
+        db.Add(new CardTransaction { CardId = card.Id, IslemNo = "X", Amount = 1m, Currency = "TRY", Direction = "B", OccurredAt = DateTimeOffset.UtcNow, IsProvisional = provisional, Status = status });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]

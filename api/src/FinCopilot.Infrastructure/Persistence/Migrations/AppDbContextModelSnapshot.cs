@@ -261,6 +261,49 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.ToTable("cards");
                 });
 
+            modelBuilder.Entity("FinCopilot.Domain.BankData.CardInstallmentSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("card_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<int>("DonemDegeri")
+                        .HasColumnType("int")
+                        .HasColumnName("donem_degeri");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("fetched_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_card_installment_schedule");
+
+                    b.HasIndex("CardId", "DonemDegeri")
+                        .IsUnique()
+                        .HasDatabaseName("ix_card_installment_schedule_card_id_donem_degeri");
+
+                    b.ToTable("card_installment_schedule", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_card_installment_schedule_donem", "[donem_degeri] BETWEEN 1 AND 18");
+                        });
+                });
+
             modelBuilder.Entity("FinCopilot.Domain.BankData.CardStatement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -301,10 +344,39 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("min_payment");
 
+                    b.Property<DateOnly?>("NextDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_due_date");
+
+                    b.Property<DateOnly?>("NextStatementDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_statement_date");
+
                     b.Property<decimal>("PeriodDebt")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("period_debt");
+
+                    b.Property<decimal?>("RemainingDebt")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("remaining_debt");
+
+                    b.Property<decimal?>("RemainingInstallments")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("remaining_installments");
+
+                    b.Property<decimal?>("RemainingMinPayment")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("remaining_min_payment");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)")
+                        .HasColumnName("source");
 
                     b.Property<DateOnly>("StatementDate")
                         .HasColumnType("date")
@@ -355,6 +427,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("category_id");
 
+                    b.Property<string>("CategoryReason")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("category_reason");
+
                     b.Property<string>("CategorySource")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
@@ -377,19 +454,21 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1)")
                         .HasColumnName("direction");
 
-                    b.Property<string>("FxInfo")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("fx_info");
+                    b.Property<int?>("DonemDegeri")
+                        .HasColumnType("int")
+                        .HasColumnName("donem_degeri");
 
                     b.Property<int>("InstallmentCount")
                         .HasColumnType("int")
                         .HasColumnName("installment_count");
 
-                    b.Property<string>("IslTuru")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
-                        .HasColumnName("isl_turu");
+                    b.Property<int?>("InstallmentPeriod")
+                        .HasColumnType("int")
+                        .HasColumnName("installment_period");
+
+                    b.Property<bool>("IsProvisional")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_provisional");
 
                     b.Property<string>("IslemNo")
                         .IsRequired()
@@ -397,22 +476,55 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("islem_no");
 
+                    b.Property<Guid?>("MatchedTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("matched_transaction_id");
+
+                    b.Property<string>("Mcc")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .HasColumnName("mcc")
+                        .IsFixedLength();
+
                     b.Property<Guid?>("MerchantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("merchant_id");
-
-                    b.Property<string>("MerchantRaw")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)")
-                        .HasColumnName("merchant_raw");
 
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("occurred_at");
 
+                    b.Property<decimal?>("OrigAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("orig_amount");
+
+                    b.Property<string>("OrigCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnName("orig_currency");
+
                     b.Property<Guid?>("RecurringItemId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("recurring_item_id");
+
+                    b.Property<Guid?>("SettledByCardTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("settled_by_card_transaction_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("posted")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("TotalInstallmentAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("total_installment_amount");
 
                     b.HasKey("Id")
                         .HasName("pk_card_transactions");
@@ -420,11 +532,20 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_card_transactions_category_id");
 
+                    b.HasIndex("MatchedTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_card_transactions_matched_transaction_id")
+                        .HasFilter("[matched_transaction_id] IS NOT NULL");
+
                     b.HasIndex("MerchantId")
                         .HasDatabaseName("ix_card_transactions_merchant_id");
 
                     b.HasIndex("RecurringItemId")
                         .HasDatabaseName("ix_card_transactions_recurring_item_id");
+
+                    b.HasIndex("SettledByCardTransactionId")
+                        .HasDatabaseName("ix_card_transactions_settled_by_card_transaction_id")
+                        .HasFilter("[settled_by_card_transaction_id] IS NOT NULL");
 
                     b.HasIndex("CardId", "IslemNo")
                         .IsUnique()
@@ -434,9 +555,13 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_card_transactions_card_id_occurred_at");
 
+                    b.HasIndex("CardId", "Status")
+                        .HasDatabaseName("ix_card_transactions_card_id_status")
+                        .HasFilter("[is_provisional] = 1");
+
                     b.ToTable("card_transactions", t =>
                         {
-                            t.HasCheckConstraint("ck_card_transactions_fx_info_json", "[fx_info] IS NULL OR ISJSON([fx_info]) = 1");
+                            t.HasCheckConstraint("ck_card_transactions_status", "[status] IN ('posted', 'pending', 'settled', 'cancelled') AND ([status] = 'posted' OR [is_provisional] = 1)");
                         });
                 });
 
@@ -509,6 +634,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("category_id");
 
+                    b.Property<string>("CategoryReason")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("category_reason");
+
                     b.Property<string>("CategorySource")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
@@ -562,9 +692,26 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4)")
                         .HasColumnName("kanal");
 
+                    b.Property<string>("MatchSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("match_source");
+
+                    b.Property<string>("Mcc")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .HasColumnName("mcc")
+                        .IsFixedLength();
+
                     b.Property<Guid?>("MerchantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("merchant_id");
+
+                    b.Property<string>("MerchantNameClean")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("merchant_name_clean");
 
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("datetimeoffset")
@@ -1378,6 +1525,38 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_category_corrections_user_id_created_at");
 
                     b.ToTable("category_corrections");
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Enrichment.MccCategory", b =>
+                {
+                    b.Property<string>("Mcc")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .HasColumnName("mcc")
+                        .IsFixedLength();
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int")
+                        .HasColumnName("category_id");
+
+                    b.Property<bool>("IsPrecise")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_precise");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("source");
+
+                    b.HasKey("Mcc")
+                        .HasName("pk_mcc_categories");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_mcc_categories_category_id");
+
+                    b.ToTable("mcc_categories");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.Merchant", b =>
@@ -6299,6 +6478,16 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_cards_users_user_id");
                 });
 
+            modelBuilder.Entity("FinCopilot.Domain.BankData.CardInstallmentSchedule", b =>
+                {
+                    b.HasOne("FinCopilot.Domain.BankData.Card", null)
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_card_installment_schedule_cards_card_id");
+                });
+
             modelBuilder.Entity("FinCopilot.Domain.BankData.CardStatement", b =>
                 {
                     b.HasOne("FinCopilot.Domain.BankData.Card", null)
@@ -6324,6 +6513,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_card_transactions_categories_category_id");
 
+                    b.HasOne("FinCopilot.Domain.BankData.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("MatchedTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_card_transactions_transactions_matched_transaction_id");
+
                     b.HasOne("FinCopilot.Domain.Enrichment.Merchant", null)
                         .WithMany()
                         .HasForeignKey("MerchantId")
@@ -6335,6 +6530,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RecurringItemId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_card_transactions_recurring_items_recurring_item_id");
+
+                    b.HasOne("FinCopilot.Domain.BankData.CardTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("SettledByCardTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_card_transactions_card_transactions_settled_by_card_transaction_id");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.BankData.Installment", b =>
@@ -6449,6 +6650,16 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_category_corrections_users_user_id");
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Enrichment.MccCategory", b =>
+                {
+                    b.HasOne("FinCopilot.Domain.Enrichment.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_mcc_categories_categories_category_id");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.Merchant", b =>

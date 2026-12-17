@@ -29,6 +29,7 @@ public interface IAppDbContext
     DbSet<CardStatement> CardStatements { get; }
     DbSet<CardTransaction> CardTransactions { get; }
     DbSet<Installment> Installments { get; }
+    DbSet<CardInstallmentSchedule> CardInstallmentSchedules { get; }
 
     DbSet<Category> Categories { get; }
     DbSet<Merchant> Merchants { get; }
@@ -36,6 +37,7 @@ public interface IAppDbContext
     DbSet<UserCategoryRule> UserCategoryRules { get; }
     DbSet<CategoryCorrection> CategoryCorrections { get; }
     DbSet<RecurringItem> RecurringItems { get; }
+    DbSet<MccCategory> MccCategories { get; }
 
     DbSet<Alert> Alerts { get; }
     DbSet<SavingsEvent> SavingsEvents { get; }

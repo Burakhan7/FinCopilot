@@ -99,3 +99,14 @@ internal sealed class RecurringItemConfiguration : IEntityTypeConfiguration<Recu
         b.HasIndex(x => new { x.UserId, x.Status });
     }
 }
+
+internal sealed class MccCategoryConfiguration : IEntityTypeConfiguration<MccCategory>
+{
+    public void Configure(EntityTypeBuilder<MccCategory> b)
+    {
+        b.HasKey(x => x.Mcc);
+        b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
+        b.Property(x => x.Source).HasMaxLength(64);
+        b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+    }
+}

@@ -27,6 +27,8 @@ erDiagram
     accounts ||--o{ transactions : has
     cards ||--o{ card_statements : has
     cards ||--o{ card_transactions : has
+    cards ||--o{ card_installment_schedule : plans
+    card_transactions }o--o| transactions : matches
     card_transactions ||--o{ installments : splits
     merchants ||--o{ merchant_aliases : known_as
     categories ||--o{ categories : parent
@@ -119,7 +121,16 @@ erDiagram
         nvarchar islem_no
         decimal amount
         int installment_count
+        char mcc
+        nvarchar status
+        uniqueidentifier matched_transaction_id FK
         datetimeoffset occurred_at
+    }
+    card_installment_schedule {
+        uniqueidentifier id PK
+        uniqueidentifier card_id FK
+        int donem_degeri
+        decimal amount
     }
     installments {
         uniqueidentifier id PK
@@ -236,10 +247,11 @@ erDiagram
 |---|---|---|
 | `accounts` | id, user_id, consent_id, hhs_kod, hsp_ref, hsp_no_enc, hsp_no_masked, hsp_shb, sube_adi, kisa_ad, urun_adi, para_birimi, hsp_tur, hsp_tip, hsp_drm, acilis_trh, is_active · **UK** (consent_id, hsp_ref) | `hspTml`, `hspDty` |
 | `balance_snapshots` | id, account_id, bky_ttr, blk_ttr, para_birimi, kul_krd_ttr, krd_dhl_gstr, bky_zmn, source (sync/event) | `bky`, `krdHsp` |
-| `transactions` | id, account_id, isl_no, ref_no, amount, currency, direction (B/A/N), isl_tur, isl_amc, kanal, description_raw, ohk_msj, counterparty_name, counterparty_iban_masked, occurred_at, merchant_id, category_id, category_source, category_confidence, recurring_item_id · **UK** (account_id, isl_no) | `islTml`, `islDty` |
+| `transactions` | id, account_id, isl_no, ref_no, amount, currency, direction (B/A/N), isl_tur, isl_amc, kanal, description_raw, ohk_msj, counterparty_name, counterparty_iban_masked, occurred_at, mcc (2b'den), merchant_name_clean, match_source (null/`card09`/`parser`), merchant_id, category_id, category_source, category_confidence, category_reason, recurring_item_id · **UK** (account_id, isl_no) | `islTml`, `islDty`; mcc/işyeri banka kartı 09 eşleşmesinden ya da ayrıştırıcıdan (İP4-3d-9) |
 | `cards` | id, user_id, consent_id, hhs_kod, kart_ref, son_no, kart_tipi, alt_kart_tipi, kart_formu, kart_turu, kart_statu, kart_sema, urun_adi, is_active · **UK** (consent_id, kart_ref) | kart listesi (07) |
-| `card_statements` | id, card_id, statement_date, due_date, period_debt, min_payment, credit_limit, used_limit, cash_limit, used_cash_limit, currency, fetched_at · **UK** (card_id, statement_date) | kart-detay (08) ⚠ alan adları doğrulanacak. Sadece kredi kartları |
-| `card_transactions` | id, card_id, islem_no, occurred_at, amount (pozitif), currency, direction (B harcama / A iade-ödeme), installment_count, isl_turu, merchant_raw, description_raw, fx_info (JSON), merchant_id, category_id, category_source, category_confidence, recurring_item_id · **UK** (card_id, islem_no) | kart-hareketleri (09) ⚠ |
+| `card_statements` | id, card_id, statement_date, due_date, period_debt, min_payment, remaining_debt, remaining_min_payment, next_statement_date, next_due_date, remaining_installments, credit_limit, used_limit, cash_limit, used_cash_limit, currency, source (`08`/`09`), fetched_at · **UK** (card_id, statement_date) | kart-detay (08, Tablo 23). Sadece kredi kartları; borçlar pozitif (bankada eksi) |
+| `card_installment_schedule` | id, card_id, donem_degeri (1…18, CK), amount, currency, fetched_at · **UK** (card_id, donem_degeri) | 08 `donemTaksitTutarBilgisi` (D7); her detay sorgusunda kartın planı yeniden yazılır |
+| `card_transactions` | id, card_id, islem_no, occurred_at, amount (pozitif; taksitlide o dönemin taksiti), currency, direction (B/A/N), installment_count, installment_period, total_installment_amount, description_raw (alışverişte yalnız işyeri adı), mcc, orig_amount, orig_currency, donem_degeri, is_provisional, status (posted/pending/settled/cancelled, CK), settled_by_card_transaction_id, matched_transaction_id (2b, filtreli UK), merchant_id, category_id, category_source, category_confidence, category_reason, recurring_item_id · **UK** (card_id, islem_no) | kart-hareketleri (09, Tablo 25). Toplamlara posted + pending girer (D1). Banka kartı satırları 2b girdisi, analizde sayılmaz |
 | `installments` | id, card_transaction_id, card_id, installment_no, total_installments, amount, due_month | Taksitli işlemden türetilir |
 
 ### Zenginleştirme
@@ -250,6 +262,7 @@ erDiagram
 | `merchant_aliases` | id, merchant_id, pattern, pattern_type (exact/prefix/regex), source (seed/ml/llm/user), category_id · **UK** (pattern_type, pattern) | Kalıplar normalize açıklamaya uygulanır, en uzun eşleşme kazanır. `category_id` kalıba özel kategori (GETIR YEMEK → yeme-içme); boşsa işyerininki. Model sonucu buraya yazılmaz |
 | `user_category_rules` | id, user_id, match_key ("m:{merchantId}" ya da normalize anahtar), category_id, created_at, updated_at · **UK** (user_id, match_key) | "Bu işyerinin hepsine uygula" (K6); kesin kurallardan sonra ilk sırada |
 | `category_corrections` | id, user_id, transaction_kind (account/card), transaction_id, old_category_id, old_source, old_confidence, model_version, new_category_id, applied_to_merchant, description_normalized, counterparty_key, isl_tur, isl_amc, direction, kanal, amount, created_at · IX (user_id, created_at) | Her düzeltme (K6). Federe öğrenme (İP7) verisi: modelin girdileri + o anki tahmin, kullanıcı = istemci. Ham açıklama, IBAN, TCKN yok; kişi adı maskeli |
+| `mcc_categories` | mcc (char 4, PK), category_id, is_precise, source | MCC → kategori (İP4-3d-7'de seed). Yalnız `is_precise` kodlar kesin kanıt, geniş kodlar ipucu |
 | `recurring_items` | id, user_id, type (subscription/rent/dues/salary/bill/loan/other), name, counterparty_key, merchant_id, expected_amount, amount_tolerance, period_days, day_of_month, last_seen_at, next_expected_date, status (suggested/confirmed/rejected/manual), source (islAmc/pattern/manual) | Onay ekranı `suggested` olanları gösterir |
 
 ### Çıktılar
@@ -273,7 +286,7 @@ erDiagram
 - `recurring_items (user_id, status)`
 
 ## 4. Silme zinciri
-`users → consents → (consent_tokens, sync_jobs, accounts → transactions/balance_snapshots, cards → card_statements/card_transactions → installments)` ve `users → user_devices, user_sessions, user_settings, recurring_items, user_category_rules, category_corrections, alerts, savings_events, goals` **cascade**. SQL Server çoklu cascade yolunu kabul etmediği için ikincil FK'ler (`accounts.user_id`, `cards.user_id`, `installments.card_id`, `user_sessions.user_device_id`, kategori/mağaza/tekrar bağlantıları) `NO ACTION`. Kullanıcı silinince tüm verisi tek komutla gider (KVKK; integration testiyle doğrulandı).
+`users → consents → (consent_tokens, sync_jobs, accounts → transactions/balance_snapshots, cards → card_statements/card_installment_schedule/card_transactions → installments)` ve `users → user_devices, user_sessions, user_settings, recurring_items, user_category_rules, category_corrections, alerts, savings_events, goals` **cascade**. SQL Server çoklu cascade yolunu kabul etmediği için ikincil FK'ler (`accounts.user_id`, `cards.user_id`, `installments.card_id`, `card_transactions.matched_transaction_id`, `card_transactions.settled_by_card_transaction_id`, `user_sessions.user_device_id`, kategori/mağaza/tekrar bağlantıları) `NO ACTION`. Kullanıcı silinince tüm verisi tek komutla gider (KVKK; integration testiyle doğrulandı).
 
 ## 5. Kurallar
 - ÖHVPS'ten gelen kayıtlar **upsert** edilir; tekillik ÖHVPS anahtarlarıyla (`isl_no`, `islem_no`, `hsp_ref`, `kart_ref`).

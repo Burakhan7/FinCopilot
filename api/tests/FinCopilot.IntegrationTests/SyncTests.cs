@@ -59,7 +59,8 @@ public class SyncTests(ApiFactory factory)
                 ["K1"] = new HhsCardDetail("K1", "TRY", -1017.93m, new DateOnly(2026, 10, 10), new DateOnly(2026, 11, 10),
                     ToplamLimit: 60000m, KullanilabilirLimit: 31245.89m, EkstreBorcu: 27182.54m, KalanEkstreBorcu: 27182.54m,
                     AsgariOdemeTutari: 5436.51m, KalanAsgariOdemeTutari: 5436.51m, SonOdemeTarihi: new DateOnly(2026, 10, 20),
-                    NakitCekimLimiti: 24000m, KullanilabilirNakitCekimLimiti: 24000m),
+                    NakitCekimLimiti: 24000m, KullanilabilirNakitCekimLimiti: 24000m, SonrakiSonOdemeTarihi: new DateOnly(2026, 11, 20),
+                    KalanToplamTaksitTutari: 6000m, DonemTaksitleri: [new(1, 2000m), new(2, 2000m)]),
             },
             CardTransactions = new()
             {
@@ -150,14 +151,19 @@ public class SyncTests(ApiFactory factory)
 
         Assert.Equal(60000m - 31245.89m, statement.UsedLimit);
         Assert.Equal(0m, statement.UsedCashLimit);
+        Assert.Equal((new DateOnly(2026, 11, 10), new DateOnly(2026, 11, 20), 27182.54m, 6000m, "08"),
+            (statement.NextStatementDate, statement.NextDueDate, statement.RemainingDebt, statement.RemainingInstallments, statement.Source));
+        var schedule = await db.CardInstallmentSchedules.Where(x => x.CardId == credit.Id).OrderBy(x => x.DonemDegeri).ToListAsync();
+        Assert.Equal([(1, 2000m), (2, 2000m)], schedule.Select(x => (x.DonemDegeri, x.Amount)));
 
         var cardTx = await db.CardTransactions.Where(m => m.CardId == credit.Id).ToDictionaryAsync(m => m.IslemNo);
         Assert.Equal(3, cardTx.Count);
         Assert.Equal((6, 2000m), (cardTx["C-TAKSIT"].InstallmentCount, cardTx["C-TAKSIT"].Amount));
         Assert.Equal("A", cardTx["C-IADE"].Direction);
         Assert.Equal("ZARA", cardTx["C-IADE"].DescriptionRaw);
-        using var fx = JsonDocument.Parse(cardTx["C-FX"].FxInfo!);
-        Assert.Equal("USD", fx.RootElement.GetProperty("orijinalParaBirimi").GetString());
+        Assert.Equal((20m, "USD"), (cardTx["C-FX"].OrigAmount, cardTx["C-FX"].OrigCurrency));
+        Assert.Equal(("5732", -7, 1, 12000m), (cardTx["C-TAKSIT"].Mcc, cardTx["C-TAKSIT"].DonemDegeri, cardTx["C-TAKSIT"].InstallmentPeriod, cardTx["C-TAKSIT"].TotalInstallmentAmount));
+        Assert.All(cardTx.Values, m => Assert.Equal((false, FinCopilot.Domain.BankData.CardTransactionStatus.Posted), (m.IsProvisional, m.Status)));
 
         // İlk yükleme dönem bazlı: kredi kartı 0, 99, -1…-12; banka kartı 0, -1 (detayı çekilmez). 1…18 istenmez (D7).
         int[] Periods(string kartRef) => c.Bank.Calls.Where(x => x.Path.StartsWith($"/kartlar/{kartRef}/kart-hareketleri"))

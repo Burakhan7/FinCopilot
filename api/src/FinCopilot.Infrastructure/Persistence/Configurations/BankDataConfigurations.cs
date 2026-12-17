@@ -61,6 +61,10 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         b.Property(x => x.CounterpartyIbanMasked).HasMaxLength(34);
         b.Property(x => x.CategorySource).HasMaxLength(16);
         b.Property(x => x.CategoryConfidence).HasPrecision(5, 4);
+        b.Property(x => x.CategoryReason).HasMaxLength(400);
+        b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
+        b.Property(x => x.MerchantNameClean).HasMaxLength(200);
+        b.Property(x => x.MatchSource).HasMaxLength(16);
 
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
@@ -101,8 +105,20 @@ internal sealed class CardStatementConfiguration : IEntityTypeConfiguration<Card
     public void Configure(EntityTypeBuilder<CardStatement> b)
     {
         b.Property(x => x.Currency).HasMaxLength(3);
+        b.Property(x => x.Source).HasMaxLength(4);
         b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.CardId, x.StatementDate }).IsUnique();
+    }
+}
+
+internal sealed class CardInstallmentScheduleConfiguration : IEntityTypeConfiguration<CardInstallmentSchedule>
+{
+    public void Configure(EntityTypeBuilder<CardInstallmentSchedule> b)
+    {
+        b.ToTable("card_installment_schedule", t => t.HasCheckConstraint("ck_card_installment_schedule_donem", "[donem_degeri] BETWEEN 1 AND 18"));
+        b.Property(x => x.Currency).HasMaxLength(3);
+        b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.CardId, x.DonemDegeri }).IsUnique();
     }
 }
 
@@ -110,24 +126,33 @@ internal sealed class CardTransactionConfiguration : IEntityTypeConfiguration<Ca
 {
     public void Configure(EntityTypeBuilder<CardTransaction> b)
     {
-        b.ToTable(t => t.HasCheckConstraint("ck_card_transactions_fx_info_json", "[fx_info] IS NULL OR ISJSON([fx_info]) = 1"));
+        b.ToTable(t => t.HasCheckConstraint("ck_card_transactions_status",
+            "[status] IN ('posted', 'pending', 'settled', 'cancelled') AND ([status] = 'posted' OR [is_provisional] = 1)"));
         b.Property(x => x.IslemNo).HasMaxLength(64);
         b.Property(x => x.Currency).HasMaxLength(3);
         b.Property(x => x.Direction).HasMaxLength(1);
-        b.Property(x => x.IslTuru).HasMaxLength(64);
-        b.Property(x => x.MerchantRaw).HasMaxLength(256);
         b.Property(x => x.DescriptionRaw).HasMaxLength(512);
-        b.Property(x => x.FxInfo).HasColumnType("nvarchar(max)");
+        b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
+        b.Property(x => x.OrigCurrency).HasMaxLength(3);
+        b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue(CardTransactionStatus.Posted);
         b.Property(x => x.CategorySource).HasMaxLength(16);
         b.Property(x => x.CategoryConfidence).HasPrecision(5, 4);
+        b.Property(x => x.CategoryReason).HasMaxLength(400);
 
         b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.SettledByCardTransactionId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Transaction>().WithMany().HasForeignKey(x => x.MatchedTransactionId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<RecurringItem>().WithMany().HasForeignKey(x => x.RecurringItemId).OnDelete(DeleteBehavior.NoAction);
 
         b.HasIndex(x => new { x.CardId, x.IslemNo }).IsUnique();
         b.HasIndex(x => new { x.CardId, x.OccurredAt }).IsDescending(false, true);
+        // Bir hesap hareketine en fazla bir banka kartı satırı (2b).
+        b.HasIndex(x => x.MatchedTransactionId).IsUnique().HasFilter("[matched_transaction_id] IS NOT NULL");
+        b.HasIndex(x => x.SettledByCardTransactionId).HasFilter("[settled_by_card_transaction_id] IS NOT NULL");
+        // Kesinleşme eşleştirmesi bekleyen provizyonları tarar.
+        b.HasIndex(x => new { x.CardId, x.Status }).HasFilter("[is_provisional] = 1");
     }
 }
 

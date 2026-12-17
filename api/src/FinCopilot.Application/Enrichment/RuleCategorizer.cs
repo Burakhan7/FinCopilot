@@ -57,8 +57,8 @@ public sealed class RuleCategorizer(IAppDbContext db)
         {
             var d = CategoryRules.Decide(new CategorizationInput
             {
-                Id = t.Id, Kind = "card", Direction = t.Direction, IslTur = t.IslTuru,
-                Description = DescriptionNormalizer.Normalize(t.MerchantRaw ?? t.DescriptionRaw),
+                Id = t.Id, Kind = "card", Direction = t.Direction,
+                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
             }, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             if (!d.IsDecided) continue;

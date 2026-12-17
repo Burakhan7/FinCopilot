@@ -32,6 +32,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CardStatement> CardStatements => Set<CardStatement>();
     public DbSet<CardTransaction> CardTransactions => Set<CardTransaction>();
     public DbSet<Installment> Installments => Set<Installment>();
+    public DbSet<CardInstallmentSchedule> CardInstallmentSchedules => Set<CardInstallmentSchedule>();
 
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Merchant> Merchants => Set<Merchant>();
@@ -39,6 +40,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<UserCategoryRule> UserCategoryRules => Set<UserCategoryRule>();
     public DbSet<CategoryCorrection> CategoryCorrections => Set<CategoryCorrection>();
     public DbSet<RecurringItem> RecurringItems => Set<RecurringItem>();
+    public DbSet<MccCategory> MccCategories => Set<MccCategory>();
 
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<SavingsEvent> SavingsEvents => Set<SavingsEvent>();

@@ -54,11 +54,28 @@ public class Transaction
     public string? CounterpartyIbanMasked { get; set; }
     public DateTimeOffset OccurredAt { get; set; }
 
+    /// <summary>Banka kartı harcamasında eşleşen 09 satırından (2b); yoksa null.</summary>
+    public string? Mcc { get; set; }
+    /// <summary>İşyeri adı: 09 satırından ya da banka metni ayrıştırıcısından (İP4-3d-9).</summary>
+    public string? MerchantNameClean { get; set; }
+    /// <summary>İşyeri bilgisinin kaynağı: <see cref="TransactionMatchSource"/>; yoksa null.</summary>
+    public string? MatchSource { get; set; }
+
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }
     public string? CategorySource { get; set; }
     public decimal? CategoryConfidence { get; set; }
+    /// <summary>Kategorinin neden seçildiği (kaynak, kanıtlar), kullanıcıya ve değerlendirmeye gösterilir.</summary>
+    public string? CategoryReason { get; set; }
     public Guid? RecurringItemId { get; set; }
+}
+
+public static class TransactionMatchSource
+{
+    /// <summary>Banka kartının 09 hareketiyle eşleşti.</summary>
+    public const string Card09 = "card09";
+    /// <summary>Banka metninden ayrıştırıldı.</summary>
+    public const string Parser = "parser";
 }
 
 public class Card
@@ -87,10 +104,38 @@ public class CardStatement
     public DateOnly DueDate { get; set; }
     public decimal PeriodDebt { get; set; }
     public decimal MinPayment { get; set; }
+    /// <summary>Ekstreden ödenmeden kalan (08 `kalanEkstreBorcu`); kısmi ödemede &lt; <see cref="PeriodDebt"/>.</summary>
+    public decimal? RemainingDebt { get; set; }
+    public decimal? RemainingMinPayment { get; set; }
+    /// <summary>08 `sonrakiHesapKesimTarihi` / `sonrakiSonOdemeTarihi`: bankanın verdiği sonraki döngü.</summary>
+    public DateOnly? NextStatementDate { get; set; }
+    public DateOnly? NextDueDate { get; set; }
+    /// <summary>08 `kalanToplamTaksitTutari`: dönem içi + ileriki dönem taksitleri.</summary>
+    public decimal? RemainingInstallments { get; set; }
     public decimal? CreditLimit { get; set; }
     public decimal? UsedLimit { get; set; }
     public decimal? CashLimit { get; set; }
     public decimal? UsedCashLimit { get; set; }
+    public required string Currency { get; set; }
+    /// <summary>Kaynak: <see cref="CardStatementSource"/> (08 kart detayı ya da 09 dönem zarfı).</summary>
+    public string Source { get; set; } = CardStatementSource.Detail;
+    public DateTimeOffset FetchedAt { get; set; }
+}
+
+public static class CardStatementSource
+{
+    public const string Detail = "08";
+    public const string Movements = "09";
+}
+
+/// <summary>08 `donemTaksitTutarBilgisi` (D7): ileriki <see cref="DonemDegeri"/> dönemine yansıyacak taksit toplamı.</summary>
+public class CardInstallmentSchedule
+{
+    public Guid Id { get; set; }
+    public Guid CardId { get; set; }
+    /// <summary>1…18: kaç ekstre sonra.</summary>
+    public int DonemDegeri { get; set; }
+    public decimal Amount { get; set; }
     public required string Currency { get; set; }
     public DateTimeOffset FetchedAt { get; set; }
 }
@@ -103,19 +148,46 @@ public class CardTransaction
     public DateTimeOffset OccurredAt { get; set; }
     public decimal Amount { get; set; }
     public required string Currency { get; set; }
-    /// <summary>B: harcama, A: iade / ödeme.</summary>
+    /// <summary>B: harcama, A: iade / ödeme, N: nötr.</summary>
     public required string Direction { get; set; }
+    /// <summary>Toplam taksit sayısı (taksitsizde 1). Taksitlide <see cref="Amount"/> o dönemin taksiti.</summary>
     public int InstallmentCount { get; set; } = 1;
-    public string? IslTuru { get; set; }
-    public string? MerchantRaw { get; set; }
+    public int? InstallmentPeriod { get; set; }
+    public decimal? TotalInstallmentAmount { get; set; }
+    /// <summary>Alışverişte yalnız işyeri adı, diğerlerinde bankanın açıklaması (Tablo 25).</summary>
     public string? DescriptionRaw { get; set; }
-    public string? FxInfo { get; set; }
+    public string? Mcc { get; set; }
+    public decimal? OrigAmount { get; set; }
+    public string? OrigCurrency { get; set; }
+    /// <summary>Hangi dönem sorgusundan geldiği (son görüldüğü); 99 provizyon.</summary>
+    public int? DonemDegeri { get; set; }
+
+    public bool IsProvisional { get; set; }
+    /// <summary><see cref="CardTransactionStatus"/>; toplamlara posted + pending girer.</summary>
+    public string Status { get; set; } = CardTransactionStatus.Posted;
+    /// <summary>Numarası değişerek kesinleşen provizyonda kesin satır (D1).</summary>
+    public Guid? SettledByCardTransactionId { get; set; }
+    /// <summary>Banka kartı 09 satırının eşleştiği hesap hareketi (2b).</summary>
+    public Guid? MatchedTransactionId { get; set; }
 
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }
     public string? CategorySource { get; set; }
     public decimal? CategoryConfidence { get; set; }
+    public string? CategoryReason { get; set; }
     public Guid? RecurringItemId { get; set; }
+}
+
+/// <summary>Kart hareketi durumu (D1). Normal hareket posted; provizyon pending → settled (başka satırla) / cancelled.</summary>
+public static class CardTransactionStatus
+{
+    public const string Posted = "posted";
+    public const string Pending = "pending";
+    public const string Settled = "settled";
+    public const string Cancelled = "cancelled";
+
+    /// <summary>Toplamlara, limite ve tahmine girenler.</summary>
+    public static readonly string[] Counted = [Posted, Pending];
 }
 
 public class Installment

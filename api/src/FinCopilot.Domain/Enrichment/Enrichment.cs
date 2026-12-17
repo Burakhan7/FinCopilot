@@ -128,3 +128,14 @@ public class RecurringItem
     /// <summary>islAmc / pattern / manual</summary>
     public required string Source { get; set; }
 }
+
+/// <summary>MCC (ISO 18245) → kategori. Yalnız <see cref="IsPrecise"/> kodlar kesin kanıt; geniş kodlar ipucu (İP4-3d-7).</summary>
+public class MccCategory
+{
+    /// <summary>4 hane.</summary>
+    public required string Mcc { get; set; }
+    public int CategoryId { get; set; }
+    public bool IsPrecise { get; set; }
+    /// <summary>Hangi kamuya açık listeden alındığı.</summary>
+    public required string Source { get; set; }
+}

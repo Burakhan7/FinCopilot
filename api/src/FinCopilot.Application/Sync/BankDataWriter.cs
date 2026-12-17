@@ -139,8 +139,12 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
     /// <summary>Son kesilen ekstre; (kart, kesim tarihi) ile tekil. Henüz ekstre kesilmemişse yazılmaz.</summary>
     public async Task UpsertStatementAsync(Card card, HhsCardDetail d, CancellationToken ct)
     {
+        await ReplaceInstallmentScheduleAsync(card, d, ct); // ekstre kesilmemiş yeni kartta da taksit planı olabilir
         if (d.HesapKesimTarihi is not { } kesim || d.SonOdemeTarihi is not { } sonOdeme || d.EkstreBorcu is not { } borc)
+        {
+            await db.SaveChangesAsync(ct);
             return;
+        }
 
         var s = await db.CardStatements.FirstOrDefaultAsync(x => x.CardId == card.Id && x.StatementDate == kesim, ct);
         if (s is null)
@@ -155,9 +159,27 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
         s.UsedLimit = d.ToplamLimit - d.KullanilabilirLimit;
         s.CashLimit = d.NakitCekimLimiti;
         s.UsedCashLimit = d.NakitCekimLimiti - d.KullanilabilirNakitCekimLimiti;
+        s.RemainingDebt = d.KalanEkstreBorcu;
+        s.RemainingMinPayment = d.KalanAsgariOdemeTutari;
+        s.NextStatementDate = d.SonrakiHesapKesimTarihi;
+        s.NextDueDate = d.SonrakiSonOdemeTarihi;
+        s.RemainingInstallments = d.KalanToplamTaksitTutari;
+        s.Source = CardStatementSource.Detail;
         s.Currency = d.ParaBirimi;
         s.FetchedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>D7: ileriki dönem taksit toplamları 08'den; her detay sorgusunda kartın planı baştan yazılır.</summary>
+    private async Task ReplaceInstallmentScheduleAsync(Card card, HhsCardDetail d, CancellationToken ct)
+    {
+        var old = await db.CardInstallmentSchedules.Where(x => x.CardId == card.Id).ToListAsync(ct);
+        db.CardInstallmentSchedules.RemoveRange(old);
+        foreach (var p in (d.DonemTaksitleri ?? []).Where(p => p.DonemDegeri is >= 1 and <= 18).DistinctBy(p => p.DonemDegeri))
+            db.CardInstallmentSchedules.Add(new CardInstallmentSchedule
+            {
+                CardId = card.Id, DonemDegeri = p.DonemDegeri, Amount = p.Tutar, Currency = d.ParaBirimi, FetchedAt = clock.GetUtcNow(),
+            });
     }
 
     public async Task<int> InsertCardTransactionsAsync(Card card, IReadOnlyList<HhsCardTransaction> items, CancellationToken ct)
@@ -176,10 +198,17 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
                 Currency = m.ParaBirimi,
                 Direction = m.BrcAlc,
                 InstallmentCount = m.ToplamTaksitSayisi ?? 1,
+                InstallmentPeriod = m.TaksitDonemi,
+                TotalInstallmentAmount = m.ToplamTaksitTutari,
                 // Kart hareketinde işlem türü ve ayrı işyeri alanı yok; alışverişte açıklama yalnız işyeri adı (Tablo 25).
-                // MCC, dönem, taksit dönemi ve provizyon İP4-3d-5 migration'ıyla saklanacak.
                 DescriptionRaw = Masking.Truncate(m.Aciklama, 512),
-                FxInfo = m.Doviz is null ? null : JsonSerializer.Serialize(m.Doviz, JsonSerializerOptions.Web),
+                Mcc = m.Mcc is { Length: 4 } mcc ? mcc : null,
+                OrigAmount = m.Doviz?.OrijinalTutar,
+                OrigCurrency = m.Doviz?.OrijinalParaBirimi,
+                DonemDegeri = m.DonemDegeri,
+                // Kesinleşme eşleştirmesi ve iptal İP4-3d-5b'de (D1).
+                IsProvisional = m.DonemDegeri == CardPeriods.Provision,
+                Status = m.DonemDegeri == CardPeriods.Provision ? CardTransactionStatus.Pending : CardTransactionStatus.Posted,
             });
         }
         await db.SaveChangesAsync(ct);

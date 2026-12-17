@@ -46,10 +46,10 @@ public class RuleCategorizerTests(ApiFactory factory)
         IslTur = islTur, IslAmc = islAmc, DescriptionRaw = desc, CounterpartyName = counterparty, OccurredAt = T.AddSeconds(seconds),
     };
 
-    private static CardTransaction CardTx(Guid card, string no, string dir, string islTuru, string merchant) => new()
+    private static CardTransaction CardTx(Guid card, string no, string dir, string merchant) => new()
     {
         Id = Guid.NewGuid(), CardId = card, IslemNo = no, Amount = 100m, Currency = "TRY", Direction = dir,
-        IslTuru = islTuru, MerchantRaw = merchant, DescriptionRaw = merchant, OccurredAt = T,
+        DescriptionRaw = merchant, OccurredAt = T,
     };
 
     private async Task<RuleCategorizationResult> RunAsync(Guid userId)
@@ -68,9 +68,9 @@ public class RuleCategorizerTests(ApiFactory factory)
         var inLeg = Tx(u.Account2, "3", "A", 20_000m, "FAST", "FAST - birikim", "X", seconds: 5);
         var bill = Tx(u.Account1, "4", "B", 1_100m, "KURUM_FATURA_ODEMESI", "CK BOGAZICI ELEKTRIK ELEKTRIK FATURASI", "CK BOGAZICI ELEKTRIK");
         var rent = Tx(u.Account1, "5", "B", 22_000m, "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY");
-        var shop = CardTx(u.Card, "C1", "B", "ALISVERIS", "MIGROS 4521 KADIKOY TR");
-        var market = CardTx(u.Card, "C2", "B", "ALISVERIS", "TRENDYOL.COM");
-        var corrected = CardTx(u.Card, "C3", "B", "ALISVERIS", "STARBUCKS ALSANCAK 3329");
+        var shop = CardTx(u.Card, "C1", "B", "MIGROS 4521 KADIKOY TR");
+        var market = CardTx(u.Card, "C2", "B", "TRENDYOL.COM");
+        var corrected = CardTx(u.Card, "C3", "B", "STARBUCKS ALSANCAK 3329");
         corrected.CategoryId = CategoryCatalog.IdOf("eglence");
         corrected.CategorySource = CategorySource.User;
         await using (var db = factory.CreateDbContext())
@@ -141,7 +141,7 @@ public class RuleCategorizerTests(ApiFactory factory)
     {
         var me = await SeedUserAsync();
         var other = await SeedUserAsync();
-        var theirs = CardTx(other.Card, "C1", "B", "ALISVERIS", "MIGROS 4521 KADIKOY TR");
+        var theirs = CardTx(other.Card, "C1", "B", "MIGROS 4521 KADIKOY TR");
         await using (var db = factory.CreateDbContext())
         {
             db.Add(theirs);

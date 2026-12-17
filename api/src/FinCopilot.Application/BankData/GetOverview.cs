@@ -1,5 +1,6 @@
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Sync;
+using FinCopilot.Domain.BankData;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -104,9 +105,9 @@ public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : I
             join c in db.Cards on m.CardId equals c.Id
             join b in db.Banks on c.HhsKod equals b.HhsKod
             // Banka kartı harcaması hesap hareketinde zaten var (2b); 09 satırı ikinci kez gösterilmez.
-            where c.UserId == userId && c.IsActive && c.KartTipi != "B"
+            where c.UserId == userId && c.IsActive && c.KartTipi != "B" && m.Status != CardTransactionStatus.Settled && m.Status != CardTransactionStatus.Cancelled
             orderby m.OccurredAt descending
-            select new RecentTransactionDto(m.OccurredAt, m.MerchantRaw ?? m.DescriptionRaw ?? "Kart harcaması", m.Amount, m.Currency, m.Direction,
+            select new RecentTransactionDto(m.OccurredAt, m.DescriptionRaw ?? "Kart harcaması", m.Amount, m.Currency, m.Direction,
                 "card", b.Name, c.UrunAdi ?? "Kart"))
             .Take(count).ToListAsync(ct);
 
