@@ -163,8 +163,8 @@ PERSONAS = {
                            "PERA YAYINCILIK AS", "EGE GIDA PAZARLAMA LTD STI"], "desc": "fatura {no}"},
         ],
         "fixed": [
-            {"account": "A9002-ZD-01", "amount": D("22000"), "day": 5, "islTur": "FAST", "islAmc": None,
-             "label": "kira", "to": "SELIN AKSOY", "desc": "kira", "iban": "TR780004600000000000005678"},
+            {"account": "A9002-ZD-01", "amount": D("22000"), "day": 5, "islTur": "FAST", "islAmc": "01",
+             "islAmc_rate": 0.7, "label": "kira", "to": "SELIN AKSOY", "desc": "kira", "iban": "TR780004600000000000005678"},
             {"account": "A9002-ZD-01", "amount": D("9500"), "day": 26, "islTur": "SGK_ODEMESI", "islAmc": None,
              "label": "vergi-sgk", "to": "SOSYAL GUVENLIK KURUMU", "desc": "BAG-KUR PRIM ODEMESI", "drift": True},
             {"account": "A9002-ZD-01", "amount": D("16000"), "day": 17, "islTur": "VERGI_ODEMESI", "islAmc": "16",

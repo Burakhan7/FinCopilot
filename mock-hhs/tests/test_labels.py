@@ -54,3 +54,14 @@ def test_export_rows_match_known_cases():
     assert debit and all(r["kind"] == "account" and r["label"] in K1 - {"kredi-karti-odemesi"} for r in debit)
     own = [r for r in rows if "HESAPLARIM ARASI" in r["description"]]
     assert own and {r["label"] for r in own} == {"kendi-hesaplari-arasi"}
+
+
+def test_person_rent_purpose_code_is_mostly_set_and_otherwise_99():
+    """Kişiye kira (Zeynep → SELIN AKSOY): islAmc çoğunlukla 01, kalanında 99 + açıklamada amaç sözcüğü."""
+    zeynep = next(t for t, p in PERSONAS.items() if any(f.get("to") == "SELIN AKSOY" for f in p["fixed"]))
+    sim = simulate(zeynep, END)
+    rent = [t for a in sim.accounts.values() for t in a.txs if t["karsiUnvan"] == "SELIN AKSOY"]
+    codes = [t["islAmc"] for t in rent]
+    assert set(codes) == {"01", "99"}
+    assert 0.5 <= codes.count("01") / len(codes) <= 0.9
+    assert all(t["islAcklm"].endswith("- kira") for t in rent)

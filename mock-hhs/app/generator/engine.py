@@ -365,7 +365,7 @@ class Simulator:
             kanal = "I" if f["islTur"] == "KURUM_FATURA_ODEMESI" else "K"
             iban = f.get("iban")
             masked = f"{iban[:4]}***************{iban[-4:]}" if iban else None
-            ok = self.acc_tx(f["account"], when, amt, "B", f["islTur"], desc, islAmc=f["islAmc"], kanal=kanal,
+            ok = self.acc_tx(f["account"], when, amt, "B", f["islTur"], desc, islAmc=self.purpose_code(f, d), kanal=kanal,
                              karsi=f["to"], karsi_iban=masked, label=f["label"])
             if ok and f.get("own_transfer_to"):
                 self.acc_tx(f["own_transfer_to"], when + timedelta(seconds=5), amt, "A", f["islTur"],
@@ -373,6 +373,14 @@ class Simulator:
             if ok and f.get("fee"):
                 self.acc_tx(f["account"], when + timedelta(seconds=1), f["fee"], "B", "UCRET_KOMISYON_FAIZ",
                             "EFT UCRETI", kanal="D", force=True, label="banka-masrafi")
+
+    def purpose_code(self, f: dict, d: date) -> str | None:
+        """islAmc ÖHVPS'te zorunlu; bazı bankalar amaç kodu yerine 99 (diğer) gönderir, amaç yalnız açıklamada kalır.
+        `islAmc_rate` verilmişse kod o olasılıkla, değilse 99. Ayrı rng: ana rng'nin çağrı sırası değişmez."""
+        if "islAmc_rate" not in f:
+            return f["islAmc"]
+        rnd = random.Random(f"{self.tckn}:islAmc:{f['desc']}:{d.isoformat()}")
+        return f["islAmc"] if rnd.random() < f["islAmc_rate"] else "99"
 
     # ---------- abonelikler
     def subscriptions(self, d: date, m: int):
