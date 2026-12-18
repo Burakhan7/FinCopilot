@@ -52,6 +52,9 @@ internal static class RuleEvaluator
                 OwnNames = owner.Length > 0 ? new HashSet<string> { owner } : new HashSet<string>(),
                 Mccs = mccs,
             };
+            // Banka kartı harcamasının hesap satırı: 09 eşleşmesi CSV'de yok, işyeri adı ayrıştırıcıdan (İP4-3d-9).
+            var parsed = row["kind"] == "account" && row["islTur"] == DebitCardMatcher.DebitPurchase
+                ? BankDescriptionParser.Parse(row["description"], NullIfEmpty(row.GetValueOrDefault("hhsKod"))) : null;
             var tx = new CategorizationInput
             {
                 Id = Guid.Empty,
@@ -59,7 +62,7 @@ internal static class RuleEvaluator
                 Direction = row["direction"],
                 IslTur = NullIfEmpty(row["islTur"]),
                 IslAmc = NullIfEmpty(row["islAmc"]),
-                Description = DescriptionNormalizer.Normalize(row["description"]),
+                Description = DescriptionNormalizer.Normalize(parsed?.Merchant ?? row["description"]),
                 RawDescription = row["description"],
                 Counterparty = row["kind"] == "account" ? DescriptionNormalizer.Normalize(row["counterparty"]) : null,
                 Mcc = NullIfEmpty(row.GetValueOrDefault("mcc")),

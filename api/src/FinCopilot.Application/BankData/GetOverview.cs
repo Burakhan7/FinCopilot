@@ -91,21 +91,20 @@ public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : I
     private async Task<IReadOnlyList<RecentTransactionDto>> RecentAsync(Guid userId, int count, CancellationToken ct)
     {
         var fromAccounts = await (
-            from t in db.Transactions.AsNoTracking()
+            from t in SpendingScope.AccountRows(db, userId).AsNoTracking()
             join a in db.Accounts on t.AccountId equals a.Id
             join b in db.Banks on a.HhsKod equals b.HhsKod
-            where a.UserId == userId && a.IsActive
             orderby t.OccurredAt descending
-            select new RecentTransactionDto(t.OccurredAt, t.DescriptionRaw ?? t.IslTur ?? "İşlem", t.Amount, t.Currency, t.Direction,
+            // Banka kartı harcamasında işyeri adı (09 ya da ayrıştırıcı), bankanın uzun metni yerine.
+            select new RecentTransactionDto(t.OccurredAt, t.MerchantNameClean ?? t.DescriptionRaw ?? t.IslTur ?? "İşlem", t.Amount, t.Currency, t.Direction,
                 "account", b.Name, a.KisaAd ?? a.UrunAdi ?? "Hesap"))
             .Take(count).ToListAsync(ct);
 
         var fromCards = await (
-            from m in db.CardTransactions.AsNoTracking()
+            // Banka kartı harcaması hesap hareketinde zaten var (2b); 09 satırı ikinci kez gösterilmez.
+            from m in SpendingScope.CardRows(db, userId).AsNoTracking()
             join c in db.Cards on m.CardId equals c.Id
             join b in db.Banks on c.HhsKod equals b.HhsKod
-            // Banka kartı harcaması hesap hareketinde zaten var (2b); 09 satırı ikinci kez gösterilmez.
-            where c.UserId == userId && c.IsActive && c.KartTipi != "B" && m.Status != CardTransactionStatus.Settled && m.Status != CardTransactionStatus.Cancelled
             orderby m.OccurredAt descending
             select new RecentTransactionDto(m.OccurredAt, m.DescriptionRaw ?? "Kart harcaması", m.Amount, m.Currency, m.Direction,
                 "card", b.Name, c.UrunAdi ?? "Kart"))

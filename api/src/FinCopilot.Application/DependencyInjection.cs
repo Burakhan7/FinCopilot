@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ConsentMaintenance>();
         services.AddScoped<IFinancialParameterProvider, FinancialParameterProvider>();
         services.AddScoped<RuleCategorizer>();
+        services.AddScoped<DebitCardMatcher>();
 
         return services;
     }

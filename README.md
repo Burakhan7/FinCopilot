@@ -45,6 +45,12 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
   havalesinde amaç kodunu ne sıklıkla doğru seçtiği, ne kadarının 99 (diğer) geldiği bilinmiyor; Mock'ta kişiye kira
   %70 `01`, kalanı `99` + açıklamada "kira" (varsayım). Mock'ta faturalar, SGK ve kendi hesapları arası gibi bazı
   hareketlerde islAmc hâlâ boş geliyor; spesifikasyona göre her harekette olmalı.
+- **Banka metni kalıpları (`BankDescriptionParser`):** `pos-isyeri` gerçek bir ekstreden (bankanın HHS kodu bilinmiyor;
+  ÖHVPS `islAcklm`'nin ekstre metniyle aynı olduğu varsayımı); `pos-satis` ("POS SATIŞ … İŞYERİ: X PROV: …") yalnız
+  plandaki örnekten, gerçek veriyle doğrulanmadı. Diğer bankaların biçimi bilinmiyor.
+- **2b eşleştirmesinde tarih:** 09 `islemTarihi`'nin saat taşıyıp taşımadığı ve hesap hareketiyle aynı gün mü (provizyon
+  günü) yoksa kesinleşme günü mü geldiği bilinmiyor; pencere TR takvim günüyle ±1. Banka kartının bağlı hesabı
+  spesifikasyonda yok: aynı bankadaki hesaplarla eşlenir.
 - **İşlem listesi dizi adı:** Mock HHS `isller` kullanıyor (`{"hspRef", "isller": [...]}`); spesifikasyondaki adla karşılaştırılmalı.
 - **Sayfalama başlıkları:** `X-Total-Count` / `X-Total-Pages` mock varsayımı; sistem tetikli sorguda her sayfanın kotadan düşüp düşmediği spesifikasyondan doğrulanmalı (mock'ta düşüyor).
 - **Hata yanıtı gövdesi:** Mock HHS `errorCode` / `moreInformationTr` kullanıyor; spesifikasyondaki hata nesnesiyle karşılaştırılmalı (`mock-hhs/app/errors.py`).

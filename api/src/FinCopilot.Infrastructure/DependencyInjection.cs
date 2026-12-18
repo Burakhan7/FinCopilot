@@ -47,6 +47,7 @@ public static class DependencyInjection
 
         services.AddOptions<HhsOptions>().Bind(configuration.GetSection(HhsOptions.SectionName));
         services.AddOptions<ProvisionOptions>().Bind(configuration.GetSection(ProvisionOptions.SectionName));
+        services.AddOptions<MatchingOptions>().Bind(configuration.GetSection(MatchingOptions.SectionName));
         services.AddOptions<EnrichmentOptions>().Bind(configuration.GetSection(EnrichmentOptions.SectionName));
         services.AddHttpClient<IHhsClient, MockHhsClient>(MockHhsClient.HttpClientName)
             .AddStandardResilienceHandler(o =>

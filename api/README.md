@@ -81,6 +81,11 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   yönü uyan kategori, karşı taraf adı hariç; `Enrichment:PurposeKeywords`, skor `Enrichment:Scores:PurposeKeyword` 0,85,
   fusion, gerekçe "amaç sözcüğü: kira"). RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ve tip başına doğruluğu yazar
   (`python scripts/export_labels.py --mcc --out labels_mcc.csv` → `dotnet run --project api/tools/FinCopilot.RuleEval -- labels_mcc.csv out.csv`).
+- Banka kartı (İP4-3d-9, `DebitCardMatcher`): hesaptaki `UYE_ISYERI_ISLEMLERI` (B) ↔ banka kartı 09 (B), aynı banka,
+  tutar ve para birimi, ±`Matching:DebitCardWindowDays` (1) takvim günü (TR); en yakın bağlanır, eşitlikte eşleşme yok.
+  Eşleşene MCC + işyeri adı (`card09`), eşleşmeyene banka metni ayrıştırıcı (`BankDescriptionParser`, `parser`). Kayıt
+  hesap hareketidir; toplamlara girenlerin tanımı `SpendingScope` (banka kartı 09 satırı yok). Henüz tetikleyen iş yok
+  (İP4-4: eşleştirmeler → kategorizasyon).
 - D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
   senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.
 - Provizyon (D1, `ProvisionSettler`): 99 satırları `pending`. Aynı `islemNo` kesin dönemde gelirse yerinde `posted`; numara

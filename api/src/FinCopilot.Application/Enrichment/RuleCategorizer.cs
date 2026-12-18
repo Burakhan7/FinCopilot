@@ -13,6 +13,7 @@ public sealed record RuleCategorizationResult(int Categorized, int Remaining);
 /// Kullanıcının kategorisiz hesap ve kart hareketlerine kesin kuralları uygular (<see cref="CategoryRules"/>).
 /// Kural tutmayanlar kategorisiz kalır (işyeri bulunduysa <c>merchant_id</c> yazılır) ve ML/LLM aşamasına gider.
 /// Kategorisi olan işlemlere dokunmaz: kullanıcı düzeltmesi (<c>user</c>) ya da önceki bir aşamanın kararı ezilmez.
+/// Önce <see cref="DebitCardMatcher"/> çalışmalıdır (işyeri bilgisi değişen satırın kategorisini o siler; İP4-4 işi sırayı kurar).
 /// </summary>
 public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions> options)
 {
@@ -54,7 +55,8 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             var d = CategoryRules.Decide(new CategorizationInput
             {
                 Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
-                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
+                // Banka kartı harcamasında işyeri adı 09'dan ya da ayrıştırıcıdan (DebitCardMatcher, İP4-3d-9).
+                Description = DescriptionNormalizer.Normalize(t.MerchantNameClean ?? t.DescriptionRaw),
                 Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
                 RawDescription = t.DescriptionRaw,
             }, context);
