@@ -31,9 +31,10 @@ public static class MccCatalog
         .. Group("market", "5411", "5422", "5441", "5451", "5499"),
         .. Group("yeme-icme", "5462", "5811", "5812", "5814"),
         .. Group("akaryakit", "5541"),
-        .. Group("ulasim", "4111", "4112", "4121", "4131", "4784", "7523"),
-        .. Group("seyahat", "4411", "4511", "4582", "4722"),
-        .. Range(3000, 3299).Select(c => M(c, "seyahat", precise: true)),               // hava yolu şirketleri
+        // Uçuş ulaşım (Mock etiketleri ve işyeri listesiyle aynı; karar 18.12.2026); seyahat: konaklama, acente, gemi turu.
+        .. Group("ulasim", "4111", "4112", "4121", "4131", "4511", "4784", "7523"),
+        .. Range(3000, 3299).Select(c => M(c, "ulasim", precise: true)),                // hava yolu şirketleri
+        .. Group("seyahat", "4411", "4582", "4722"),
         .. Group("giyim", "5611", "5621", "5631", "5641", "5651", "5655", "5661", "5691", "5699"),
         .. Group("elektronik", "5045", "5732", "5946"),
         .. Group("saglik-kozmetik", "5912", "5977", "8011", "8021", "8042", "8043", "8062", "8071", "8099"),
