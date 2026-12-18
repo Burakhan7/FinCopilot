@@ -88,7 +88,7 @@ PERSONAS = {
              "last4": "1029", "limit": D("80000"), "statement_day": 20, "pay_from": "A9003-MK-01",
              "annual_fee": D("0"), "annual_fee_month": None},
             {"bank": "9003", "ref": "K9003-MK-02", "product": "Banka Kartı", "kartTipi": "B", "kartSema": "T",
-             "last4": "5580", "linked_account": "A9003-MK-01"},
+             "last4": "5580", "linked_account": "A9003-MK-01", "pos_text": True},
         ],
         "incomes": [
             {"account": "A9001-MK-01", "amount": D("85000"), "day": 15, "jitter": 0, "islTur": "EFT", "islAmc": "05",

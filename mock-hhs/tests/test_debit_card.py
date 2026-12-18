@@ -1,4 +1,5 @@
 """Banka kartı 08/09 (ÖHVPS v2.0.0 Tablo 23–25) ve 2b eşleştirmesinin test verisi."""
+import re
 from datetime import datetime, timedelta
 from decimal import Decimal as D
 from types import SimpleNamespace
@@ -31,8 +32,11 @@ def test_card_rows_match_account_rows():
         assert id(a) in acc_ids
         assert (a["islTtr"], a["brcAlc"]) == (m["islemTutari"], "B")
         assert timedelta(0) <= a["islGrckZaman"] - m["islemTarihi"] <= timedelta(days=1)
-        assert m["mcc"] and m["islemAciklama"] == a["islAcklm"]
+        # Hesapta bankanın metni, 09'da yalnız işyeri adı (Tablo 25).
+        assert m["mcc"] and f"İŞYERİ : {m['islemAciklama']} MUTABAKAT : " in a["islAcklm"]
     assert len(matched) >= 0.9 * len(pos)
+    assert all(re.fullmatch(r"(SANAL )?POS ALIŞVERİŞ \(YURTİÇİ\) KART NO : \*{4} İŞYERİ : .+ MUTABAKAT : \d{6}", t["islAcklm"])
+               for t in pos)
 
 
 def test_unmatched_rate_and_lags():

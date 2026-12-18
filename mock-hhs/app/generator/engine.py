@@ -36,6 +36,14 @@ SEASON = {
 DISCRETIONARY = {"yeme_icme", "eglence", "giyim", "ev_yasam", "seyahat", "elektronik"}
 
 
+def pos_text(merchant: str, online: bool, when: datetime) -> str:
+    """Banka kartı harcamasının hesap hareketindeki banka metni (islAcklm). Biçim gerçek bir banka ekstresinden
+    (teşhis seti): "[SANAL ]POS ALIŞVERİŞ (YURTİÇİ) KART NO : **** İŞYERİ : <ad> MUTABAKAT : <no>". 09 satırında
+    açıklama yalnız işyeri adıdır (Tablo 25). Mutabakat no ayrı rng: ana rng'nin sırası değişmez."""
+    no = random.Random(f"mutabakat:{merchant}:{when.isoformat()}").randint(100000, 999999)
+    return f"{'SANAL ' if online else ''}POS ALIŞVERİŞ (YURTİÇİ) KART NO : **** İŞYERİ : {merchant} MUTABAKAT : {no}"
+
+
 def q(x) -> D:
     return D(str(x)).quantize(CENT, rounding=ROUND_HALF_UP)
 
@@ -203,7 +211,8 @@ class Simulator:
                       group: str | None = None) -> bool:
         if ref in self.debit_cards:
             acc_ref = self.debit_cards[ref]["linked_account"]
-            ok = self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", merchant, kanal="D",
+            desc = pos_text(merchant, online, when) if self.debit_cards[ref].get("pos_text") else merchant
+            ok = self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", desc, kanal="D",
                              label=label, group=group)
             if ok:
                 self.debit_movement(ref, self.accounts[acc_ref].txs[-1], merchant, label, group)
