@@ -23,7 +23,8 @@ def test_card_rows_match_account_rows():
     moves = s.debit_movements[REF]
     acc_ids = {id(t) for t in s.accounts[ACC].txs}
     pos = [t for t in s.accounts[ACC].txs if t["islTur"] == "UYE_ISYERI_ISLEMLERI"]
-    assert len(pos) >= 30  # Mehmet banka kartını az kullanıyor (yılda ~37 alışveriş)
+    # Mehmet banka kartını az kullanıyor (yılda ~30–40 alışveriş; 12 aylık pencere bugüne göre kayar).
+    assert len(pos) >= 20
     matched = [m for m in moves if m["_hesap"]]
     for m in matched:
         a = m["_hesap"]
@@ -69,12 +70,14 @@ def test_api_movements_and_periods(client):
     tok = connect(client, hhs="9003")
     url = f"/kartlar/{REF}/kart-hareketleri"
     assert client.get(url, headers=hdr(tok, hhs="9003"), params={"donemDegeri": -1}).status_code == 200
-    r = client.get(url, headers=hdr(tok, hhs="9003"), params={"donemDegeri": 0})
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert set(body) == {"kartRef", "donemDegeri", "donemBaslangicTarihi", "donemBitisTarihi", "ekstreTuru",
-                         "hareketBilgileri"}  # ekstre/asgari/son ödeme alanı yok
-    rows = body["hareketBilgileri"]
+    rows = []
+    for d in (0, -1):  # ayın başında dönem içi boş olabilir: iki dönem birlikte denetlenir
+        r = client.get(url, headers=hdr(tok, hhs="9003"), params={"donemDegeri": d})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert set(body) == {"kartRef", "donemDegeri", "donemBaslangicTarihi", "donemBitisTarihi", "ekstreTuru",
+                             "hareketBilgileri"}  # ekstre/asgari/son ödeme alanı yok
+        rows += body["hareketBilgileri"]
     assert rows and all(m["borcAlacak"] == "B" and len(m["saticiKategoriKodu"]) == 4 for m in rows)
     assert all("taksitDonemi" not in m for m in rows)
     for d in (-2, 1, 99):
