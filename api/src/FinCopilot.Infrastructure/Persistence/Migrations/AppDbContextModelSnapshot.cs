@@ -431,6 +431,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("category_id");
 
+                    b.Property<bool>("CategoryLowConfidence")
+                        .HasColumnType("bit")
+                        .HasColumnName("category_low_confidence");
+
                     b.Property<string>("CategoryReason")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)")
@@ -641,6 +645,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CategoryId")
                         .HasColumnType("int")
                         .HasColumnName("category_id");
+
+                    b.Property<bool>("CategoryLowConfidence")
+                        .HasColumnType("bit")
+                        .HasColumnName("category_low_confidence");
 
                     b.Property<string>("CategoryReason")
                         .HasMaxLength(400)

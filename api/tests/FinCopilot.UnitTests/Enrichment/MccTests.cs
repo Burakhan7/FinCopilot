@@ -8,11 +8,14 @@ public class MccTests
 {
     private const string Unknown = "ZQX DUKKAN";
     private static readonly Dictionary<string, MccCategory> Table = MccCatalog.All.ToDictionary(m => m.Mcc);
+    private static readonly EnrichmentOptions Options = new();
+    private static readonly EvidenceScores S = Options.Scores;
 
     private static CategorizationContext Context(IReadOnlySet<string>? facilitators = null) => new()
     {
         Merchants = MerchantMatcherTests.Seed,
         Mccs = Table,
+        Options = Options,
         PaymentFacilitators = facilitators ?? new EnrichmentOptions().EffectivePaymentFacilitators,
     };
 
@@ -86,9 +89,10 @@ public class MccTests
     {
         var d = Card(Unknown, mcc);
 
-        Assert.Equal((CategoryCatalog.IdOf(slug), CategorySource.Mcc, CategoryRules.MccConfidence), (d.CategoryId, d.Source, d.Confidence));
+        var expectedSource = mcc is "6010" or "6011" ? CategorySource.Rule : CategorySource.Fusion; // nakit çekim: hareket tipi
+        Assert.Equal((CategoryCatalog.IdOf(slug), expectedSource), (d.CategoryId, d.Source));
         Assert.False(d.LowConfidence);
-        Assert.Equal($"MCC {mcc}", d.Reason);
+        if (expectedSource == CategorySource.Fusion) Assert.Equal((S.Mcc, $"MCC {mcc}"), (d.Confidence, d.Reason));
     }
 
     [Fact]
@@ -97,14 +101,18 @@ public class MccTests
         foreach (var group in MccCatalog.Precise.Concat(MccCatalog.Preauth).GroupBy(m => m.CategoryId))
         {
             var d = Card(Unknown, group.First().Mcc);
-            Assert.Equal((group.Key, CategorySource.Mcc), (d.CategoryId, d.Source));
+            Assert.Equal(group.Key, d.CategoryId);
         }
     }
 
-    [Theory]
-    [InlineData("A")] // iade: MCC işyerinin türü, hareketin değil
-    [InlineData("N")]
-    public void Mcc_only_decides_spending(string direction) => Assert.False(Card(Unknown, "5411", direction).IsDecided);
+    [Fact]
+    public void Mcc_only_decides_spending()
+    {
+        // Alacakta MCC işyerinin türüdür, hareketin değil: kart alacağı iade (tip), market değil.
+        var refund = Card(Unknown, "5411", "A");
+        Assert.Equal((CategoryCatalog.IdOf("iade"), MovementType.CardRefund), (refund.CategoryId, refund.Type));
+        Assert.False(Card(Unknown, "5411", "N").IsDecided);
+    }
 
     [Fact]
     public void Unknown_code_or_no_code_leaves_it_to_the_model()
@@ -118,9 +126,10 @@ public class MccTests
     {
         var d = Card("MIGROS KADIKOY", "5812");
 
-        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Alias, CategoryRules.ConflictConfidence), (d.CategoryId, d.Source, d.Confidence));
+        // Liste kazanır, skoru listenin (0,85), ama lowConfidence (MCC ödeme kuruluşunun olabilir).
+        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Fusion, S.MerchantList), (d.CategoryId, d.Source, d.Confidence));
         Assert.True(d.LowConfidence);
-        Assert.Equal("liste kazandı; MCC 5812 (yeme-icme) ile çelişiyor", d.Reason);
+        Assert.Equal("liste: MIGROS; liste kazandı, MCC 5812 (yeme-icme) ile çelişiyor", d.Reason);
     }
 
     [Fact]
@@ -128,9 +137,10 @@ public class MccTests
     {
         var d = Card("MIGROS KADIKOY", "5411");
 
-        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Alias, 1m), (d.CategoryId, d.Source, d.Confidence));
-        Assert.Equal("liste + MCC 5411 uyumlu", d.Reason);
-        Assert.Null(Card("MIGROS KADIKOY", "5999").Reason); // geniş kod: kanıt sayılmaz
+        // 1 − (1 − 0,85)(1 − 0,90) = 0,985
+        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Fusion, 0.985m), (d.CategoryId, d.Source, d.Confidence));
+        Assert.Equal("liste: MIGROS + MCC 5411", d.Reason);
+        Assert.Equal("liste: MIGROS", Card("MIGROS KADIKOY", "5999").Reason); // geniş kod: kanıt sayılmaz
     }
 
     [Theory]
@@ -140,22 +150,22 @@ public class MccTests
     [InlineData("PAPARA ZQX DUKKAN", "PAPARA")]
     public void Payment_facilitator_lowers_the_mcc_score(string description, string facilitator)
     {
+        // Tek başına 0,50: geçici baraj (0,60) altında → Kategorisiz, nedeni yazılır (D12).
         var d = Card(description, "5651");
 
-        Assert.Equal((CategoryCatalog.IdOf("giyim"), CategorySource.Mcc, CategoryRules.PaymentFacilitatorMccConfidence), (d.CategoryId, d.Source, d.Confidence));
-        Assert.True(d.LowConfidence);
-        Assert.Contains($"ödeme kuruluşu ({facilitator})", d.Reason);
+        Assert.False(d.IsDecided);
+        Assert.Equal($"baraj altı: en iyi aday giyim 0,50 (MCC 5651 (ödeme kuruluşu {facilitator} üzerinden))", d.Reason);
     }
 
     [Fact]
     public void Facilitator_list_comes_from_config()
     {
         var none = new EnrichmentOptions { PaymentFacilitators = [] }.EffectivePaymentFacilitators;
-        Assert.Equal(CategoryRules.MccConfidence, Card("IYZICO * ZQX DUKKAN", "5651", ctx: Context(none)).Confidence);
+        Assert.Equal(S.Mcc, Card("IYZICO * ZQX DUKKAN", "5651", ctx: Context(none)).Confidence);
 
         var custom = new EnrichmentOptions { PaymentFacilitators = ["ödeal"] }.EffectivePaymentFacilitators;
         Assert.Equal(["ODEAL"], custom);
-        Assert.Equal(CategoryRules.PaymentFacilitatorMccConfidence, Card("ODEAL ZQX DUKKAN", "5651", ctx: Context(custom)).Confidence);
+        Assert.False(Card("ODEAL ZQX DUKKAN", "5651", ctx: Context(custom)).IsDecided);
         Assert.Contains("PAPARA", new EnrichmentOptions().EffectivePaymentFacilitators);
     }
 

@@ -182,7 +182,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-5b ✅ | Provizyon (D1; D6 -1 bir kez kuralı da burada): Mock'ta kesinleşmede `islemNo` koruyan/değiştiren bayrak + iptal örneği; `ProvisionSettler` (aynı no → tutar + işyeri + ±3 gün, döviz %3, çok aday → pending; 10 gün → cancelled), kategori taşıma | D1 → B | |
 | 3d-6 | İP5-2 kart döngüsü 08'deki banka tarihlerini önceliklendirir | D3 | |
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
-| 3d-8 | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 (güven değerleri; formül aşağıda onaylı) | |
+| 3d-8 ✅ | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 → A (sabit tablo, config), geçici baraj 0,60, `category_low_confidence` sütunu (18.12.2026) | |
 | 3d-9 | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 (pencereler), D2 | |
 | 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda) | |
 | 3d-10 | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon | D1, D4 | |

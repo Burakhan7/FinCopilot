@@ -81,12 +81,13 @@ public class RuleCategorizerTests(ApiFactory factory)
 
         await using var check = factory.CreateDbContext();
         var rows = await check.CardTransactions.Where(t => t.CardId == u.Card).ToDictionaryAsync(t => t.IslemNo);
-        Assert.Equal((CategoryCatalog.IdOf("yeme-icme"), CategorySource.Mcc, 0.90m, "MCC 5812"),
-            (rows["M1"].CategoryId, rows["M1"].CategorySource, rows["M1"].CategoryConfidence, rows["M1"].CategoryReason));
-        Assert.Equal((CategoryCatalog.IdOf("giyim"), 0.50m), (rows["M2"].CategoryId, rows["M2"].CategoryConfidence));
-        Assert.Contains("ödeme kuruluşu (IYZICO)", rows["M2"].CategoryReason);
-        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Alias, 0.50m),
-            (rows["M3"].CategoryId, rows["M3"].CategorySource, rows["M3"].CategoryConfidence));
+        Assert.Equal((CategoryCatalog.IdOf("yeme-icme"), CategorySource.Fusion, 0.90m, "MCC 5812", false),
+            (rows["M1"].CategoryId, rows["M1"].CategorySource, rows["M1"].CategoryConfidence, rows["M1"].CategoryReason, rows["M1"].CategoryLowConfidence));
+        // Ödeme kuruluşu üzerinden MCC tek başına baraj altı: Kategorisiz, nedeni yazılır (D12).
+        Assert.Null(rows["M2"].CategoryId);
+        Assert.StartsWith("baraj altı: en iyi aday giyim 0,50", rows["M2"].CategoryReason);
+        Assert.Equal((CategoryCatalog.IdOf("market"), CategorySource.Fusion, 0.85m, true),
+            (rows["M3"].CategoryId, rows["M3"].CategorySource, rows["M3"].CategoryConfidence, rows["M3"].CategoryLowConfidence));
         Assert.Null(rows["M4"].CategoryId); // geniş kod: modele kalır
     }
 
@@ -114,7 +115,7 @@ public class RuleCategorizerTests(ApiFactory factory)
 
         var result = await RunAsync(u.UserId);
 
-        Assert.Equal(new RuleCategorizationResult(Categorized: 5, Remaining: 2), result);
+        Assert.Equal(new RuleCategorizationResult(Categorized: 6, Remaining: 1), result);
         await using (var db = factory.CreateDbContext())
         {
             async Task Expect(Guid id, string? slug, string? source)
@@ -127,11 +128,11 @@ public class RuleCategorizerTests(ApiFactory factory)
             await Expect(outLeg.Id, "kendi-hesaplari-arasi", CategorySource.Rule);
             await Expect(inLeg.Id, "kendi-hesaplari-arasi", CategorySource.Rule);
             await Expect(bill.Id, "elektrik", CategorySource.IslTur);
-            await Expect(rent.Id, null, null);
+            await Expect(rent.Id, "transfer-giden", CategorySource.Rule); // kişiye transfer (D10)
 
             var cards = await db.CardTransactions.Where(t => t.CardId == u.Card).ToDictionaryAsync(t => t.IslemNo);
             Assert.Equal(CategoryCatalog.IdOf("market"), cards["C1"].CategoryId);
-            Assert.Equal(1m, cards["C1"].CategoryConfidence);
+            Assert.Equal((CategorySource.Fusion, 0.85m, "liste: MIGROS"), (cards["C1"].CategorySource, cards["C1"].CategoryConfidence, cards["C1"].CategoryReason));
             Assert.Equal(MerchantCatalog.StableId("merchant", "MIGROS"), cards["C1"].MerchantId);
             Assert.Null(cards["C2"].CategoryId);
             Assert.Equal(MerchantCatalog.StableId("merchant", "TRENDYOL"), cards["C2"].MerchantId);

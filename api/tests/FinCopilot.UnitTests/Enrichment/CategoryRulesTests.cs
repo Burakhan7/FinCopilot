@@ -31,11 +31,14 @@ public class CategoryRulesTests
         Description = DescriptionNormalizer.Normalize(merchant),
     };
 
+    /// <summary>D5 skorları: kullanıcı kuralı 1,00, kesin kaynak 0,95, yalnız liste (fusion) 0,85.</summary>
     private static void AssertCategory(CategoryDecision d, string slug, string source)
     {
         Assert.Equal(CategoryCatalog.IdOf(slug), d.CategoryId);
         Assert.Equal(source, d.Source);
-        Assert.Equal(1m, d.Confidence);
+        Assert.Equal(source switch { CategorySource.User => 1.00m, CategorySource.Fusion => 0.85m, _ => 0.95m }, d.Confidence);
+        Assert.False(d.LowConfidence);
+        Assert.False(string.IsNullOrEmpty(d.Reason));
     }
 
     // 1. Kendi hesapları arası
@@ -140,13 +143,22 @@ public class CategoryRulesTests
     }
 
     [Theory]
-    [InlineData("05", "B")] // maaş ödemek bireysel kullanıcıda anlamlı değil → ML
-    [InlineData("07", "A")] // bireysel: harçlık da olabilir borç iadesi de
-    [InlineData("04", "B")] // e-ticaret: ürüne göre değişir
-    [InlineData(null, "B")]
-    public void Broad_or_mismatched_islAmc_is_left_open(string? islAmc, string direction)
+    [InlineData("05", "B", "transfer-giden")] // maaş ödemek bireysel kullanıcıda anlamlı değil
+    [InlineData("07", "A", "transfer-gelen")] // bireysel: harçlık da olabilir borç iadesi de
+    [InlineData("04", "B", "transfer-giden")] // e-ticaret: ürüne göre değişir
+    [InlineData(null, "B", "transfer-giden")]
+    public void Broad_or_mismatched_islAmc_on_person_transfer_is_a_transfer(string? islAmc, string direction, string slug)
     {
-        Assert.False(CategoryRules.Decide(Account(direction, "FAST", "FAST - X - y", "X", islAmc), Context()).IsDecided);
+        // D10: kişiye/kişiden para transferdir; kategori sorusu sorulmaz.
+        AssertCategory(CategoryRules.Decide(Account(direction, "FAST", "FAST - X - y", "X", islAmc), Context()), slug, CategorySource.Rule);
+    }
+
+    [Theory]
+    [InlineData("04", "B")]
+    [InlineData(null, "B")]
+    public void Broad_islAmc_on_other_types_is_left_open(string? islAmc, string direction)
+    {
+        Assert.False(CategoryRules.Decide(Account(direction, "DIGER", "ZQX ISLEM", null, islAmc), Context()).IsDecided);
     }
 
     // 4. islTur
@@ -178,9 +190,11 @@ public class CategoryRulesTests
     [InlineData("UCRET", "B", "KART YILLIK UYELIK UCRETI", "banka-masrafi")]
     [InlineData("ODEME", "A", "ODEMENIZ ICIN TESEKKUR EDERIZ", "kredi-karti-odemesi")]
     [InlineData("ALISVERIS", "A", "MIGROS 4521 KADIKOY TR", "iade")]
-    public void Card_islTur_maps(string islTur, string direction, string desc, string slug)
+    public void Card_type_maps_without_islemTuru(string islTur, string direction, string desc, string slug)
     {
-        AssertCategory(CategoryRules.Decide(Card(direction, islTur, desc), Context()), slug, CategorySource.IslTur);
+        // Kartta islemTuru yok (ÖHVPS 09): tip yön, MCC ve açıklamadan bulunur; Mock'un iç türü yok sayılır.
+        AssertCategory(CategoryRules.Decide(Card(direction, islTur, desc), Context()), slug, CategorySource.Rule);
+        AssertCategory(CategoryRules.Decide(Card(direction, "BILINMEYEN", desc), Context()), slug, CategorySource.Rule);
     }
 
     // 5. İşyeri
@@ -192,7 +206,7 @@ public class CategoryRulesTests
     [InlineData("ALISVERIS", "NETFLIX.COM", "abonelik")]
     public void Card_purchase_by_merchant(string islTur, string desc, string slug)
     {
-        AssertCategory(CategoryRules.Decide(Card("B", islTur, desc), Context()), slug, CategorySource.Alias);
+        AssertCategory(CategoryRules.Decide(Card("B", islTur, desc), Context()), slug, CategorySource.Fusion);
     }
 
     [Fact]
@@ -200,7 +214,7 @@ public class CategoryRulesTests
     {
         var d = CategoryRules.Decide(Account("B", "UYE_ISYERI_ISLEMLERI", "STARBUCKS ALSANCAK 3329"), Context());
 
-        AssertCategory(d, "yeme-icme", CategorySource.Alias);
+        AssertCategory(d, "yeme-icme", CategorySource.Fusion);
     }
 
     [Fact]
@@ -213,11 +227,12 @@ public class CategoryRulesTests
     }
 
     [Fact]
-    public void Person_transfer_without_code_is_left_to_ml()
+    public void Person_transfer_without_code_is_a_transfer()
     {
         var d = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY"), Context());
 
-        Assert.False(d.IsDecided);
+        AssertCategory(d, "transfer-giden", CategorySource.Rule); // D10; kullanıcı değiştirirse K6 kuralı
+        Assert.Equal(MovementType.TransferPerson, d.Type);
         Assert.Null(d.MerchantId);
     }
 }

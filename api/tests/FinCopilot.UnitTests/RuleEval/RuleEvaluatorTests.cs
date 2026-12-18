@@ -26,10 +26,12 @@ public class RuleEvaluatorTests
             """);
 
         Assert.Equal(["1", "2", "3", "4", "5", "6"], rows.Select(r => r["id"]));
-        Assert.Equal(("market", "alias", "1"), Row(rows[0]));
-        Assert.Equal(("maas", "islAmc", "1"), Row(rows[1]));
-        Assert.Equal(("kredi-karti-odemesi", "islTur", "1"), Row(rows[2]));
-        Assert.Equal(("kendi-hesaplari-arasi", "rule", "1"), Row(rows[3]));
+        Assert.Equal(("market", "fusion", "0.85"), Row(rows[0]));
+        Assert.Equal(("maas", "islAmc", "0.95"), Row(rows[1]));
+        Assert.Equal(("kredi-karti-odemesi", "islTur", "0.95"), Row(rows[2]));
+        Assert.Equal(("kendi-hesaplari-arasi", "rule", "0.95"), Row(rows[3]));
+        Assert.Equal(["card_purchase", "salary", "cc_payment", "transfer_own", "card_purchase", "card_purchase"], rows.Select(r => r["type"]));
+        Assert.Equal("liste: MIGROS", rows[0]["reason"]);
         Assert.Equal(("", "", ""), Row(rows[4]));
         Assert.Equal(("", "", ""), Row(rows[5])); // pazar yeri: işyeri bulunur, kategori modele kalır
         Assert.Equal(["MIGROS", "", "", "", "", "TRENDYOL"], rows.Select(r => r["merchant"]));

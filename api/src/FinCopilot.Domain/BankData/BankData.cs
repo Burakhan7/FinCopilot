@@ -67,6 +67,8 @@ public class Transaction
     public decimal? CategoryConfidence { get; set; }
     /// <summary>Kategorinin neden seçildiği (kaynak, kanıtlar), kullanıcıya ve değerlendirmeye gösterilir.</summary>
     public string? CategoryReason { get; set; }
+    /// <summary>K3: kullanıcıdan onay istenir (güven &lt; 0,60 ya da liste–MCC çelişkisi; İP4-3d-8).</summary>
+    public bool CategoryLowConfidence { get; set; }
     public Guid? RecurringItemId { get; set; }
 }
 
@@ -182,6 +184,8 @@ public class CardTransaction
     public string? CategorySource { get; set; }
     public decimal? CategoryConfidence { get; set; }
     public string? CategoryReason { get; set; }
+    /// <summary>K3: kullanıcıdan onay istenir (güven &lt; 0,60 ya da liste–MCC çelişkisi; İP4-3d-8).</summary>
+    public bool CategoryLowConfidence { get; set; }
     public Guid? RecurringItemId { get; set; }
 }
 

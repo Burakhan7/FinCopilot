@@ -71,10 +71,13 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   kredi kartı ilk yüklemede 0, 99, -1…-12 (ekstresi olmayan döneme gelince durur: `StatementNotCreated`), zamanlı senkronda
   0, 99, -1, kullanıcı yenilemesinde boşluğu kapsayacak kadar geçmiş dönem; banka kartı her zaman 0 ve -1. 1…18 çekilmez
   (D7). Kart sorguları aynı senkronun içinde, ayrıca sistem sorgusu yok (D6).
-- MCC aşaması (İP4-3d-7, `CategoryRules`): işyeri listesinden sonra, modelden önce. Yalnız harcama (B) ve
-  `mcc_categories.is_precise` kodda karar önerir (kaynak `mcc`, güven 0,90; açıklamada `Enrichment:PaymentFacilitators`
-  adı varsa 0,50). Liste ile çelişirse liste kazanır, güven 0,50 (< 0,60: lowConfidence). Gerekçe `category_reason`'a.
-  Geniş kod karar vermez. RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ayrı yazar
+- Kategori kararı (İP4-3d-8, `CategoryRules` → `MovementTypeClassifier` → tipin zinciri → `EvidenceResolver`): 14 hareket
+  tipi; kartta `islemTuru` kullanılmaz (yön, MCC, taksit, açıklama, maskeli faiz/komisyon). Kesin kaynaklar (kendi hesabı,
+  kullanıcı kuralı 1,00, islAmc/islTur/kurum/tip 0,95) doğrudan kazanır; liste (0,85), kesin MCC (0,90; açıklamada
+  `Enrichment:PaymentFacilitators` adı varsa 0,50) ve model (olasılık × 0,8) birleştirilir (`fusion`, D5 skorları
+  `Enrichment:Scores:*`). Liste–MCC çelişkisinde liste kazanır ve `category_low_confidence`; en iyi iki aday farkı < 0,15
+  ya da skor < `Enrichment:FusionThreshold` (geçici 0,60) → Kategorisiz, nedeni `category_reason`'da (D12). Kişiye/kişiden
+  transfer `transfer-giden`/`transfer-gelen` (D10). RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ayrı yazar
   (`python scripts/export_labels.py --mcc --out labels_mcc.csv` → `dotnet run --project api/tools/FinCopilot.RuleEval -- labels_mcc.csv out.csv`).
 - D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
   senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.

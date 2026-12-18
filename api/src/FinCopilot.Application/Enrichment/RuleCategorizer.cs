@@ -1,5 +1,6 @@
 using FinCopilot.Domain.BankData;
 using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.Sync;
 using FinCopilot.Domain.Enrichment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -43,6 +44,7 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
             Mccs = await db.MccCategories.AsNoTracking().ToDictionaryAsync(m => m.Mcc, ct),
             PaymentFacilitators = options.Value.EffectivePaymentFacilitators,
+            Options = options.Value,
         };
 
         var categorized = 0;
@@ -53,10 +55,12 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
                 Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
                 Description = DescriptionNormalizer.Normalize(t.DescriptionRaw),
                 Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
+                RawDescription = t.DescriptionRaw,
             }, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
+            t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
             if (!d.IsDecided) continue;
-            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryReason) = (d.CategoryId, d.Source, d.Confidence, d.Reason);
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
             categorized++;
         }
         foreach (var t in cardTxs)
@@ -64,11 +68,13 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             var d = CategoryRules.Decide(new CategorizationInput
             {
                 Id = t.Id, Kind = "card", Direction = t.Direction,
-                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), Mcc = t.Mcc,
+                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), RawDescription = t.DescriptionRaw, Mcc = t.Mcc,
+                InstallmentCount = t.InstallmentCount,
             }, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
+            t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
             if (!d.IsDecided) continue;
-            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryReason) = (d.CategoryId, d.Source, d.Confidence, d.Reason);
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
             categorized++;
         }
 

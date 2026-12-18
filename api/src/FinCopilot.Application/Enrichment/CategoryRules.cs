@@ -11,18 +11,25 @@ public sealed record CategorizationInput
     public required string Kind { get; init; }
     /// <summary>B: borç/harcama, A: alacak/iade/ödeme, N: nötr.</summary>
     public required string Direction { get; init; }
-    /// <summary>Hesapta <c>islTur</c>, kartta <c>islemTuru</c>.</summary>
+    /// <summary>Hesapta <c>islTur</c>. Kartta yok (ÖHVPS 09); kart tipi <see cref="MovementTypeClassifier"/>'dan.</summary>
     public string? IslTur { get; init; }
     public string? IslAmc { get; init; }
     /// <summary>Normalize açıklama (kartta üye işyeri, yoksa açıklama).</summary>
     public required string Description { get; init; }
+    /// <summary>Ham açıklama (maskeli kelime tespiti için; normalize "***Z"yi bozar).</summary>
+    public string? RawDescription { get; init; }
     /// <summary>Normalize karşı taraf adı (sadece hesap).</summary>
     public string? Counterparty { get; init; }
     /// <summary>Satıcı kategori kodu (kartta 09 <c>saticiKategoriKodu</c>, hesapta 2b ile gelen).</summary>
     public string? Mcc { get; init; }
+    /// <summary>Kartta <c>toplamTaksitSayisi</c> (1 = peşin).</summary>
+    public int InstallmentCount { get; init; } = 1;
+    /// <summary>Modelin en yüksek tahmini (İP4-4); yoksa model kanıtı yok.</summary>
+    public int? ModelCategoryId { get; init; }
+    public decimal? ModelProbability { get; init; }
 }
 
-/// <summary>Kullanıcıya özel bağlam: kurallar, kendi adları, kendi hesapları arası eşleşen işlemler.</summary>
+/// <summary>Kullanıcıya özel bağlam: kurallar, kendi adları, kendi hesapları arası eşleşen işlemler, ayarlar.</summary>
 public sealed record CategorizationContext
 {
     public required MerchantMatcher Merchants { get; init; }
@@ -32,47 +39,39 @@ public sealed record CategorizationContext
     public IReadOnlySet<string> OwnNames { get; init; } = new HashSet<string>();
     /// <summary><see cref="OwnTransferDetector"/>'ın eşlediği hesap hareketleri.</summary>
     public IReadOnlySet<Guid> PairedOwnTransfers { get; init; } = new HashSet<Guid>();
-    /// <summary><c>mcc_categories</c>: kod → satır. Boşsa MCC aşaması çalışmaz.</summary>
+    /// <summary><c>mcc_categories</c>: kod → satır. Boşsa MCC kanıtı yok.</summary>
     public IReadOnlyDictionary<string, MccCategory> Mccs { get; init; } = new Dictionary<string, MccCategory>();
     /// <summary>Ödeme kuruluşu adları (normalize, <c>Enrichment:PaymentFacilitators</c>).</summary>
     public IReadOnlySet<string> PaymentFacilitators { get; init; } = EnrichmentOptions.DefaultPaymentFacilitators.ToHashSet();
+    /// <summary>Skorlar (D5), baraj ve belirsizlik payı.</summary>
+    public EnrichmentOptions Options { get; init; } = new();
 }
 
-/// <summary>Kuralların sonucu. Kategori boşsa işlem ML/LLM aşamasına gider (işyeri bulunduysa <see cref="MerchantId"/> yazılır).</summary>
-/// <param name="Reason">Kararın gerekçesi (<c>category_reason</c>); şimdilik MCC ile ilgili kararlarda dolu.</param>
-public sealed record CategoryDecision(int? CategoryId, string? Source, decimal? Confidence, Guid? MerchantId, string? Reason = null)
+/// <summary>Kararın sonucu. Kategori boşsa satır Kategorisiz (D12; işyeri bulunduysa <see cref="MerchantId"/> yazılır).</summary>
+/// <param name="Reason"><c>category_reason</c>: katkı veren kaynaklar ya da Kategorisiz kalma nedeni.</param>
+/// <param name="LowConfidence">K3: güven &lt; 0,60 ya da liste–MCC çelişkisi → kullanıcıdan onay.</param>
+public sealed record CategoryDecision(
+    int? CategoryId, string? Source, decimal? Confidence, Guid? MerchantId, string? Reason, bool LowConfidence, MovementType Type)
 {
     public bool IsDecided => CategoryId is not null;
-    /// <summary>K3: güven &lt; <see cref="CategoryRules.LowConfidenceThreshold"/> → kullanıcıdan onay.</summary>
-    public bool LowConfidence => Confidence < CategoryRules.LowConfidenceThreshold;
 }
 
 /// <summary>
-/// Kesin kural aşamaları (K2). Sıra önemli, ilk eşleşen kazanır:
-/// <list type="number">
-/// <item>Kendi hesapları arası (kaynak <c>rule</c>)</item>
-/// <item>Kullanıcı kuralı (<c>user</c>)</item>
-/// <item>İşlem amacı kodu islAmc (<c>islAmc</c>)</item>
-/// <item>İşlem türü islTur / kartta islemTuru (<c>islTur</c>)</item>
-/// <item>Havale/EFT/FAST'ta karşı kurumun adı (<c>rule</c>, <see cref="OrganizationRules"/>)</item>
-/// <item>İşyeri eşleştirme (<c>alias</c>). Kesin MCC başka kategori diyorsa liste kazanır, güven
-/// <see cref="ConflictConfidence"/> (lowConfidence); aynı diyorsa güven 1 ve gerekçe "liste + MCC".</item>
-/// <item>Kesin MCC (<c>mcc</c>, İP4-3d-7): yalnız harcama yönünde (B) ve <c>is_precise</c> kodda; güven
-/// <see cref="MccConfidence"/>, açıklamada ödeme kuruluşu adı varsa <see cref="PaymentFacilitatorMccConfidence"/>
-/// (MCC ödeme kuruluşunun olabilir). Geniş kod karar vermez (ipucu, İP4-3d-8).</item>
+/// Kategori kararı (İP4-3d-8): önce hareket tipi (<see cref="MovementTypeClassifier"/>), sonra tipin aşama zinciri
+/// kanıt üretir, <see cref="EvidenceResolver"/> karar verir. Kesin kaynaklar (kendi hesabı, kullanıcı kuralı, islAmc,
+/// islTur, kurum, hareket tipi) doğrudan kazanır; işyeri listesi, MCC ve model birleştirilir.
+/// <list type="table">
+/// <item><term>transfer_own</term><description>kendi-hesaplari-arasi</description></item>
+/// <item><term>hepsi</term><description>kullanıcı kuralı; hesapta islAmc</description></item>
+/// <item><term>card_payment / card_refund / bank_fee / atm</term><description>tipin kategorisi (kartta) ya da islTur (hesapta)</description></item>
+/// <item><term>cc_payment / bill</term><description>islTur (faturada alt kategori kurumdan)</description></item>
+/// <item><term>transfer_person</term><description>transfer-giden / transfer-gelen (D10)</description></item>
+/// <item><term>transfer_org</term><description>kurum kuralı → liste + MCC + model</description></item>
+/// <item><term>card_purchase / installment / debit_purchase / other</term><description>(other: islTur) → liste + MCC + model</description></item>
 /// </list>
-/// Kurallar deterministiktir; güven 1 (MCC hariç). Hiçbiri tutmazsa karar modele kalır. Tek çözücü İP4-3d-8'de.
 /// </summary>
 public static class CategoryRules
 {
-    public const decimal RuleConfidence = 1m;
-    public const decimal MccConfidence = 0.90m;
-    public const decimal PaymentFacilitatorMccConfidence = 0.50m;
-    /// <summary>Liste ile kesin MCC çeliştiğinde liste kazanır, bu güvenle (eşiğin altında: lowConfidence).</summary>
-    public const decimal ConflictConfidence = 0.50m;
-    /// <summary>K3 eşiği: altındaki karar kullanıcıya onaylatılır.</summary>
-    public const decimal LowConfidenceThreshold = 0.60m;
-
     /// <summary>Kişiye/kendine para gönderme türleri (ÖHVPS islTur).</summary>
     public static readonly IReadOnlySet<string> TransferTypes = new HashSet<string> { "HAVALE", "EFT", "FAST" };
 
@@ -80,39 +79,84 @@ public static class CategoryRules
 
     public static CategoryDecision Decide(CategorizationInput tx, CategorizationContext ctx)
     {
+        var type = MovementTypeClassifier.Classify(tx, ctx);
         var match = MatchMerchant(tx, ctx.Merchants);
-        var merchantId = match?.MerchantId;
+        var evidence = Chain(type, tx, match, ctx).ToList();
+        var r = EvidenceResolver.Resolve(evidence, ctx.Options);
+        return new CategoryDecision(r.CategoryId, r.Source, r.Confidence, match?.MerchantId, r.Reason, r.LowConfidence, type);
+    }
 
-        int? category;
-        if (tx.Kind == "account" && IsOwnTransfer(tx, ctx))
-            return Decided(CategoryCatalog.IdOf("kendi-hesaplari-arasi"), CategorySource.Rule);
-        if ((category = FromUserRule(tx, match, ctx)) is not null)
-            return Decided(category.Value, CategorySource.User);
-        if (tx.Kind == "account" && (category = FromIslAmc(tx)) is not null)
-            return Decided(category.Value, CategorySource.IslAmc);
-        if ((category = tx.Kind == "account" ? FromAccountIslTur(tx, match) : FromCardIslTur(tx)) is not null)
-            return Decided(category.Value, CategorySource.IslTur);
-        if (tx.Kind == "account" && (category = FromOrganization(tx)) is not null)
-            return Decided(category.Value, CategorySource.Rule);
-        var mcc = PreciseMcc(tx, ctx);
-        var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
-        if (match?.CategoryId is { } aliasCategory)
+    /// <summary>Tipin aşama zinciri; kesin kanıt ilk sırada gelir ve çözücüde kazanır.</summary>
+    private static IEnumerable<Evidence> Chain(MovementType type, CategorizationInput tx, MerchantMatch? match, CategorizationContext ctx)
+    {
+        var s = ctx.Options.Scores;
+        Evidence Precise(string slug, string source, string reason, decimal? score = null) =>
+            new(EvidenceKind.Precise, CategoryCatalog.IdOf(slug), score ?? s.Precise, source, reason);
+        Evidence PreciseId(int id, string source, string reason) => new(EvidenceKind.Precise, id, s.Precise, source, reason);
+
+        if (type == MovementType.TransferOwn)
         {
-            if (mcc is null || facilitator is not null) return Decided(aliasCategory, CategorySource.Alias);
-            return SameFamily(aliasCategory, mcc.CategoryId)
-                ? new(aliasCategory, CategorySource.Alias, RuleConfidence, merchantId, $"liste + MCC {mcc.Mcc} uyumlu")
-                : new(aliasCategory, CategorySource.Alias, ConflictConfidence, merchantId,
-                    $"liste kazandı; MCC {mcc.Mcc} ({Slug(mcc.CategoryId)}) ile çelişiyor");
+            yield return Precise("kendi-hesaplari-arasi", CategorySource.Rule, "kendi hesapları arası");
+            yield break;
         }
-        if (mcc is not null)
-            return facilitator is null
-                ? new(mcc.CategoryId, CategorySource.Mcc, MccConfidence, merchantId, $"MCC {mcc.Mcc}")
-                : new(mcc.CategoryId, CategorySource.Mcc, PaymentFacilitatorMccConfidence, merchantId,
-                    $"MCC {mcc.Mcc}; ödeme kuruluşu ({facilitator}) üzerinden, MCC kuruluşun olabilir");
+        if (FromUserRule(tx, match, ctx) is { } byUser)
+        {
+            yield return new(EvidenceKind.Precise, byUser, s.UserRule, CategorySource.User, "kullanıcı kuralı");
+            yield break;
+        }
+        if (tx.Kind == "account" && FromIslAmc(tx) is { } byPurpose)
+        {
+            yield return PreciseId(byPurpose, CategorySource.IslAmc, $"islAmc {tx.IslAmc}");
+            yield break;
+        }
 
-        return new CategoryDecision(null, null, null, merchantId);
+        int? byType = null;
+        switch (type)
+        {
+            case MovementType.CardPayment:
+                yield return Precise("kredi-karti-odemesi", CategorySource.Rule, "kart tipi: ödeme");
+                yield break;
+            case MovementType.CardRefund:
+                yield return Precise("iade", CategorySource.Rule, "kart tipi: alacak/iade");
+                yield break;
+            case MovementType.BankFee when tx.Kind == "card":
+                yield return Precise("banka-masrafi", CategorySource.Rule, "kart tipi: banka masrafı");
+                yield break;
+            case MovementType.Atm when tx.Kind == "card":
+                yield return Precise("nakit-cekim", CategorySource.Rule, $"MCC {tx.Mcc}: nakit çekim");
+                yield break;
+            case MovementType.BankFee or MovementType.CcPayment or MovementType.Bill or MovementType.Atm or MovementType.Other
+                when (byType = FromAccountIslTur(tx, match)) is not null:
+                yield return PreciseId(byType.Value, CategorySource.IslTur, $"islTur {tx.IslTur}");
+                yield break;
+            case MovementType.TransferPerson:
+                if (tx.Direction is "A" or "B")
+                    yield return Precise(tx.Direction == "B" ? "transfer-giden" : "transfer-gelen", CategorySource.Rule,
+                        tx.Direction == "B" ? "kişiye transfer" : "kişiden transfer");
+                yield break;
+            case MovementType.TransferOrg when FromOrganization(tx) is { } byOrg:
+                yield return PreciseId(byOrg, CategorySource.Rule, "karşı kurum");
+                yield break;
+            case MovementType.Atm when tx.Direction == "A":
+                break; // para yatırma: gelir zinciri (liste/model)
+            case MovementType.Salary or MovementType.CcPayment or MovementType.Bill or MovementType.Atm or MovementType.BankFee:
+                yield break; // tipin kesin kaynağı tutmadı: model de bu tiplerde çalışmaz
+        }
 
-        CategoryDecision Decided(int id, string source) => new(id, source, RuleConfidence, merchantId);
+        // Ada dayanan grup + MCC (+ model): card_purchase, installment, debit_purchase, transfer_org, other.
+        if (match?.CategoryId is { } listed)
+            yield return new(EvidenceKind.MerchantList, listed, s.MerchantList, CategorySource.Alias, $"liste: {match.Pattern}");
+        if (PreciseMcc(tx, ctx) is { } mcc)
+        {
+            var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
+            yield return facilitator is null
+                ? new(EvidenceKind.Mcc, mcc.CategoryId, s.Mcc, CategorySource.Mcc, $"MCC {mcc.Mcc}")
+                : new(EvidenceKind.Mcc, mcc.CategoryId, s.MccViaPaymentFacilitator, CategorySource.Mcc,
+                    $"MCC {mcc.Mcc} (ödeme kuruluşu {facilitator} üzerinden)");
+        }
+        if (tx is { ModelCategoryId: { } predicted, ModelProbability: { } p })
+            yield return new(EvidenceKind.Model, predicted, Math.Round(p * s.ModelFactor, 4), CategorySource.Ml,
+                string.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), $"model {p:0.00}"));
     }
 
     /// <summary>Kesin MCC satırı; yalnız harcama (B). İade/ödeme yönünde MCC işyerinin türüdür, hareketin değil.</summary>
@@ -125,12 +169,6 @@ public static class CategoryRules
     public static string? PaymentFacilitatorIn(string description, CategorizationContext ctx) =>
         ctx.PaymentFacilitators.Count == 0 ? null
         : TokenSplit.Split(description).FirstOrDefault(t => t.Length > 0 && ctx.PaymentFacilitators.Contains(t));
-
-    /// <summary>Aynı kategori ya da biri ötekinin üst kategorisi (fatura ↔ elektrik).</summary>
-    private static bool SameFamily(int a, int b) =>
-        a == b || CategoryCatalog.All.Any(c => (c.Id == a && c.ParentId == b) || (c.Id == b && c.ParentId == a));
-
-    private static string Slug(int id) => CategoryCatalog.All.First(c => c.Id == id).Slug;
 
     /// <summary>Kullanıcı kuralının anahtarları: önce işyeri, sonra karşı taraf (yoksa açıklama) metni.</summary>
     public static string MerchantKey(Guid merchantId) => $"m:{merchantId}";
@@ -152,7 +190,7 @@ public static class CategoryRules
     /// "HESAPLARIM ARASI" açıklaması; karşı taraf kullanıcının kendisi (hesap sahibi adı); ya da kullanıcının başka
     /// hesabında aynı tutarlı, ±1 dk içinde ters yönlü hareket. Sadece havale/EFT/FAST.
     /// </summary>
-    private static bool IsOwnTransfer(CategorizationInput tx, CategorizationContext ctx)
+    public static bool IsOwnTransfer(CategorizationInput tx, CategorizationContext ctx)
     {
         if (tx.IslTur is null || !TransferTypes.Contains(tx.IslTur)) return false;
         return ctx.PairedOwnTransfers.Contains(tx.Id)
@@ -211,15 +249,6 @@ public static class CategoryRules
             _ => null,
         };
     }
-
-    /// <summary>Kart hareket türleri (Mock HHS'nin kullandığı adlar; bkz. README "Doğrulanması gerekenler").</summary>
-    private static int? FromCardIslTur(CategorizationInput tx) => (tx.IslTur, tx.Direction) switch
-    {
-        ("FAIZ" or "VERGI" or "UCRET", "B") => CategoryCatalog.IdOf("banka-masrafi"),
-        ("ODEME", "A") => CategoryCatalog.IdOf("kredi-karti-odemesi"),
-        ("ALISVERIS" or "TAKSITLI_ALISVERIS" or "YURTDISI_ALISVERIS", "A") => CategoryCatalog.IdOf("iade"),
-        _ => null,
-    };
 
     private static bool IsUnderFatura(int categoryId) =>
         categoryId == Fatura || CategoryCatalog.All.Any(c => c.Id == categoryId && c.ParentId == Fatura);

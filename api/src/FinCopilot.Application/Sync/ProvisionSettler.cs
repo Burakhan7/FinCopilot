@@ -109,8 +109,8 @@ public sealed class ProvisionSettler(IAppDbContext db, IOptions<ProvisionOptions
             return;
         if (c.CategoryId is null || p.CategorySource == CategorySource.User)
         {
-            (c.CategoryId, c.CategorySource, c.CategoryConfidence, c.CategoryReason) =
-                (p.CategoryId, p.CategorySource, p.CategoryConfidence, p.CategoryReason);
+            (c.CategoryId, c.CategorySource, c.CategoryConfidence, c.CategoryReason, c.CategoryLowConfidence) =
+                (p.CategoryId, p.CategorySource, p.CategoryConfidence, p.CategoryReason, p.CategoryLowConfidence);
             c.MerchantId ??= p.MerchantId;
         }
     }

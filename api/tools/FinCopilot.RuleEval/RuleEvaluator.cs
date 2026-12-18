@@ -9,14 +9,16 @@ namespace FinCopilot.RuleEval;
 /// <para>Girdi sütunları: <c>id, kind, description, counterparty, islTur, islAmc, direction</c>; isteğe bağlı <c>owner</c>
 /// (hesap sahibinin adı: karşı taraf buysa kendi hesapları arası), <c>mcc</c> (MCC aşaması, <see cref="MccCatalog"/>)
 /// ve <c>label</c> (varsa MCC'li ve MCC'siz skor ayrı raporlanır, <see cref="MccComparison"/>).</para>
-/// <para>Çıktı: <c>id, rule_category, rule_source, confidence, merchant</c>; kural karar veremediyse ortadaki üçü boş
-/// (ML'e gider). <c>merchant</c>: listede bulunan işyeri; boşsa işyeri listede yok.</para>
+/// <para>Çıktı: <c>id, rule_category, rule_source, confidence, merchant, type, low_confidence, reason</c>; karar yoksa
+/// kategori/kaynak/güven boş (model ya da Kategorisiz). <c>merchant</c>: listede bulunan işyeri; <c>type</c>: hareket tipi
+/// (<see cref="MovementTypeClassifier"/>, hata analizi tipe göre kırılır); <c>reason</c>: <c>category_reason</c>.</para>
 /// Değerlendirme setinde olmayanlar: kullanıcı kuralı (yeni kullanıcı varsayımı) ve ±1 dk eşleşen transfer bacakları
 /// (zaman ve hesap bilgisi yok). Kendi hesapları arası açıklama ve sahip adından yakalanır.
 /// </summary>
 internal static class RuleEvaluator
 {
-    public static readonly string[] OutputHeader = ["id", "rule_category", "rule_source", "confidence", "merchant"];
+    public static readonly string[] OutputHeader =
+        ["id", "rule_category", "rule_source", "confidence", "merchant", "type", "low_confidence", "reason"];
 
     // id isteğe bağlı: yoksa satır sırası (1'den).
     private static readonly string[] Required = ["kind", "description", "counterparty", "islTur", "islAmc", "direction"];
@@ -58,6 +60,7 @@ internal static class RuleEvaluator
                 IslTur = NullIfEmpty(row["islTur"]),
                 IslAmc = NullIfEmpty(row["islAmc"]),
                 Description = DescriptionNormalizer.Normalize(row["description"]),
+                RawDescription = row["description"],
                 Counterparty = row["kind"] == "account" ? DescriptionNormalizer.Normalize(row["counterparty"]) : null,
                 Mcc = NullIfEmpty(row.GetValueOrDefault("mcc")),
             };
@@ -67,9 +70,11 @@ internal static class RuleEvaluator
 
             if (d.IsDecided) decided++;
             var merchant = d.MerchantId is { } m ? names[m] : null;
+            var type = MovementTypeClassifier.Name(d.Type);
             results.Add(d.IsDecided
-                ? [row["id"], Slug(d.CategoryId!.Value), d.Source, d.Confidence!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), merchant]
-                : [row["id"], null, null, null, merchant]);
+                ? [row["id"], Slug(d.CategoryId!.Value), d.Source, d.Confidence!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), merchant,
+                    type, d.LowConfidence ? "1" : "0", d.Reason]
+                : [row["id"], null, null, null, merchant, type, null, d.Reason]);
         }
 
         Csv.Write(output, OutputHeader, results);
@@ -98,7 +103,7 @@ internal sealed class MccComparison
     }
 
     public string Report() =>
-        "| Satırlar | n | MCC'siz kapsam | MCC'siz doğruluk | MCC'li kapsam | MCC'li doğruluk | MCC kararı | düşük güven |\n" +
+        "| Satırlar | n | MCC'siz kapsam | MCC'siz doğruluk | MCC'li kapsam | MCC'li doğruluk | MCC katkılı karar | düşük güven |\n" +
         "|---|---:|---:|---:|---:|---:|---:|---:|\n" +
         _withMcc.Row("MCC'si olan") + _all.Row("Tümü");
 
@@ -111,7 +116,7 @@ internal sealed class MccComparison
             _n++;
             if (without.IsDecided) { _decidedWithout++; if (slug(without.CategoryId!.Value) == label) _correctWithout++; }
             if (with.IsDecided) { _decidedWith++; if (slug(with.CategoryId!.Value) == label) _correctWith++; }
-            if (with.Source == CategorySource.Mcc) _mccDecisions++;
+            if (with.IsDecided && with.Reason?.Contains("MCC", StringComparison.Ordinal) == true) _mccDecisions++;
             if (with.IsDecided && with.LowConfidence) _low++;
         }
 

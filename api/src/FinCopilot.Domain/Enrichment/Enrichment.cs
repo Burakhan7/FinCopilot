@@ -30,6 +30,8 @@ public static class CategorySource
     public const string Alias = "alias";
     /// <summary>Anlamı kesin MCC (<c>mcc_categories.is_precise</c>).</summary>
     public const string Mcc = "mcc";
+    /// <summary>Çözücünün birleştirdiği karar (liste, MCC, model; İP4-3d-8).</summary>
+    public const string Fusion = "fusion";
     public const string Ml = "ml";
     public const string Llm = "llm";
 }

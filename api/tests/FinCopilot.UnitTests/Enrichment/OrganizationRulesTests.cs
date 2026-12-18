@@ -46,12 +46,19 @@ public class OrganizationRulesTests
     [InlineData("B", "EFT GIDEN - Deniz Ticaret A.Ş. - ödeme", "Deniz Ticaret A.Ş.")] // şirkete giden, amaç belirsiz
     [InlineData("A", "EFT - Deniz Ticaret A.Ş.", "Deniz Ticaret A.Ş.")]
     [InlineData("B", "EFT GIDEN - Kira Yapı Ltd Şti - ödeme", "Kira Yapı Ltd Şti")] // "kira" şirketin adında
-    [InlineData("B", "EFT GIDEN - Örnek Belediye Spor Kulübü", "Örnek Belediye Spor Kulübü")]
-    [InlineData("B", "FAST GIDEN - Selin Aksoy - aidat", "Selin Aksoy")] // kişi: modele kalır
-    [InlineData("A", "FAST - Selin Aksoy - sgk param", "Selin Aksoy")] // kurum yalnızca karşı taraf adında aranır
     public void Unclear_cases_are_left_to_the_model(string direction, string description, string counterparty)
     {
         Assert.False(Decide(direction, description, counterparty).IsDecided);
+    }
+
+    [Theory]
+    [InlineData("B", "EFT GIDEN - Örnek Belediye Spor Kulübü", "Örnek Belediye Spor Kulübü", "transfer-giden")] // kurum değil
+    [InlineData("B", "FAST GIDEN - Selin Aksoy - aidat", "Selin Aksoy", "transfer-giden")] // kişi: D10
+    [InlineData("A", "FAST - Selin Aksoy - sgk param", "Selin Aksoy", "transfer-gelen")] // kurum yalnızca karşı taraf adında aranır
+    public void Non_institution_counterparty_is_a_person_transfer(string direction, string description, string counterparty, string slug)
+    {
+        var d = Decide(direction, description, counterparty);
+        Assert.Equal((CategoryCatalog.IdOf(slug), MovementType.TransferPerson), (d.CategoryId, d.Type));
     }
 
     [Fact]
