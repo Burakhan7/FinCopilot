@@ -203,7 +203,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | `bank_fee` | islTur `UCRET_KOMISYON_FAIZ`; kartta maskeli faiz/komisyon kelimesi | `banka-masrafi` | hayır |
 | `cc_payment` | hesap, islTur `KK_ODEMESI` | `kredi-karti-odemesi` (transfer) | hayır |
 | `transfer_own` | kendi hesabı (eşleşme, ad, "HESAPLARIM ARASI") | `kendi-hesaplari-arasi` | hayır |
-| `transfer_person` | HAVALE/EFT/FAST, karşı taraf kişi | kullanıcı kuralı → islAmc → `transfer-giden/gelen` (düzenliyse "düzenli transfer" işareti, D10) | hayır |
+| `transfer_person` | HAVALE/EFT/FAST, karşı taraf kişi | kullanıcı kuralı → islAmc → amaç sözcüğü (D15, fusion 0,85) → `transfer-giden/gelen` (düzenliyse "düzenli transfer" işareti, D10) | hayır |
 | `transfer_org` | HAVALE/EFT/FAST, karşı taraf kurum (`OrganizationRules`) | islAmc → kurum kuralı → model | gerekirse |
 | `bill` | islTur `KURUM_FATURA_ODEMESI` | kurumdan alt kategori → `fatura` | hayır |
 | `salary` | islAmc 05, A | `maas` | hayır |

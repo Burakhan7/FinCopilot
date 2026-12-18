@@ -53,7 +53,7 @@ public class OrganizationRulesTests
 
     [Theory]
     [InlineData("B", "EFT GIDEN - Örnek Belediye Spor Kulübü", "Örnek Belediye Spor Kulübü", "transfer-giden")] // kurum değil
-    [InlineData("B", "FAST GIDEN - Selin Aksoy - aidat", "Selin Aksoy", "transfer-giden")] // kişi: D10
+    [InlineData("B", "FAST GIDEN - Selin Aksoy - aidat", "Selin Aksoy", "aidat")] // kişi: amaç sözcüğü
     [InlineData("A", "FAST - Selin Aksoy - sgk param", "Selin Aksoy", "transfer-gelen")] // kurum yalnızca karşı taraf adında aranır
     public void Non_institution_counterparty_is_a_person_transfer(string direction, string description, string counterparty, string slug)
     {

@@ -15,6 +15,21 @@ public sealed class EnrichmentOptions
     /// <summary>Config'te verilmezse <see cref="DefaultPaymentFacilitators"/>.</summary>
     public string[]? PaymentFacilitators { get; set; }
 
+    /// <summary>
+    /// Kişi transferinde açıklamadaki amaç sözcükleri: kategori slug'ı → sözcükler (tam kelime, normalize; çekim ekli
+    /// biçimler ayrı yazılır, "KIRALIK" eşleşmez). islAmc kategori vermediğinde kullanılır; kesin kaynak değildir.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string[]> DefaultPurposeKeywords = new Dictionary<string, string[]>
+    {
+        ["kira"] = ["KIRA", "KIRASI", "KIRAYI"],
+        ["aidat"] = ["AIDAT", "AIDATI"],
+        ["burs-harclik"] = ["HARCLIK", "HARCLIGI", "BURS", "BURSU"],
+        ["egitim"] = ["OKUL", "OKULU", "YURT", "YURDU"],
+    };
+
+    /// <summary>Config'te verilmezse <see cref="DefaultPurposeKeywords"/> (verilirse onun yerine geçer, birleşmez).</summary>
+    public Dictionary<string, string[]>? PurposeKeywords { get; set; }
+
     /// <summary>D5: kanıt kaynaklarının başlangıç skorları (Şubat'ta kalibrasyon).</summary>
     public EvidenceScores Scores { get; set; } = new();
 
@@ -26,6 +41,14 @@ public sealed class EnrichmentOptions
 
     /// <summary>Birleştirme sonrası en iyi iki aday arasındaki fark bundan küçükse satır Kategorisiz (belirsiz).</summary>
     public decimal AmbiguityMargin { get; set; } = 0.15m;
+
+    /// <summary>Normalize sözcük → kategori kimliği. Bilinmeyen slug açılışta hata verir.</summary>
+    public IReadOnlyDictionary<string, int> EffectivePurposeKeywords =>
+        ((IEnumerable<KeyValuePair<string, string[]>>?)PurposeKeywords ?? DefaultPurposeKeywords)
+        .SelectMany(kv => kv.Value.Select(w => (Word: DescriptionNormalizer.Normalize(w), Category: Domain.Enrichment.CategoryCatalog.IdOf(kv.Key))))
+        .Where(x => x.Word.Length > 0)
+        .GroupBy(x => x.Word)
+        .ToDictionary(g => g.Key, g => g.First().Category);
 
     public IReadOnlySet<string> EffectivePaymentFacilitators =>
         (PaymentFacilitators ?? DefaultPaymentFacilitators).Select(DescriptionNormalizer.Normalize).Where(n => n.Length > 0).ToHashSet();
@@ -44,6 +67,8 @@ public sealed class EvidenceScores
     public decimal Mcc { get; set; } = 0.90m;
     /// <summary>Açıklamada ödeme kuruluşu adı varken kesin MCC.</summary>
     public decimal MccViaPaymentFacilitator { get; set; } = 0.50m;
+    /// <summary>Kişi transferinde açıklamadaki amaç sözcüğü ("kira", "harclik"); ada dayanan grup.</summary>
+    public decimal PurposeKeyword { get; set; } = 0.85m;
     /// <summary>Bulanık MCC yayılımı (İP4-3d-9b; ada dayanan grup).</summary>
     public decimal FuzzySpread { get; set; } = 0.75m;
     /// <summary>Model skoru = olasılık × bu katsayı (yalnız en yüksek tahmin; ada dayanan grup).</summary>

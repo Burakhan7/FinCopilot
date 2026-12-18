@@ -43,6 +43,10 @@ public sealed record CategorizationContext
     public IReadOnlyDictionary<string, MccCategory> Mccs { get; init; } = new Dictionary<string, MccCategory>();
     /// <summary>Ödeme kuruluşu adları (normalize, <c>Enrichment:PaymentFacilitators</c>).</summary>
     public IReadOnlySet<string> PaymentFacilitators { get; init; } = EnrichmentOptions.DefaultPaymentFacilitators.ToHashSet();
+    /// <summary>Kişi transferi amaç sözcükleri (normalize sözcük → kategori, <c>Enrichment:PurposeKeywords</c>).</summary>
+    public IReadOnlyDictionary<string, int> PurposeKeywords { get; init; } = DefaultPurposeKeywords;
+
+    private static readonly IReadOnlyDictionary<string, int> DefaultPurposeKeywords = new EnrichmentOptions().EffectivePurposeKeywords;
     /// <summary>Skorlar (D5), baraj ve belirsizlik payı.</summary>
     public EnrichmentOptions Options { get; init; } = new();
 }
@@ -65,7 +69,7 @@ public sealed record CategoryDecision(
 /// <item><term>hepsi</term><description>kullanıcı kuralı; hesapta islAmc</description></item>
 /// <item><term>card_payment / card_refund / bank_fee / atm</term><description>tipin kategorisi (kartta) ya da islTur (hesapta)</description></item>
 /// <item><term>cc_payment / bill</term><description>islTur (faturada alt kategori kurumdan)</description></item>
-/// <item><term>transfer_person</term><description>transfer-giden / transfer-gelen (D10)</description></item>
+/// <item><term>transfer_person</term><description>açıklamada amaç sözcüğü (kira, harçlık…; fusion) → yoksa transfer-giden / transfer-gelen (D10)</description></item>
 /// <item><term>transfer_org</term><description>kurum kuralı → liste + MCC + model</description></item>
 /// <item><term>card_purchase / installment / debit_purchase / other</term><description>(other: islTur) → liste + MCC + model</description></item>
 /// </list>
@@ -130,6 +134,12 @@ public static class CategoryRules
                 yield return PreciseId(byType.Value, CategorySource.IslTur, $"islTur {tx.IslTur}");
                 yield break;
             case MovementType.TransferPerson:
+                if (PurposeKeywordIn(tx, ctx) is { } purpose)
+                {
+                    yield return new(EvidenceKind.PurposeKeyword, purpose.CategoryId, s.PurposeKeyword, CategorySource.Rule,
+                        $"amaç sözcüğü: {purpose.Word.ToLowerInvariant()}");
+                    yield break;
+                }
                 if (tx.Direction is "A" or "B")
                     yield return Precise(tx.Direction == "B" ? "transfer-giden" : "transfer-gelen", CategorySource.Rule,
                         tx.Direction == "B" ? "kişiye transfer" : "kişiden transfer");
@@ -162,6 +172,23 @@ public static class CategoryRules
     /// <summary>Kesin MCC satırı; yalnız harcama (B). İade/ödeme yönünde MCC işyerinin türüdür, hareketin değil.</summary>
     private static MccCategory? PreciseMcc(CategorizationInput tx, CategorizationContext ctx) =>
         tx.Direction == "B" && tx.Mcc is { } code && ctx.Mccs.TryGetValue(code, out var row) && row.IsPrecise ? row : null;
+
+    /// <summary>
+    /// Açıklamada (tam kelime) amaç sözcüğü; kategorinin yönü hareketin yönüyle uyuşmalı (gelen "harclik" →
+    /// burs-harclik, giden "harclik" eşleşmez). Birden çok sözcük varsa açıklamada ilk geçen. Karşı tarafın adındaki
+    /// kelimeler sayılmaz ("AHMET YURT" soyadı eğitim değildir).
+    /// </summary>
+    public static (int CategoryId, string Word)? PurposeKeywordIn(CategorizationInput tx, CategorizationContext ctx)
+    {
+        if (ctx.PurposeKeywords.Count == 0 || tx.Direction is not ("A" or "B")) return null;
+        var income = tx.Direction == "A";
+        var name = string.IsNullOrEmpty(tx.Counterparty) ? [] : TokenSplit.Split(tx.Counterparty).ToHashSet(StringComparer.Ordinal);
+        foreach (var token in TokenSplit.Split(tx.Description))
+            if (token.Length > 0 && !name.Contains(token) && ctx.PurposeKeywords.TryGetValue(token, out var id)
+                && CategoryCatalog.All.First(c => c.Id == id).IsIncome == income)
+                return (id, token);
+        return null;
+    }
 
     private static readonly Regex TokenSplit = new("[^A-Z0-9]+", RegexOptions.Compiled);
 

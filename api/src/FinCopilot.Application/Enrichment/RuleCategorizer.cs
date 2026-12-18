@@ -44,6 +44,7 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
             Mccs = await db.MccCategories.AsNoTracking().ToDictionaryAsync(m => m.Mcc, ct),
             PaymentFacilitators = options.Value.EffectivePaymentFacilitators,
+            PurposeKeywords = options.Value.EffectivePurposeKeywords,
             Options = options.Value,
         };
 

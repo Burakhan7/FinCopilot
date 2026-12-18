@@ -95,12 +95,51 @@ internal static class RuleEvaluator
 internal sealed class MccComparison
 {
     private readonly Counts _all = new(), _withMcc = new();
+    private readonly SortedDictionary<string, TypeCounts> _types = new(StringComparer.Ordinal);
 
     public void Add(string label, bool hasMcc, CategoryDecision without, CategoryDecision with, Func<int, string> slug)
     {
         _all.Add(label, without, with, slug);
         if (hasMcc) _withMcc.Add(label, without, with, slug);
+        var type = MovementTypeClassifier.Name(with.Type);
+        if (!_types.TryGetValue(type, out var t)) _types[type] = t = new TypeCounts();
+        t.Add(label, with, slug);
     }
+
+    /// <summary>Hareket tipi başına (MCC'li çalıştırma): kapsam, doğruluk ve en sık hatalar (etiket → karar).</summary>
+    public string TypeReport() =>
+        "| Tip | n | kapsam | doğruluk | sık hatalar |\n|---|---:|---:|---:|---|\n" +
+        string.Concat(_types.Select(kv => kv.Value.Row(kv.Key)));
+
+    /// <summary>Bir tipin doğruluğu (karar verilenlerde); tip hiç yoksa ya da karar yoksa null.</summary>
+    public double? TypeAccuracy(string type) => _types.TryGetValue(type, out var t) ? t.Accuracy : null;
+
+    private sealed class TypeCounts
+    {
+        private int _n, _decided, _correct;
+        private readonly Dictionary<string, int> _errors = new(StringComparer.Ordinal);
+
+        public double? Accuracy => _decided == 0 ? null : (double)_correct / _decided;
+
+        public void Add(string label, CategoryDecision d, Func<int, string> slug)
+        {
+            _n++;
+            if (!d.IsDecided) return;
+            _decided++;
+            var got = slug(d.CategoryId!.Value);
+            if (got == label) _correct++;
+            else _errors[$"{label} → {got}"] = _errors.GetValueOrDefault($"{label} → {got}") + 1;
+        }
+
+        public string Row(string type)
+        {
+            var errors = string.Join(", ", _errors.OrderByDescending(e => e.Value).ThenBy(e => e.Key, StringComparer.Ordinal)
+                .Take(3).Select(e => $"{e.Key} ({e.Value})"));
+            return $"| {type} | {_n} | {Pct(_decided, _n)} | {Pct(_correct, _decided)} | {errors} |\n";
+        }
+    }
+
+    private static string Pct(int a, int b) => b == 0 ? "-" : (100.0 * a / b).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
 
     public string Report() =>
         "| Satırlar | n | MCC'siz kapsam | MCC'siz doğruluk | MCC'li kapsam | MCC'li doğruluk | MCC katkılı karar | düşük güven |\n" +
@@ -122,7 +161,5 @@ internal sealed class MccComparison
 
         public string Row(string name) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"| {name} | {_n} | {Pct(_decidedWithout, _n)} | {Pct(_correctWithout, _decidedWithout)} | {Pct(_decidedWith, _n)} | {Pct(_correctWith, _decidedWith)} | {_mccDecisions} | {_low} |\n");
-
-        private static string Pct(int a, int b) => b == 0 ? "-" : (100.0 * a / b).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 }

@@ -12,6 +12,8 @@ public enum EvidenceKind
     MerchantList,
     /// <summary>Bulanık MCC yayılımı (İP4-3d-9b): ada dayanan grup.</summary>
     FuzzySpread,
+    /// <summary>Kişi transferinde açıklamadaki amaç sözcüğü: ada dayanan grup.</summary>
+    PurposeKeyword,
     /// <summary>Model (yalnız en yüksek tahmin, skor = olasılık × katsayı): ada dayanan grup.</summary>
     Model,
     /// <summary>Bankadan gelen ya da tam anahtarla yayılan kesin MCC: bağımsız kaynak.</summary>
@@ -29,7 +31,7 @@ public sealed record Resolution(int? CategoryId, string? Source, decimal? Confid
 /// Tek çözücü (İP4-3d-8; formül onaylı 17.12.2026, skorlar D5).
 /// <list type="number">
 /// <item>Kesin kaynak varsa ilk gelen doğrudan kazanır, birleştirmeye girmez.</item>
-/// <item>Ada dayanan kaynaklar (liste, bulanık yayılım, model) bir grup: her kategori için en yükseği.</item>
+/// <item>Ada dayanan kaynaklar (liste, bulanık yayılım, amaç sözcüğü, model) bir grup: her kategori için en yükseği.</item>
 /// <item>Kesin MCC bağımsız: aynı kategoride <c>1 − (1 − s_ad)(1 − s_mcc)</c>. Üst kategori (fatura) alt kategoriyi
 /// (elektrik) destekler.</item>
 /// <item>Liste ile MCC çelişirse liste kazanır, lowConfidence; MCC adayı düşer (belirsizlik koşulundan önce).</item>
@@ -48,7 +50,7 @@ public static class EvidenceResolver
 
         // Ada dayanan grup: kategori başına en yüksek; model yalnız en yüksek tahminiyle.
         var model = evidence.Where(e => e.Kind == EvidenceKind.Model).MaxBy(e => e.Score);
-        var names = evidence.Where(e => e.Kind is EvidenceKind.MerchantList or EvidenceKind.FuzzySpread)
+        var names = evidence.Where(e => e.Kind is EvidenceKind.MerchantList or EvidenceKind.FuzzySpread or EvidenceKind.PurposeKeyword)
             .Concat(model is null ? [] : [model])
             .GroupBy(e => e.CategoryId)
             .ToDictionary(g => g.Key, g => g.MaxBy(e => e.Score)!);

@@ -226,14 +226,74 @@ public class CategoryRulesTests
         Assert.Equal(MerchantCatalog.StableId("merchant", "TRENDYOL"), d.MerchantId);
     }
 
-    [Fact]
-    public void Person_transfer_without_code_is_a_transfer()
-    {
-        var d = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY"), Context());
+    // Kişi transferinde amaç sözcüğü (islAmc kategori vermediğinde; kesin kaynak değil, fusion 0,85)
 
-        AssertCategory(d, "transfer-giden", CategorySource.Rule); // D10; kullanıcı değiştirirse K6 kuralı
+    [Fact]
+    public void Person_rent_with_purpose_code_is_precise()
+    {
+        var d = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY", "01"), Context());
+
+        AssertCategory(d, "kira", CategorySource.IslAmc);
+        Assert.Equal("islAmc 01", d.Reason);
+    }
+
+    [Theory]
+    [InlineData("99")]
+    [InlineData("07")]
+    [InlineData(null)]
+    public void Person_rent_without_purpose_code_uses_the_keyword(string? islAmc)
+    {
+        var d = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY", islAmc), Context());
+
+        AssertCategory(d, "kira", CategorySource.Fusion);
+        Assert.Equal("amaç sözcüğü: kira", d.Reason);
         Assert.Equal(MovementType.TransferPerson, d.Type);
         Assert.Null(d.MerchantId);
+    }
+
+    [Theory]
+    [InlineData("B", "FAST GIDEN - SELIN AKSOY - Ekim KİRASI", "kira")]
+    [InlineData("B", "EFT GIDEN - SELIN AKSOY - aidat", "aidat")]
+    [InlineData("A", "FAST - HATICE YILMAZ - harclik", "burs-harclik")]
+    [InlineData("A", "FAST - HATICE YILMAZ - harçlık", "burs-harclik")]
+    [InlineData("B", "HAVALE - AHMET DEMIR - yurt ucreti", "egitim")]
+    public void Purpose_keywords_by_word(string direction, string description, string slug)
+    {
+        var d = CategoryRules.Decide(Account(direction, "FAST", description, description.Split(" - ")[1], "99"), Context());
+
+        AssertCategory(d, slug, CategorySource.Fusion);
+    }
+
+    [Theory]
+    [InlineData("B", "FAST GIDEN - SELIN AKSOY - kiralık araç", "transfer-giden")] // tam kelime değil
+    [InlineData("B", "FAST GIDEN - SELIN AKSOY - borc", "transfer-giden")] // sözcük yok
+    [InlineData("B", "FAST GIDEN - KARDESIM - harclik", "transfer-giden")] // harçlık gelir kategorisi: giden eşleşmez
+    [InlineData("A", "FAST - SELIN AKSOY - kira", "transfer-gelen")] // gelen kira için gelir kategorisi yok
+    [InlineData("B", "FAST GIDEN - AHMET YURT - borc", "transfer-giden")] // karşı tarafın soyadı
+    public void Person_transfer_without_matching_keyword_is_a_transfer(string direction, string description, string slug)
+    {
+        var d = CategoryRules.Decide(Account(direction, "FAST", description, description.Split(" - ")[1], "99"), Context());
+
+        AssertCategory(d, slug, CategorySource.Rule); // D10; kullanıcı değiştirirse K6 kuralı
+        Assert.Equal(MovementType.TransferPerson, d.Type);
+    }
+
+    [Fact]
+    public void Purpose_keywords_and_score_come_from_config()
+    {
+        var options = new EnrichmentOptions
+        {
+            PurposeKeywords = new() { ["egitim"] = ["kurs"] },
+            Scores = new EvidenceScores { PurposeKeyword = 0.70m },
+        };
+        var ctx = Context() with { Options = options, PurposeKeywords = options.EffectivePurposeKeywords };
+
+        var course = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kurs", "SELIN AKSOY"), ctx);
+        var rent = CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY"), ctx);
+
+        Assert.Equal((CategoryCatalog.IdOf("egitim"), 0.70m), (course.CategoryId, course.Confidence));
+        Assert.Equal(CategoryCatalog.IdOf("transfer-giden"), rent.CategoryId); // config varsayılanın yerine geçer
+        Assert.Throws<ArgumentException>(() => new EnrichmentOptions { PurposeKeywords = new() { ["yok"] = ["X"] } }.EffectivePurposeKeywords);
     }
 }
 

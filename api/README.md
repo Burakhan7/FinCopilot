@@ -77,7 +77,9 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   `Enrichment:PaymentFacilitators` adı varsa 0,50) ve model (olasılık × 0,8) birleştirilir (`fusion`, D5 skorları
   `Enrichment:Scores:*`). Liste–MCC çelişkisinde liste kazanır ve `category_low_confidence`; en iyi iki aday farkı < 0,15
   ya da skor < `Enrichment:FusionThreshold` (geçici 0,60) → Kategorisiz, nedeni `category_reason`'da (D12). Kişiye/kişiden
-  transfer `transfer-giden`/`transfer-gelen` (D10). RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ayrı yazar
+  transfer `transfer-giden`/`transfer-gelen` (D10); islAmc kategori vermediyse önce açıklamadaki amaç sözcüğü (tam kelime,
+  yönü uyan kategori, karşı taraf adı hariç; `Enrichment:PurposeKeywords`, skor `Enrichment:Scores:PurposeKeyword` 0,85,
+  fusion, gerekçe "amaç sözcüğü: kira"). RuleEval: girdide `mcc` ve `label` varsa MCC'li/MCC'siz skoru ve tip başına doğruluğu yazar
   (`python scripts/export_labels.py --mcc --out labels_mcc.csv` → `dotnet run --project api/tools/FinCopilot.RuleEval -- labels_mcc.csv out.csv`).
 - D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
   senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.

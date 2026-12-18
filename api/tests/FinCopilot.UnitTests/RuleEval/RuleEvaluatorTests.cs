@@ -38,6 +38,26 @@ public class RuleEvaluatorTests
     }
 
     [Fact]
+    public void Reports_accuracy_per_movement_type()
+    {
+        var csv = """
+            kind,description,counterparty,islTur,islAmc,direction,label
+            account,"FAST GIDEN - SELIN AKSOY - kira",SELIN AKSOY,FAST,99,B,kira
+            account,"FAST GIDEN - SELIN AKSOY - kira",SELIN AKSOY,FAST,01,B,kira
+            account,"FAST - HATICE YILMAZ - harclik",HATICE YILMAZ,FAST,07,A,burs-harclik
+            account,"FAST GIDEN - AHMET DEMIR - borc",AHMET DEMIR,FAST,,B,diger
+            card,"MIGROS 4521",,,,B,market
+            """;
+        RuleEvaluator.Run(new StringReader(csv), new StringWriter(), out var report);
+
+        Assert.NotNull(report);
+        Assert.Equal(0.75, report.TypeAccuracy("transfer_person"));
+        Assert.Equal(1.0, report.TypeAccuracy("card_purchase"));
+        Assert.Null(report.TypeAccuracy("salary"));
+        Assert.Contains("| transfer_person | 4 | 100.0% | 75.0% | diger → transfer-giden (1) |", report.TypeReport());
+    }
+
+    [Fact]
     public void Csv_round_trips_quotes_commas_and_newlines()
     {
         var output = new StringWriter();

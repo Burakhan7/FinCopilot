@@ -41,6 +41,10 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 
 - **HHS-YÖS API (banka listesi):** Gerçek ortamda `banks` tablosu bu API'den dolacak. Uç adı ve alan adları incelenmedi; şimdilik liste `appsettings` → `Hhs:Banks`'ten geliyor (`api/src/FinCopilot.Infrastructure/Hhs/BankCatalog.cs`).
 - **Kart detay (08) ve kart hareketleri (09) alan adları:** bkz. [ÖHVPS referansı](docs/ohvps-hesap-bilgisi-referans.md) §8. Backend Mock HHS'nin kullandığı adlara göre yazıldı (`hesapKesimTarihi`, `donemBorcu`, `limitTutari`, `islemTutari`, `taksitSayisi`, `dovizBilgisi`…; `api/src/FinCopilot.Infrastructure/Hhs/OhvpsModels.cs`). Nakit limit alanları mock'ta yok. Kart hareket türü (`islemTuru`) değerleri de Mock'tan: `ALISVERIS`, `TAKSITLI_ALISVERIS`, `YURTDISI_ALISVERIS`, `ODEME`, `FAIZ`, `VERGI`, `UCRET`; kategori kuralları bunlara göre (`api/src/FinCopilot.Application/Enrichment/CategoryRules.cs`). Nakit avans satırının adı bilinmiyor.
+- **islAmc'nin gerçekte nasıl dolduğu:** Spesifikasyonda zorunlu (Tablo 19). Bankaların kişiye kira/harçlık
+  havalesinde amaç kodunu ne sıklıkla doğru seçtiği, ne kadarının 99 (diğer) geldiği bilinmiyor; Mock'ta kişiye kira
+  %70 `01`, kalanı `99` + açıklamada "kira" (varsayım). Mock'ta faturalar, SGK ve kendi hesapları arası gibi bazı
+  hareketlerde islAmc hâlâ boş geliyor; spesifikasyona göre her harekette olmalı.
 - **İşlem listesi dizi adı:** Mock HHS `isller` kullanıyor (`{"hspRef", "isller": [...]}`); spesifikasyondaki adla karşılaştırılmalı.
 - **Sayfalama başlıkları:** `X-Total-Count` / `X-Total-Pages` mock varsayımı; sistem tetikli sorguda her sayfanın kotadan düşüp düşmediği spesifikasyondan doğrulanmalı (mock'ta düşüyor).
 - **Hata yanıtı gövdesi:** Mock HHS `errorCode` / `moreInformationTr` kullanıyor; spesifikasyondaki hata nesnesiyle karşılaştırılmalı (`mock-hhs/app/errors.py`).

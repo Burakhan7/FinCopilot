@@ -14,7 +14,11 @@ try
     using var output = new StreamWriter(args[1], false, new UTF8Encoding(false));
     var decided = RuleEvaluator.Run(input, output, out var mcc);
     Console.WriteLine($"Kurallar {decided} işleme karar verdi: {args[1]}");
-    if (mcc is not null) Console.WriteLine(mcc.Report());
+    if (mcc is not null)
+    {
+        Console.WriteLine(mcc.Report());
+        Console.WriteLine(mcc.TypeReport());
+    }
     return 0;
 }
 catch (Exception ex) when (ex is IOException or FormatException or UnauthorizedAccessException)

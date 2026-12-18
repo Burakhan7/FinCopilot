@@ -128,7 +128,7 @@ public class RuleCategorizerTests(ApiFactory factory)
             await Expect(outLeg.Id, "kendi-hesaplari-arasi", CategorySource.Rule);
             await Expect(inLeg.Id, "kendi-hesaplari-arasi", CategorySource.Rule);
             await Expect(bill.Id, "elektrik", CategorySource.IslTur);
-            await Expect(rent.Id, "transfer-giden", CategorySource.Rule); // kişiye transfer (D10)
+            await Expect(rent.Id, "kira", CategorySource.Fusion); // kişiye transfer, açıklamada amaç sözcüğü
 
             var cards = await db.CardTransactions.Where(t => t.CardId == u.Card).ToDictionaryAsync(t => t.IslemNo);
             Assert.Equal(CategoryCatalog.IdOf("market"), cards["C1"].CategoryId);
