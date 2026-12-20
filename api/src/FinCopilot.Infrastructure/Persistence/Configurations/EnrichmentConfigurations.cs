@@ -100,6 +100,18 @@ internal sealed class RecurringItemConfiguration : IEntityTypeConfiguration<Recu
     }
 }
 
+internal sealed class MerchantMccEntryConfiguration : IEntityTypeConfiguration<MerchantMccEntry>
+{
+    public void Configure(EntityTypeBuilder<MerchantMccEntry> b)
+    {
+        b.ToTable("merchant_mcc_dictionary");
+        b.Property(x => x.MerchantKey).HasMaxLength(200);
+        b.Property(x => x.CleanName).HasMaxLength(200);
+        b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
+        b.HasIndex(x => x.MerchantKey).IsUnique();
+    }
+}
+
 internal sealed class MccCategoryConfiguration : IEntityTypeConfiguration<MccCategory>
 {
     public void Configure(EntityTypeBuilder<MccCategory> b)

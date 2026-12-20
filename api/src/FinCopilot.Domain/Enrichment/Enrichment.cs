@@ -135,6 +135,26 @@ public class RecurringItem
     public required string Source { get; set; }
 }
 
+/// <summary>
+/// Global işyeri sözlüğü (İP4-3d-9b, D11): banka metnindeki işyeri adının anahtarı → 09'un temiz adı ve MCC'si. 2b ile
+/// eşleşen çiftlerden öğrenilir, başka kullanıcıların eski aylarına da uygulanır. Kişisel veri yok: kullanıcı kimliği
+/// tutulmaz, <see cref="DistinctUsers"/> yalnız sayı.
+/// </summary>
+public class MerchantMccEntry
+{
+    public Guid Id { get; set; }
+    /// <summary>Ayrıştırılan işyeri adının normalize hali (DescriptionNormalizer).</summary>
+    public required string MerchantKey { get; set; }
+    public required string CleanName { get; set; }
+    public required string Mcc { get; set; }
+    public int SeenCount { get; set; }
+    public int DistinctUsers { get; set; }
+    public DateTimeOffset FirstSeenAt { get; set; }
+    public DateTimeOffset LastSeenAt { get; set; }
+    /// <summary>Anahtar farklı MCC'lerle görüldü: yayılımda kullanılmaz.</summary>
+    public bool Conflict { get; set; }
+}
+
 /// <summary>MCC (ISO 18245) → kategori. Yalnız <see cref="IsPrecise"/> kodlar kesin kanıt; geniş kodlar ipucu (İP4-3d-7).</summary>
 public class MccCategory
 {

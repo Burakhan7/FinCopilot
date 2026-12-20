@@ -38,6 +38,7 @@ public interface IAppDbContext
     DbSet<CategoryCorrection> CategoryCorrections { get; }
     DbSet<RecurringItem> RecurringItems { get; }
     DbSet<MccCategory> MccCategories { get; }
+    DbSet<MerchantMccEntry> MerchantMccDictionary { get; }
 
     DbSet<Alert> Alerts { get; }
     DbSet<SavingsEvent> SavingsEvents { get; }

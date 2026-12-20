@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IFinancialParameterProvider, FinancialParameterProvider>();
         services.AddScoped<RuleCategorizer>();
         services.AddScoped<DebitCardMatcher>();
+        services.AddScoped<MerchantDictionaryLearner>();
         services.AddScoped<InstallmentLinker>();
         services.AddScoped<RefundMatcher>();
         services.AddScoped<CardPaymentMatcher>();

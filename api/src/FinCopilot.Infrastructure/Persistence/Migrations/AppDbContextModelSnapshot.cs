@@ -706,6 +706,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(512)")
                         .HasColumnName("description_raw");
 
+                    b.Property<bool>("DictionaryLearned")
+                        .HasColumnType("bit")
+                        .HasColumnName("dictionary_learned");
+
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(1)
@@ -13605,6 +13609,63 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             PatternType = "prefix",
                             Source = "seed"
                         });
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Enrichment.MerchantMccEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CleanName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("clean_name");
+
+                    b.Property<bool>("Conflict")
+                        .HasColumnType("bit")
+                        .HasColumnName("conflict");
+
+                    b.Property<int>("DistinctUsers")
+                        .HasColumnType("int")
+                        .HasColumnName("distinct_users");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Mcc")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .HasColumnName("mcc")
+                        .IsFixedLength();
+
+                    b.Property<string>("MerchantKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("merchant_key");
+
+                    b.Property<int>("SeenCount")
+                        .HasColumnType("int")
+                        .HasColumnName("seen_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_merchant_mcc_dictionary");
+
+                    b.HasIndex("MerchantKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_merchant_mcc_dictionary_merchant_key");
+
+                    b.ToTable("merchant_mcc_dictionary", (string)null);
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.RecurringItem", b =>

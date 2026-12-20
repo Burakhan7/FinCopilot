@@ -47,6 +47,8 @@ public sealed record CategorizationContext
     public IReadOnlyDictionary<string, int> PurposeKeywords { get; init; } = DefaultPurposeKeywords;
 
     private static readonly IReadOnlyDictionary<string, int> DefaultPurposeKeywords = new EnrichmentOptions().EffectivePurposeKeywords;
+    /// <summary>Global işyeri sözlüğü (İP4-3d-9b): eski ay banka kartı harcamalarına MCC yayılımı.</summary>
+    public MerchantDictionary MerchantDictionary { get; init; } = MerchantDictionary.Empty;
     /// <summary>Skorlar (D5), baraj ve belirsizlik payı.</summary>
     public EnrichmentOptions Options { get; init; } = new();
 }
@@ -168,10 +170,27 @@ public static class CategoryRules
                 : new(EvidenceKind.Mcc, mcc.CategoryId, s.MccViaPaymentFacilitator, CategorySource.Mcc,
                     $"MCC {mcc.Mcc} (ödeme kuruluşu {facilitator} üzerinden)");
         }
+        else if (SpreadMcc(type, tx, ctx) is { } spread)
+        {
+            // Eski ay banka kartı harcaması (09 yok): MCC işyeri sözlüğünden (İP4-3d-9b). Tam anahtar bağımsız MCC kanıtı,
+            // bulanık eşleşme ada dayanan grupta. Ödeme kuruluşu adında MCC kuruluşun olabilir: skor düşer.
+            var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
+            yield return spread.Hit.Exact
+                ? new(EvidenceKind.Mcc, spread.Row.CategoryId, facilitator is null ? s.Mcc : s.MccViaPaymentFacilitator, CategorySource.Mcc,
+                    $"MCC yayılımı (tam) {spread.Hit.Mcc}")
+                : new(EvidenceKind.FuzzySpread, spread.Row.CategoryId, facilitator is null ? s.FuzzySpread : s.MccViaPaymentFacilitator,
+                    CategorySource.Mcc, $"MCC yayılımı (bulanık) {spread.Hit.Mcc}: {spread.Hit.Key}");
+        }
         if (tx is { ModelCategoryId: { } predicted, ModelProbability: { } p })
             yield return new(EvidenceKind.Model, predicted, Math.Round(p * s.ModelFactor, 4), CategorySource.Ml,
                 string.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), $"model {p:0.00}"));
     }
+
+    /// <summary>MCC'siz banka kartı harcamasında sözlükten gelen kesin MCC (anahtar = normalize işyeri adı).</summary>
+    private static (DictionaryHit Hit, MccCategory Row)? SpreadMcc(MovementType type, CategorizationInput tx, CategorizationContext ctx) =>
+        type == MovementType.DebitPurchase && tx is { Direction: "B", Mcc: null }
+        && ctx.MerchantDictionary.Lookup(tx.Description) is { } hit
+        && ctx.Mccs.TryGetValue(hit.Mcc, out var row) && row.IsPrecise ? (hit, row) : null;
 
     /// <summary>Kesin MCC satırı; yalnız harcama (B). İade/ödeme yönünde MCC işyerinin türüdür, hareketin değil.</summary>
     private static MccCategory? PreciseMcc(CategorizationInput tx, CategorizationContext ctx) =>

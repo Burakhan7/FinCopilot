@@ -60,6 +60,8 @@ public class Transaction
     public string? MerchantNameClean { get; set; }
     /// <summary>İşyeri bilgisinin kaynağı: <see cref="TransactionMatchSource"/>; yoksa null.</summary>
     public string? MatchSource { get; set; }
+    /// <summary>2b ile eşleşen satır işyeri sözlüğüne öğretildi (İP4-3d-9b; kullanıcının katkısı bir kez sayılsın).</summary>
+    public bool DictionaryLearned { get; set; }
     /// <summary>Banka kartı iadesinin (A) orijinal banka kartı harcaması (İP4-3d-10).</summary>
     public Guid? RefundOfTransactionId { get; set; }
     /// <summary>Harcama dağılımında sayıldığı an (iadede orijinalin tarihi); null = <see cref="OccurredAt"/>.</summary>

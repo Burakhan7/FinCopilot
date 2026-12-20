@@ -27,8 +27,11 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
         // Banka kartı 09 satırları ayrı harcama değil (2b): kaydı hesap hareketidir, onu zenginleştirir (İP4-3d-9).
         var cardIds = await db.Cards.Where(c => c.UserId == userId && c.KartTipi != "B").Select(c => c.Id).ToListAsync(ct);
 
+        // Kategorisizler + işyeri sözlüğü büyüdükçe skoru artabilecek fusion kaynaklı eski banka kartı harcamaları (9b 4.5).
         var accountTxs = await db.Transactions
-            .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null && t.RefundOfTransactionId == null)
+            .Where(t => accountIds.Contains(t.AccountId) && t.RefundOfTransactionId == null
+                && (t.CategoryId == null
+                    || (t.CategorySource == CategorySource.Fusion && t.IslTur == DebitCardMatcher.DebitPurchase && t.Mcc == null)))
             .ToListAsync(ct);
         var linkedAccount = await db.Transactions
             .Where(t => accountIds.Contains(t.AccountId) && t.RefundOfTransactionId != null && t.CategorySource != CategorySource.User)
@@ -55,12 +58,14 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
                 .Where(n => n.Length > 0).ToHashSet(),
             PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
             Mccs = await db.MccCategories.AsNoTracking().ToDictionaryAsync(m => m.Mcc, ct),
+            MerchantDictionary = await LoadDictionaryAsync(accountTxs, ct),
             PaymentFacilitators = options.Value.EffectivePaymentFacilitators,
             PurposeKeywords = options.Value.EffectivePurposeKeywords,
             Options = options.Value,
         };
 
         var categorized = 0;
+        var pendingCount = accountTxs.Count(t => t.CategoryId == null);
         foreach (var t in accountTxs)
         {
             var d = CategoryRules.Decide(new CategorizationInput
@@ -71,6 +76,15 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
                 Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
                 RawDescription = t.DescriptionRaw,
             }, context);
+            if (t.CategoryId is not null)
+            {
+                // Yeniden değerlendirme: kategori yalnız birleşik skor yükselirse değişir; düşerse eskisi korunur.
+                if (!d.IsDecided || d.Confidence <= t.CategoryConfidence) continue;
+                (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
+                t.MerchantId = d.MerchantId ?? t.MerchantId;
+                t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400);
+                continue;
+            }
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
             if (!d.IsDecided) continue;
@@ -95,7 +109,7 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
         var (copied, waiting) = await CopyFromLinkedAsync(linked, ct);
         var (copiedDebit, waitingDebit) = await CopyFromLinkedDebitAsync(linkedAccount, ct);
         await db.SaveChangesAsync(ct);
-        return new(categorized + copied + copiedDebit, accountTxs.Count + cardTxs.Count - categorized + waiting + waitingDebit);
+        return new(categorized + copied + copiedDebit, pendingCount + cardTxs.Count - categorized + waiting + waitingDebit);
     }
 
     /// <summary>Banka kartı iadesi (hesap hareketi) orijinal banka kartı harcamasının kategorisini alır.</summary>
@@ -155,6 +169,29 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             copied++;
         }
         return (copied, waiting);
+    }
+
+    /// <summary>
+    /// Sözlükten yalnız gerekenler: MCC'siz banka kartı harcamalarının anahtarları ve aynı ilk sözcükle başlayanlar
+    /// (bulanık eşleşme adayları). Çakışan anahtarlar yüklenmez.
+    /// </summary>
+    private async Task<MerchantDictionary> LoadDictionaryAsync(List<Domain.BankData.Transaction> txs, CancellationToken ct)
+    {
+        var keys = txs.Where(t => t.IslTur == DebitCardMatcher.DebitPurchase && t.Direction == "B" && t.Mcc == null)
+            .Select(t => MerchantKey.Of(t.MerchantNameClean ?? t.DescriptionRaw)).Where(k => k.Length > 0).Distinct().ToList();
+        if (keys.Count == 0) return MerchantDictionary.Empty;
+        var firsts = keys.Select(MerchantKey.FirstToken).Distinct().ToList();
+        var entries = new List<(string, string, bool)>();
+        foreach (var chunk in firsts.Chunk(200))
+        {
+            var prefixes = chunk.Select(f => f + " ").ToList();
+            var rows = await db.MerchantMccDictionary.AsNoTracking()
+                .Where(e => !e.Conflict && (chunk.Contains(e.MerchantKey) || keys.Contains(e.MerchantKey)
+                    || prefixes.Any(p => e.MerchantKey.StartsWith(p))))
+                .Select(e => new { e.MerchantKey, e.Mcc }).ToListAsync(ct);
+            entries.AddRange(rows.Select(r => (r.MerchantKey, r.Mcc, false)));
+        }
+        return new MerchantDictionary(entries.DistinctBy(e => e.Item1));
     }
 
     private async Task<MerchantMatcher> LoadMatcherAsync(CancellationToken ct)
