@@ -173,13 +173,19 @@ public static class CategoryRules
         else if (SpreadMcc(type, tx, ctx) is { } spread)
         {
             // Eski ay banka kartı harcaması (09 yok): MCC işyeri sözlüğünden (İP4-3d-9b). Tam anahtar bağımsız MCC kanıtı,
-            // bulanık eşleşme ada dayanan grupta. Ödeme kuruluşu adında MCC kuruluşun olabilir: skor düşer.
+            // bulanık eşleşme ada dayanan grupta, barajın altında (tek başına karar vermez). Ödeme kuruluşu adında MCC
+            // kuruluşun olabilir: skor düşer.
             var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
-            yield return spread.Hit.Exact
-                ? new(EvidenceKind.Mcc, spread.Row.CategoryId, facilitator is null ? s.Mcc : s.MccViaPaymentFacilitator, CategorySource.Mcc,
-                    $"MCC yayılımı (tam) {spread.Hit.Mcc}")
-                : new(EvidenceKind.FuzzySpread, spread.Row.CategoryId, facilitator is null ? s.FuzzySpread : s.MccViaPaymentFacilitator,
-                    CategorySource.Mcc, $"MCC yayılımı (bulanık) {spread.Hit.Mcc}: {spread.Hit.Key}");
+            if (spread.Hit.Exact)
+                yield return new(EvidenceKind.Mcc, spread.Row.CategoryId, facilitator is null ? s.Mcc : s.MccViaPaymentFacilitator,
+                    CategorySource.Mcc, $"MCC yayılımı (tam) {spread.Hit.Mcc}");
+            else
+            {
+                var score = facilitator is null ? s.FuzzyPropagation : Math.Min(s.FuzzyPropagation, s.MccViaPaymentFacilitator);
+                yield return new(EvidenceKind.FuzzySpread, spread.Row.CategoryId, score, CategorySource.Mcc,
+                    string.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"),
+                        $"bulanık eşleşme: {spread.Hit.Key} → {spread.Hit.Mcc} ({score:0.00})"));
+            }
         }
         if (tx is { ModelCategoryId: { } predicted, ModelProbability: { } p })
             yield return new(EvidenceKind.Model, predicted, Math.Round(p * s.ModelFactor, 4), CategorySource.Ml,

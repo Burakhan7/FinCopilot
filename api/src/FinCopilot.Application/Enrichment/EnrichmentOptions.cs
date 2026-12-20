@@ -69,8 +69,11 @@ public sealed class EvidenceScores
     public decimal MccViaPaymentFacilitator { get; set; } = 0.50m;
     /// <summary>Kişi transferinde açıklamadaki amaç sözcüğü ("kira", "harclik"); ada dayanan grup.</summary>
     public decimal PurposeKeyword { get; set; } = 0.85m;
-    /// <summary>Bulanık MCC yayılımı (İP4-3d-9b; ada dayanan grup).</summary>
-    public decimal FuzzySpread { get; set; } = 0.75m;
+    /// <summary>
+    /// Bulanık MCC yayılımı (İP4-3d-9b; ada dayanan grup). Barajın altında (20.12.2026): tek başına karar vermez, model
+    /// açık ya da kapalı aynı kural; Mock kalibrasyonunda yalnız bulanıkla verilen kararların çoğu yanlıştı.
+    /// </summary>
+    public decimal FuzzyPropagation { get; set; } = 0.55m;
     /// <summary>Model skoru = olasılık × bu katsayı (yalnız en yüksek tahmin; ada dayanan grup).</summary>
     public decimal ModelFactor { get; set; } = 0.80m;
     /// <summary>K3: güven bunun altındaysa (ya da liste–MCC çelişkisinde) lowConfidence.</summary>

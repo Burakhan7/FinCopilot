@@ -106,11 +106,23 @@ public class MerchantDictionaryTests
     }
 
     [Fact]
-    public void Fuzzy_spread_is_in_the_name_group_at_075()
+    public void Fuzzy_spread_alone_stays_below_the_threshold_and_shows_in_the_reason()
     {
         var d = Debit("ZQX KASAPCII", Dict(("ZQX KASAPCI", "5411", false)));
-        Assert.Equal((CategoryCatalog.IdOf("market"), 0.75m), (d.CategoryId, d.Confidence));
-        Assert.StartsWith("MCC yayılımı (bulanık) 5411: ZQX KASAPCI", d.Reason);
+        Assert.Null(d.CategoryId); // 0,55 < baraj 0,60: Kategorisiz, sonraki senkronda yeniden denenir
+        Assert.Equal("baraj altı: en iyi aday market 0,55 (bulanık eşleşme: ZQX KASAPCI → 5411 (0,55))", d.Reason);
+    }
+
+    [Fact]
+    public void Fuzzy_spread_does_not_add_to_the_model_in_the_same_category()
+    {
+        // Ad grubunda kategori başına en yüksek: model 0,72 kazanır, bulanık 0,55 eklenmez.
+        var d = CategoryRules.Decide(new CategorizationInput
+        {
+            Id = Guid.NewGuid(), Kind = "account", Direction = "B", IslTur = "UYE_ISYERI_ISLEMLERI", IslAmc = "99",
+            Description = "ZQX KASAPCII", ModelCategoryId = CategoryCatalog.IdOf("market"), ModelProbability = 0.90m,
+        }, new CategorizationContext { Merchants = MerchantMatcherTests.Seed, Mccs = Mccs, MerchantDictionary = Dict(("ZQX KASAPCI", "5411", false)) });
+        Assert.Equal((CategoryCatalog.IdOf("market"), 0.72m), (d.CategoryId, d.Confidence));
     }
 
     [Fact]

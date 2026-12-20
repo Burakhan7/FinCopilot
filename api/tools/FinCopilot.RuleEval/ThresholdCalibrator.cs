@@ -72,7 +72,7 @@ internal static class ThresholdCalibrator
         var timePoints = Sweep(old);
         var selected = Lowest(looPoints) is { } a && Lowest(timePoints) is { } b ? Math.Max(a, b) : (decimal?)null;
         // Bulanık yayılımın katıldığı kararlar ayrı (risk: farklı işyerlerini birleştirmesi).
-        static bool Fuzzy((string, CategoryDecision D) x) => x.D.Reason?.Contains("(bulanık)", StringComparison.Ordinal) == true;
+        static bool Fuzzy((string, CategoryDecision D) x) => x.D.Reason?.Contains("bulanık eşleşme:", StringComparison.Ordinal) == true;
         return new(looPoints, timePoints, selected, counts.Count, counts.Count(c => c.Value.Count > 1),
             withModel ? "model sütunları var (model = olasılık × 0,8)" : "model sütunu yok: yalnız liste ve MCC yayılımı",
             Sweep(loo.Where(Fuzzy).ToList()), Sweep(old.Where(Fuzzy).ToList()));
@@ -146,11 +146,13 @@ internal static class ThresholdCalibrator
         lines.AddRange(r.LeaveOneOut.Zip(r.TimeSplit).Select(p =>
             $"| {Num(p.First.Threshold)} | {Pct(p.First.Coverage)} | {Pct(p.First.Accuracy)} | {Pct(p.Second.Coverage)} | {Pct(p.Second.Accuracy)} |"));
         lines.Add("");
-        var at = r.Selected ?? 0.60m;
+        // Bulanık eşleşmenin en iyi aday olduğu satırlar, kullanılan barajda (config varsayılanı).
+        var at = new EnrichmentOptions().FusionThreshold;
         var fl = r.FuzzyLeaveOneOut.Single(p => p.Threshold == at);
         var ft = r.FuzzyTimeSplit.Single(p => p.Threshold == at);
-        lines.Add($"Bulanık yayılımlı kararlar (baraj {Num(at)}): birini dışarıda bırak {fl.Correct}/{fl.Covered} doğru, " +
-                  $"zamana göre {ft.Correct}/{ft.Covered} doğru.");
+        lines.Add($"Bulanık eşleşmenin en iyi aday olduğu satırlar (kullanılan baraj {Num(at)}): birini dışarıda bırak {fl.N} " +
+                  $"({fl.Covered} karar, {fl.Correct} doğru, {fl.N - fl.Covered} Kategorisiz); zamana göre {ft.N} " +
+                  $"({ft.Covered} karar, {ft.Correct} doğru, {ft.N - ft.Covered} Kategorisiz).");
         lines.Add("");
         lines.Add($"n: birini dışarıda bırak {r.LeaveOneOut[0].N}, zamana göre {r.TimeSplit[0].N}. " + (r.Selected is { } s
             ? $"Doğruluğu iki düzende de ≥ %{Target * 100:0} veren en düşük baraj **{Num(s)}**; önerilen (temkinli, + {Num(Margin)}) **{Num(r.Recommended!.Value)}**."
