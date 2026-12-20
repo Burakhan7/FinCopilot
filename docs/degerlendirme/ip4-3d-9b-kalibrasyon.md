@@ -7,7 +7,8 @@ CSV ve SVG grafik.
 
 > **Baraj 0,60 (geçici, temkinli; karar 20.12.2026).** Kural: Mock'ta seçilen 0,50'nin önerisi 0,55, + 0,05 = 0,60
 > (`Enrichment:FusionThreshold`, config değişmedi). Sonuç sentetik veriden; **yeni test seti ve gerçek ÖHVPS/BKM verisiyle
-> yeniden kalibre edilecek.** İP4-4'te model yeniden eğitilince bu kalibrasyon yeniden koşulur.
+> yeniden kalibre edilecek.** İP4-4'te model yeniden eğitildi, kalibrasyon yeniden koşuldu (aşağıda "Yeniden eğitilen
+> model"); baraj 0,60 değişmedi.
 
 ## Veri
 
@@ -77,6 +78,24 @@ da listeyle birleşmez (ad grubunda kategori başına en yüksek skor kullanıl�
   modelin doğru tahminiyle yarışıp satırı belirsiz bırakıyordu; şimdi model öne geçiyor. Bulanığın en iyi aday olduğu
   satır yok.
 - Kurala göre seçilen baraj yine 0,50, önerilen 0,55; kararla 0,60.
+
+### Yeniden eğitilen model (İP4-4, 20.12.2026)
+
+Önceki model `berturk-2026-12-14-d0792f05`, yeni model `berturk-2026-12-20-a6d29a4a`: eğitim verisinde her hesap hareketinde
+islAmc (kesin uymayana 99), kart satırında `islTur` modele girmez (`tur=-`), taksitli mi özelliği (`taksit=1/0`). Modelsiz
+düzen modeli kullanmadığı için aynı kaldı. Önceki modelin tabloları [kalibrasyon/mock-model-onceki.md](kalibrasyon/mock-model-onceki.md)
+(CSV, SVG yanında).
+
+| Model dahil | 0,50–0,55: kapsam / doğruluk | **0,60 (kullanılan)**: kapsam / doğruluk | 0,65: kapsam / doğruluk |
+|---|---|---|---|
+| Birini dışarıda bırak, önceki model | %97,9 / %99,5 | %97,9 / %99,5 | %97,4 / %99,5 |
+| Birini dışarıda bırak, yeni model | %98,9 / %98,4 | %98,4 / %98,9 | %97,4 / %100 |
+| Zamana göre, önceki model | %98,3 / %99,5 | %98,3 / %99,5 | %98,3 / %99,5 |
+| Zamana göre, yeni model | %99,3 / %98,7 | **%99,0 / %99,0** | %98,0 / %99,7 |
+
+- Yeni model daha çok satıra karar veriyor (0,60'ta zamana göre kapsam +0,7 puan), doğruluğu 0,5 puan düşük; ikisi de
+  %95 koşulunun çok üstünde. Seçilen baraj yine 0,50, önerilen 0,55; baraj 0,60 kalıyor.
+- Fark sentetik veride küçük ve yerel işyeri adlarının modelde nasıl ayrıldığına bağlı; karar yeni test setiyle verilecek.
 
 ## Yeniden üretme
 

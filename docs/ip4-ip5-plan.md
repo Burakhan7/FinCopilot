@@ -256,7 +256,27 @@ Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Ev
 #### 3d-12 · Değerlendirme
 (1) teşhis seti, MCC'siz alt sınır; (2) teşhis setinin kart satırları ÖHVPS biçiminde; (3) Mock'tan MCC'li sentetik; (4) yeni test setinde "ilk gün" ve "K6 sonrası" (ilk %20 düzeltme kural, kalan %80'de ölçüm). Hata analizi hareket tipine göre. 9b barajının kalibrasyon tablosu (baraj, doğruluk, kapsam) ayrı bölüm. Başarı kararı yalnızca yeni test setiyle (hedef (a) macro-F1 ≥ 0,90).
 
-### İP4-4 · .NET ↔ ai-service entegrasyonu ve senkron sonrası iş
+### İP4-4 · .NET ↔ ai-service entegrasyonu ve senkron sonrası iş ✅ (20.12.2026)
+
+**Uygulanan (kararlar 20.12.2026):**
+- Modele yalnız kuralların kategorisiz bıraktığı ve tipi modele uygun satırlar gider (`CategoryRules.ModelApplies`: maaş,
+  KK ödemesi, fatura, banka masrafı gitmez; ATM yalnız A). Model sonucu `EvidenceResolver`'a kanıt olarak girer (olasılık
+  × 0,8, baraj 0,60); gerekçe "model 0,90", satıra `category_model_version`. Kural kararı verilen satırda sürüm boş.
+- Tetik: senkron bitince (başarılı ya da yarım) `EnrichmentCoordinator.RequestAsync` → ayrı Hangfire işi
+  `EnrichmentJobs.RunAsync(userId)` (`[AutomaticRetry(Attempts = 0)]`). `enrichment_runs` (kullanıcı başına tek satır,
+  `queued`/`running` + `rerun_requested`): kuyrukta bekleyen varsa yenisi eklenmez; iş çalışırken gelen istek bayrağı
+  koyar, iş bitince bir tur daha (en fazla 5 tur, sonra yeniden kuyruğa). Kullanıcı başına `sp_getapplock`; kilit
+  alınamazsa bayrak bırakılıp çıkılır. 30 dk'dan eski satır bayat sayılır.
+- İş: `EnrichmentPipeline` = `MatchingPipeline` → `RuleCategorizer`; kural sonuçları önce kaydedilir, sonra model.
+  ai-service hatasında (`AiUnavailableException`) kural sonuçları kalır, model bekleyenler kategorisiz kalır, iş başarılı
+  biter, sonraki çalışmada yeniden denenir. İdempotent.
+- `AiServiceCategorizer`: parti 100, deneme zaman aşımı 60 sn, Resilience 2 tekrar; ayarlar `AiService:*`.
+- ai-service: `MODEL_KIND=tfidf|berturk` (yol ile uyumu doğrulanır), Dockerfile hedefleri `tfidf` (CI/E2E, imajda
+  eğitilir, sürüm `tfidf-ci-…`) ve `berturk` (yerel). Kartta `islTur` modele girmez (`tur=-`; eğitim dosyası aynı),
+  ÖHVPS kart alanları girer: kind, yön, taksitli mi (`installmentCount` > 1 → `taksit=1`).
+- E2E: Ece (yoğun banka kartı, 9003) senkron sonrası ≥ %95 kategorili ve modelin karar verdiği satır var; model sürümü loglanır.
+
+**İlk plan:**
 - `IAiCategorizer` (Application) → `AiServiceCategorizer` (Infrastructure, typed HttpClient + Microsoft.Extensions.Http.Resilience: 2 deneme). **Zaman aşımı/parti:** BERTurk işlemcide 500 kalemi ~13 sn'de bitiriyor (14.12.2026 ölçümü, Docker); 10 sn yetmez → parti 100 kalem ya da zaman aşımı 60 sn.
 - `EnrichmentJobs.CategorizeNew(userId)` (Hangfire, Worker):
   - Kategorisi boş işlemleri al, kural aşamalarından geçir, kalanları 500'lük partilerle ai-service'e gönder.
