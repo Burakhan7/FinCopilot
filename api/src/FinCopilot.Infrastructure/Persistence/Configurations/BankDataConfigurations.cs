@@ -76,6 +76,8 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
             .IsDescending(false, true)
             .IncludeProperties(x => new { x.Amount, x.CategoryId });
         b.HasIndex(x => new { x.CategoryId, x.OccurredAt });
+        b.HasOne<Transaction>().WithMany().HasForeignKey(x => x.RefundOfTransactionId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => x.RefundOfTransactionId).HasFilter("[refund_of_transaction_id] IS NOT NULL");
     }
 }
 

@@ -772,6 +772,14 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("ref_no");
 
+                    b.Property<Guid?>("RefundOfTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("refund_of_transaction_id");
+
+                    b.Property<DateTimeOffset?>("SpendingAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("spending_at");
+
                     b.HasKey("Id")
                         .HasName("pk_transactions");
 
@@ -780,6 +788,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RecurringItemId")
                         .HasDatabaseName("ix_transactions_recurring_item_id");
+
+                    b.HasIndex("RefundOfTransactionId")
+                        .HasDatabaseName("ix_transactions_refund_of_transaction_id")
+                        .HasFilter("[refund_of_transaction_id] IS NOT NULL");
 
                     b.HasIndex("AccountId", "IslNo")
                         .IsUnique()
@@ -14520,6 +14532,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RecurringItemId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_transactions_recurring_items_recurring_item_id");
+
+                    b.HasOne("FinCopilot.Domain.BankData.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("RefundOfTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_transactions_transactions_refund_of_transaction_id");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Consents.Consent", b =>

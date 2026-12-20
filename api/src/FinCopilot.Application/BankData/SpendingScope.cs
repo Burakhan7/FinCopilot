@@ -42,11 +42,12 @@ public static class SpendingScope
     /// </summary>
     public static IQueryable<SpendingEntry> Expenses(IAppDbContext db, Guid userId) =>
         (from t in AccountRows(db, userId)
-         where t.Direction == "B" && (t.CategoryId == null || !TransferCategoryIds.Contains(t.CategoryId.Value))
+         where (t.Direction == "B" || t.RefundOfTransactionId != null)
+               && (t.CategoryId == null || !TransferCategoryIds.Contains(t.CategoryId.Value))
          select new SpendingEntry
          {
-             Id = t.Id, Source = "account", CategoryId = t.CategoryId, Amount = t.Amount, Currency = t.Currency,
-             At = t.OccurredAt, IsRefund = false,
+             Id = t.Id, Source = "account", CategoryId = t.CategoryId, Amount = t.Direction == "B" ? t.Amount : -t.Amount,
+             Currency = t.Currency, At = t.SpendingAt ?? t.OccurredAt, IsRefund = t.Direction == "A",
          })
         .Concat(
             from m in CardRows(db, userId)
@@ -60,12 +61,22 @@ public static class SpendingScope
 
     /// <summary>
     /// Gelir özetinin satırları: gelen (A) hesap hareketleri, transfer kategorileri ve "iade" hariç. Kart alacakları
-    /// gelir değildir (ödeme transfer, iade harcamadan düşer). Eşleşmeyen iade ayrı (<see cref="UnmatchedRefunds"/>).
+    /// gelir değildir (ödeme transfer, iade harcamadan düşer); banka kartı iadesi de (hesapta A). Eşleşmeyen iade ayrı
+    /// (<see cref="UnmatchedRefunds"/>, <see cref="UnmatchedDebitRefunds"/>).
     /// </summary>
     public static IQueryable<Transaction> Income(IAppDbContext db, Guid userId) =>
         from t in AccountRows(db, userId)
-        where t.Direction == "A" && (t.CategoryId == null
+        where t.Direction == "A" && t.IslTur != DebitRefundIslTur && (t.CategoryId == null
               || (!TransferCategoryIds.Contains(t.CategoryId.Value) && t.CategoryId != RefundCategoryId))
+        select t;
+
+    /// <summary>Hesaptaki banka kartı iadesinin <c>islTur</c>'u (harcamayla aynı; doğrulanmalı).</summary>
+    private const string DebitRefundIslTur = "UYE_ISYERI_ISLEMLERI";
+
+    /// <summary>Orijinaline bağlanamayan banka kartı iadeleri (hesap hareketi): gelir değil, ayrı gösterilir.</summary>
+    public static IQueryable<Transaction> UnmatchedDebitRefunds(IAppDbContext db, Guid userId) =>
+        from t in AccountRows(db, userId)
+        where t.Direction == "A" && t.IslTur == DebitRefundIslTur && t.RefundOfTransactionId == null
         select t;
 
     /// <summary>Orijinaline bağlanamayan kart iadeleri ("iade"): gelir toplamına girmez, ayrı satırda gösterilir.</summary>

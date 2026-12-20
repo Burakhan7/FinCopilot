@@ -28,7 +28,10 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
         var cardIds = await db.Cards.Where(c => c.UserId == userId && c.KartTipi != "B").Select(c => c.Id).ToListAsync(ct);
 
         var accountTxs = await db.Transactions
-            .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null)
+            .Where(t => accountIds.Contains(t.AccountId) && t.CategoryId == null && t.RefundOfTransactionId == null)
+            .ToListAsync(ct);
+        var linkedAccount = await db.Transactions
+            .Where(t => accountIds.Contains(t.AccountId) && t.RefundOfTransactionId != null && t.CategorySource != CategorySource.User)
             .ToListAsync(ct);
         var cardTxs = await db.CardTransactions
             // Provizyon da kategorize edilir (D1); kesinleşmiş/iptal satırlar toplamlara girmediği için atlanır.
@@ -41,7 +44,7 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
                 && (t.RefundOfCardTransactionId != null || t.InstallmentOfCardTransactionId != null)
                 && (t.Status == CardTransactionStatus.Posted || t.Status == CardTransactionStatus.Pending))
             .ToListAsync(ct);
-        if (accountTxs.Count == 0 && cardTxs.Count == 0 && linked.Count == 0) return new(0, 0);
+        if (accountTxs.Count == 0 && cardTxs.Count == 0 && linked.Count == 0 && linkedAccount.Count == 0) return new(0, 0);
 
         var context = new CategorizationContext
         {
@@ -90,8 +93,35 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
         }
 
         var (copied, waiting) = await CopyFromLinkedAsync(linked, ct);
+        var (copiedDebit, waitingDebit) = await CopyFromLinkedDebitAsync(linkedAccount, ct);
         await db.SaveChangesAsync(ct);
-        return new(categorized + copied, accountTxs.Count + cardTxs.Count - categorized + waiting);
+        return new(categorized + copied + copiedDebit, accountTxs.Count + cardTxs.Count - categorized + waiting + waitingDebit);
+    }
+
+    /// <summary>Banka kartı iadesi (hesap hareketi) orijinal banka kartı harcamasının kategorisini alır.</summary>
+    private async Task<(int Copied, int Waiting)> CopyFromLinkedDebitAsync(List<Domain.BankData.Transaction> linked, CancellationToken ct)
+    {
+        if (linked.Count == 0) return (0, 0);
+        var parentIds = linked.Select(t => t.RefundOfTransactionId!.Value).Distinct().ToList();
+        var parents = await db.Transactions.Where(t => parentIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+        var (copied, waiting) = (0, 0);
+        foreach (var t in linked)
+        {
+            var p = parents[t.RefundOfTransactionId!.Value];
+            var reason = $"iade: {DebitCardPairing.DayOf(p.OccurredAt):dd.MM.yyyy} alışverişi";
+            if (p.CategoryId is null)
+            {
+                if (t.CategoryId is not null) { t.CategoryId = null; t.CategorySource = null; t.CategoryConfidence = null; }
+                t.CategoryReason = $"{reason} (alışveriş henüz kategorisiz)";
+                waiting++;
+                continue;
+            }
+            if (t.CategoryId == p.CategoryId && t.CategorySource == CategorySource.Match && t.MerchantId == p.MerchantId) continue;
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence, t.CategoryReason, t.MerchantId) =
+                (p.CategoryId, CategorySource.Match, p.CategoryConfidence, p.CategoryLowConfidence, reason, p.MerchantId);
+            copied++;
+        }
+        return (copied, waiting);
     }
 
     /// <summary>

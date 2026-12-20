@@ -123,6 +123,10 @@ public static class CategoryRules
             case MovementType.CardRefund:
                 yield return Precise("iade", CategorySource.Rule, "kart tipi: alacak/iade");
                 yield break;
+            case MovementType.DebitPurchase when tx.Direction == "A":
+                // Orijinaline bağlanmayan banka kartı iadesi (bağlanan RefundMatcher'la orijinalin kategorisini alır).
+                yield return Precise("iade", CategorySource.Rule, "banka kartı iadesi");
+                yield break;
             case MovementType.BankFee when tx.Kind == "card":
                 yield return Precise("banka-masrafi", CategorySource.Rule, "kart tipi: banka masrafı");
                 yield break;

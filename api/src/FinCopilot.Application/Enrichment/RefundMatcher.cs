@@ -67,11 +67,66 @@ public sealed record RefundMatchResult(int Matched, int Unmatched, int Cancelled
 /// <item>Kategori orijinalinkidir: kullanıcınınki değilse silinir, <see cref="RuleCategorizer"/> orijinalden kopyalar.</item>
 /// <item>Taksitli alışverişte iadeler yansımış taksitlerin toplamına ulaştıysa (tam iade) gelecek taksitler
 /// (<c>installments</c>) iptal edilir; tahmine girmez. Önce <see cref="InstallmentLinker"/> çalışır.</item>
+/// <item>Banka kartı iadesi hesap hareketidir (<c>UYE_ISYERI_ISLEMLERI</c>, A): aynı hesaptaki banka kartı harcamasına
+/// aynı kurallarla bağlanır (<c>transactions.refund_of_transaction_id</c>); işyeri adı 2b'den ya da ayrıştırıcıdan
+/// (önce <see cref="DebitCardMatcher"/>). 09'daki iade satırı ayrıca sayılmaz.</item>
 /// </list>
 /// </summary>
 public sealed class RefundMatcher(IAppDbContext db, IOptions<MatchingOptions> options)
 {
     public async Task<RefundMatchResult> MatchAsync(Guid userId, CancellationToken ct)
+    {
+        var card = await MatchCardsAsync(userId, ct);
+        var (matched, unmatched) = await MatchDebitAsync(userId, ct);
+        await db.SaveChangesAsync(ct);
+        return new(card.Matched + matched, card.Unmatched + unmatched, card.CancelledInstallments);
+    }
+
+    private async Task<(int Matched, int Unmatched)> MatchDebitAsync(Guid userId, CancellationToken ct)
+    {
+        var accountIds = await db.Accounts.Where(a => a.UserId == userId).Select(a => a.Id).ToListAsync(ct);
+        var refunds = await db.Transactions
+            .Where(t => accountIds.Contains(t.AccountId) && t.IslTur == DebitCardMatcher.DebitPurchase && t.Direction == "A"
+                        && t.RefundOfTransactionId == null)
+            .ToListAsync(ct);
+        if (refunds.Count == 0) return (0, 0);
+
+        var window = options.Value.RefundWindowDays;
+        var from = refunds.Min(t => t.OccurredAt).AddDays(-window - 1);
+        var to = refunds.Max(t => t.OccurredAt);
+        var purchases = await db.Transactions
+            .Where(t => accountIds.Contains(t.AccountId) && t.IslTur == DebitCardMatcher.DebitPurchase && t.Direction == "B"
+                        && t.OccurredAt >= from && t.OccurredAt <= to)
+            .ToListAsync(ct);
+        var purchaseIds = purchases.Select(p => p.Id).ToList();
+        var refunded = await db.Transactions
+            .Where(t => t.RefundOfTransactionId != null && purchaseIds.Contains(t.RefundOfTransactionId.Value))
+            .GroupBy(t => t.RefundOfTransactionId!.Value)
+            .Select(g => new { Id = g.Key, Sum = g.Sum(t => t.Amount) })
+            .ToDictionaryAsync(x => x.Id, x => x.Sum, ct);
+
+        // Hesap = kart (banka kartı bağlı olduğu hesaptan harcar): CardId yerine AccountId.
+        var pairs = RefundPairing.Pair(
+            refunds.Select(t => new RefundLeg(t.Id, t.AccountId, RefundPairing.Key(t.MerchantNameClean ?? t.DescriptionRaw), t.Amount, t.Currency, t.OccurredAt)).ToList(),
+            purchases.Select(p => new RefundLeg(p.Id, p.AccountId, RefundPairing.Key(p.MerchantNameClean ?? p.DescriptionRaw), p.Amount,
+                p.Currency, p.OccurredAt, refunded.GetValueOrDefault(p.Id))).ToList(),
+            window);
+        var refundById = refunds.ToDictionary(t => t.Id);
+        var purchaseById = purchases.ToDictionary(p => p.Id);
+        foreach (var (refundId, purchaseId) in pairs)
+        {
+            var r = refundById[refundId];
+            var p = purchaseById[purchaseId];
+            r.RefundOfTransactionId = p.Id;
+            r.SpendingAt = p.SpendingAt ?? p.OccurredAt;
+            if (r.CategorySource != CategorySource.User)
+                (r.CategoryId, r.CategorySource, r.CategoryConfidence, r.CategoryLowConfidence, r.CategoryReason, r.MerchantId) =
+                    (null, null, null, false, null, null);
+        }
+        return (pairs.Count, refunds.Count - pairs.Count);
+    }
+
+    private async Task<RefundMatchResult> MatchCardsAsync(Guid userId, CancellationToken ct)
     {
         var cardIds = await db.Cards.Where(c => c.UserId == userId && c.KartTipi != "B").Select(c => c.Id).ToListAsync(ct);
         var refunds = (await db.CardTransactions
@@ -120,8 +175,6 @@ public sealed class RefundMatcher(IAppDbContext db, IOptions<MatchingOptions> op
         var cancelled = 0;
         foreach (var p in pairs.Select(x => purchaseById[x.PurchaseId]).Where(p => p.InstallmentCount > 1).DistinctBy(p => p.Id))
             cancelled += await CancelRemainingInstallmentsAsync(p, refunded[p.Id], ct);
-
-        await db.SaveChangesAsync(ct);
         return new(pairs.Count, refunds.Count - pairs.Count, cancelled);
     }
 

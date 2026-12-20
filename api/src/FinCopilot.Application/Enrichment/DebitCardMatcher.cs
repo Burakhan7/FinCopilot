@@ -11,8 +11,8 @@ namespace FinCopilot.Application.Enrichment;
 public sealed record DebitLeg(Guid Id, string HhsKod, decimal Amount, string Currency, DateTimeOffset OccurredAt);
 
 /// <summary>
-/// 2b eşleştirmesi (karar 16.12.2026, pencere D4): hesaptaki banka kartı harcaması (<c>UYE_ISYERI_ISLEMLERI</c>, B) ↔
-/// banka kartının 09 satırı (B). Aynı banka, aynı tutar ve para birimi, takvim günü farkı (TR) ≤ pencere.
+/// 2b eşleştirmesi (karar 16.12.2026, pencere D4): hesaptaki banka kartı hareketi (<c>UYE_ISYERI_ISLEMLERI</c>) ↔
+/// banka kartının 09 satırı, aynı yönde (B harcama, A iade; yönler ayrı eşlenir). Aynı banka, aynı tutar ve para birimi, takvim günü farkı (TR) ≤ pencere.
 /// <list type="number">
 /// <item>Adaylar yakınlığa göre sıralanır: önce gün farkı, sonra saat farkı. En yakın çiftler önce bağlanır; her satır
 /// en fazla bir kez.</item>
@@ -94,7 +94,7 @@ public sealed class DebitCardMatcher(IAppDbContext db, IOptions<MatchingOptions>
         var accounts = await db.Accounts.Where(a => a.UserId == userId).ToDictionaryAsync(a => a.Id, a => a.HhsKod, ct);
         var accountIds = accounts.Keys.ToList();
         var pending = await db.Transactions
-            .Where(t => accountIds.Contains(t.AccountId) && t.IslTur == DebitPurchase && t.Direction == "B"
+            .Where(t => accountIds.Contains(t.AccountId) && t.IslTur == DebitPurchase && (t.Direction == "B" || t.Direction == "A")
                         && t.MatchSource != TransactionMatchSource.Card09)
             .ToListAsync(ct);
         if (pending.Count == 0) return new(0, 0, 0);
@@ -105,14 +105,15 @@ public sealed class DebitCardMatcher(IAppDbContext db, IOptions<MatchingOptions>
         var from = pending.Min(t => t.OccurredAt).AddDays(-window - 1);
         var to = pending.Max(t => t.OccurredAt).AddDays(window + 1);
         var cardRows = cardIds.Count == 0 ? [] : await db.CardTransactions
-            .Where(m => cardIds.Contains(m.CardId) && m.MatchedTransactionId == null && m.Direction == "B"
+            .Where(m => cardIds.Contains(m.CardId) && m.MatchedTransactionId == null && (m.Direction == "B" || m.Direction == "A")
                         && m.Status == CardTransactionStatus.Posted && m.OccurredAt >= from && m.OccurredAt <= to)
             .ToListAsync(ct);
 
-        var pairs = DebitCardPairing.Pair(
-            pending.Select(t => new DebitLeg(t.Id, accounts[t.AccountId], t.Amount, t.Currency, t.OccurredAt)).ToList(),
-            cardRows.Select(m => new DebitLeg(m.Id, cards[m.CardId], m.Amount, m.Currency, m.OccurredAt)).ToList(),
-            window);
+        // İade (A) yalnız iadeyle, harcama (B) yalnız harcamayla eşleşir.
+        var pairs = new[] { "B", "A" }.SelectMany(dir => DebitCardPairing.Pair(
+            pending.Where(t => t.Direction == dir).Select(t => new DebitLeg(t.Id, accounts[t.AccountId], t.Amount, t.Currency, t.OccurredAt)).ToList(),
+            cardRows.Where(m => m.Direction == dir).Select(m => new DebitLeg(m.Id, cards[m.CardId], m.Amount, m.Currency, m.OccurredAt)).ToList(),
+            window)).ToList();
 
         var byId = pending.ToDictionary(t => t.Id);
         var cardById = cardRows.ToDictionary(m => m.Id);
@@ -148,6 +149,8 @@ public sealed class DebitCardMatcher(IAppDbContext db, IOptions<MatchingOptions>
         t.Mcc = mcc;
         t.MerchantNameClean = string.IsNullOrEmpty(merchant) ? t.MerchantNameClean : Masking.Truncate(merchant, 200);
         t.MatchSource = source;
+        t.RefundOfTransactionId = null; // işyeri bilgisi değişti: iade bağı yeniden kurulur (RefundMatcher)
+        t.SpendingAt = null;
         if (t.CategorySource == CategorySource.User) return; // kullanıcının seçimi korunur (K6)
         (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence, t.CategoryReason, t.MerchantId) =
             (null, null, null, false, null, null);

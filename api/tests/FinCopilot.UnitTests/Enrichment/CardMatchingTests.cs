@@ -33,6 +33,8 @@ public class CardPaymentRulesTests
     [InlineData("FAST - ANADOLU BANK A.S.", "ANADOLU BANK A.S.")] // başka bankanın adı
     [InlineData("HAVALE - 5412********10290", null)] // son 4 hane daha uzun bir sayının parçası
     [InlineData("EFT - TEKNOLOJI LTD STI", "TEKNOLOJI LTD STI")]
+    [InlineData("FAST - MEHMET KAYA - HESAPLARIM ARASI", "MEHMET KAYA")] // kendi adına, kart sözcüğü/son 4 yok
+    [InlineData("FAST", "MEHMET KAYA")]
     public void Other_transfers_are_not_candidates(string desc, string? party) => Assert.False(May("FAST", desc, party));
 
     [Theory]

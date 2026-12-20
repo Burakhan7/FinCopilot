@@ -94,7 +94,10 @@ public class CardMatchingTests(ApiFactory factory)
         var refundLike = Acc(u.Account, "6", 700m, D(11, 24), "FAST", "FAST - KART ODEME");
         var refund = Card(u.Card, "R1", "A", 700m, D(11, 24), "ZQX BOYNER", "5651"); // iade: MCC'li, ödeme sanılmaz
         var purchase = Card(u.Card, "S1", "B", 900m, D(11, 4), "ZQX BOYNER", "5651");
-        await AddAsync(kk, kkCard, fast, fastCard, person, personCard, twinA, twinB, twinCard, refundLike, refund, purchase);
+        // Kendi adına FAST, kart sözcüğü/son 4 yok: ödeme sayılmaz, kendi hesapları arası kalır.
+        var own = Acc(u.Account, "7", 2500m, D(11, 26), "FAST", "FAST - MEHMET KAYA - HESAPLARIM ARASI", "MEHMET KAYA");
+        var ownCard = Card(u.Card, "P5", "A", 2500m, D(11, 26, 23), "ODEMENIZ ICIN TESEKKUR EDERIZ");
+        await AddAsync(kk, kkCard, fast, fastCard, person, personCard, twinA, twinB, twinCard, refundLike, refund, purchase, own, ownCard);
 
         var result = await RunAsync(u.UserId);
 
@@ -113,6 +116,8 @@ public class CardMatchingTests(ApiFactory factory)
         Assert.Null(acc["3"].MatchSource);
         Assert.NotEqual(ccPayment, acc["3"].CategoryId); // kişiye transfer
         Assert.Null(acc["5"].MatchSource); // iki aday → eşleşme yok
+        Assert.Equal((null, CategoryCatalog.IdOf("kendi-hesaplari-arasi")), (acc["7"].MatchSource, acc["7"].CategoryId));
+        Assert.Null(card["P5"].MatchedTransactionId);
 
         // Eşleşen ödemeler harcama değil (iki taraf da transfer); 700'lük iade ödeme sanılmadı.
         var expenses = await SpendingScope.Expenses(db, u.UserId).ToListAsync();
@@ -157,6 +162,50 @@ public class CardMatchingTests(ApiFactory factory)
         var unmatched = await SpendingScope.UnmatchedRefunds(db, u.UserId).Select(m => m.IslemNo).OrderBy(x => x).ToListAsync();
         Assert.Equal(["R5", "R6"], unmatched); // gelir toplamına girmez, ayrı gösterilir
         Assert.DoesNotContain(await SpendingScope.RecurringCandidateCardRows(db, u.UserId).Select(m => m.Direction).ToListAsync(), d => d == "A");
+    }
+
+    [Fact]
+    public async Task Debit_card_refund_counts_once_and_reduces_the_purchase_category()
+    {
+        var u = await SeedAsync();
+        var debit = new Card
+        {
+            Id = Guid.NewGuid(), UserId = u.UserId, ConsentId = await ConsentOfAsync(u.Account), HhsKod = "9001", KartRef = "B1", KartTipi = "B",
+        };
+        static string Pos(string m) => $"POS ALIŞVERİŞ (YURTİÇİ) KART NO : **** İŞYERİ : {m} MUTABAKAT : 123456";
+        var buy = Acc(u.Account, "1", 800m, D(11, 3), "UYE_ISYERI_ISLEMLERI", Pos("ZQX BUTIK"));
+        var back = Acc(u.Account, "2", 800m, D(11, 8), "UYE_ISYERI_ISLEMLERI", Pos("ZQX BUTIK"));
+        back.Direction = "A";
+        var lone = Acc(u.Account, "3", 120m, D(11, 9), "UYE_ISYERI_ISLEMLERI", Pos("ZQX YOK"));
+        lone.Direction = "A";
+        var buy09 = Card(debit.Id, "D1", "B", 800m, D(11, 3), "ZQX BUTIK", "5651");
+        var back09 = Card(debit.Id, "D2", "A", 800m, D(11, 7), "ZQX BUTIK", "5651");
+        await AddAsync(debit, buy, back, lone, buy09, back09);
+
+        var result = await RunAsync(u.UserId);
+
+        Assert.Equal(2, result.Debit.Matched); // harcama B↔B, iade A↔A
+        Assert.Equal((1, 1), (result.Refunds.Matched, result.Refunds.Unmatched));
+        await using var db = factory.CreateDbContext();
+        var acc = await db.Transactions.Where(t => t.AccountId == u.Account).ToDictionaryAsync(t => t.IslNo);
+        Assert.Equal((back.Id, buy.Id), ((await db.CardTransactions.SingleAsync(m => m.Id == back09.Id)).MatchedTransactionId, acc["2"].RefundOfTransactionId));
+        var giyim = CategoryCatalog.IdOf("giyim");
+        Assert.Equal((giyim, giyim, CategorySource.Match), (acc["1"].CategoryId, acc["2"].CategoryId, acc["2"].CategorySource));
+        Assert.Equal(CategoryCatalog.IdOf("iade"), acc["3"].CategoryId);
+
+        // Tek kez: 09 satırları harcamada yok; iade alışverişin kategorisinden ve gününden düşer.
+        var expenses = await SpendingScope.Expenses(db, u.UserId).ToListAsync();
+        Assert.Equal([(buy.Id, 800m, giyim), (back.Id, -800m, giyim)],
+            expenses.OrderBy(e => e.Amount < 0).Select(e => (e.Id, e.Amount, e.CategoryId!.Value)));
+        Assert.Equal(D(11, 3), expenses.Single(e => e.IsRefund).At);
+        Assert.Empty(await SpendingScope.Income(db, u.UserId).ToListAsync()); // iade gelir değil
+        Assert.Equal([lone.Id], await SpendingScope.UnmatchedDebitRefunds(db, u.UserId).Select(t => t.Id).ToListAsync());
+    }
+
+    private async Task<Guid> ConsentOfAsync(Guid accountId)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.Accounts.Where(a => a.Id == accountId).Select(a => a.ConsentId).SingleAsync();
     }
 
     [Fact]

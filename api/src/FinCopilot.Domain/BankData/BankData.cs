@@ -60,6 +60,10 @@ public class Transaction
     public string? MerchantNameClean { get; set; }
     /// <summary>İşyeri bilgisinin kaynağı: <see cref="TransactionMatchSource"/>; yoksa null.</summary>
     public string? MatchSource { get; set; }
+    /// <summary>Banka kartı iadesinin (A) orijinal banka kartı harcaması (İP4-3d-10).</summary>
+    public Guid? RefundOfTransactionId { get; set; }
+    /// <summary>Harcama dağılımında sayıldığı an (iadede orijinalin tarihi); null = <see cref="OccurredAt"/>.</summary>
+    public DateTimeOffset? SpendingAt { get; set; }
 
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }

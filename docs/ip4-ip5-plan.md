@@ -189,7 +189,22 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
 | 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
 
-**Takvim (yol planı 2.1'in 3d-11 çıkarılmış hâli):** 17 Ara 3d-0, 3d-1 · 18 Ara 3d-2, 3d-3 · 19 Ara 3d-4, 3d-5 · 20 Ara 3d-6, 3d-7 · 21 Ara 3d-8 · 22 Ara 3d-9, 3d-10 · 23 Ara 3d-9b · 24 Ara İP4-4, İP4-5 · 25 Ara İP4-6, İP5-3 · 26 Ara İP5-4, İP5-5 · **27 Ara dondurma** (İP5-7 dondurma günü sabahı, yetişmezse İP5-5'in ardından) · 28–30 Ara yeni test seti, 3d-12, İP4-7, İP5-8 · 31 Ara–1 Oca belgeler, teslim. Sıkışırsa kesme sırası: İP5-6 → model yeniden eğitimi (MCC girdisi) → 3d-10'daki iade eşleştirmesi (KK ödemesi eşleştirmesi kesilmez).
+**Takvim (güncel, 20.12.2026; 3d-10 iki gün erken bitti):**
+
+| Gün | İş | Süre |
+|---|---|---|
+| 17–20 Ara ✅ | 3d-0 … 3d-10 | |
+| 21 Ara | 3d-9b (işyeri sözlüğü, MCC yayılımı, baraj kalibrasyonu, yoğun banka kartı senaryosu) | 1 |
+| 22 Ara | İP4-4 senkron sonrası iş (+ model yeniden eğitimi ve İP4-3c değerlendirmesinin yeniden koşusu) + İP4-5 düzenli kalem | ½ + ½ |
+| 23 Ara | İP4-6 API uçları + İP5-3 kart önerisi | ½ + ½ |
+| 24 Ara | İP5-4 KMH + İP5-5 başlangıç | ½ + ½ |
+| 25 Ara | İP5-5 bitiş | ½–1 |
+| 26 Ara | İP5-7 uyarılar + yedek | ½ + ½ |
+| **27 Ara** | **Dondurma:** tam test, hata düzeltme | 1 |
+| 28–30 Ara | Yeni test seti, 3d-12, İP4-7, İP5-8 | 3 |
+| 31 Ara–1 Oca | Belgeler, teslim | 1 |
+
+Hepsi sığıyor (½–1 gün yedek). Kayarsa yedek 26 Ara'da kullanılır, gerekirse İP5-7 dondurma sabahına kayar. Kesme sırası: İP5-6 (ertelendi) → model yeniden eğitimi (MCC girdisi) → (iade eşleştirmesi bitti, kesilmez).
 
 #### 3d-8 · Hareket tipleri
 `MovementTypeClassifier` (saf fonksiyon). Kart tarafı `islemTuru`'na dayanmaz (spesifikasyonda yok): `borcAlacak`, MCC, taksit alanları, maskeli kelime ve eşleştirmeler.
@@ -250,6 +265,9 @@ Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Ev
 - ai-service kapalıysa işlemler kategorisiz kalır ve bir sonraki çalışmada yeniden denenir. Senkron **asla** bu yüzden başarısız olmaz.
 - Docker: `docker-compose.yml`'a `ai-service` ekle. `scripts/dev-baslat.ps1` onu da başlatsın.
 - Test: integration'da `FakeAiCategorizer`. E2E'ye "senkron sonrası işlemlerin ≥%95'i kategorili" senaryosu (ai-service container'ı Testcontainers ile).
+- **Model yeniden eğitimi (20.12.2026 kararı):** Mock'ta islAmc artık her hesap hareketinde (kesin uymayana 99) ve model
+  girdisi `amc=` kullanıyor. Model yeniden eğitilince İP4-3c değerlendirmesi yeniden koşulur; `docs/degerlendirme/ip4-sonuclar.md`'de
+  eski model ve yeni (99'lu) model sonuçları yan yana yazılır.
 - Commit: `api: senkron sonrası kategorizasyon işi ve ai-service istemcisi`
 
 ### İP4-5 · Tekrarlayan kalem tespiti (.NET, K5)
