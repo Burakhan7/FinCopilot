@@ -161,7 +161,8 @@ class Simulator:
     # ---------- hesap hareketi
     def acc_tx(self, ref: str, when: datetime, amount: D, brc: str, islTur: str, desc: str, *,
                islAmc=None, kanal="K", karsi=None, karsi_iban=None, ohk_msj=None, force=False,
-               label: str | None = None, group: str | None = None) -> bool:
+               label: str | None = None, group: str | None = None, plain: str | None = None) -> bool:
+        """`plain`: banka metni (`desc`) yerine eğitim verisine yazılacak çıplak açıklama (iç alan `_plain`)."""
         acc = self.accounts[ref]
         amount = q(amount)
         if amount <= 0:
@@ -177,7 +178,7 @@ class Simulator:
             "prBrm": acc.meta["currency"], "islGrckZaman": when, "kanal": kanal, "brcAlc": brc,
             "islTur": islTur, "islAmc": islAmc, "islAcklm": desc, "ohkMsj": ohk_msj,
             "karsiUnvan": karsi, "karsiIban": karsi_iban, "gnclBky": q(acc.balance),
-            "_label": label, "_group": group or desc,
+            "_label": label, "_group": group or desc, "_plain": plain or desc,
         })
         return True
 
@@ -213,7 +214,7 @@ class Simulator:
             acc_ref = self.debit_cards[ref]["linked_account"]
             desc = pos_text(merchant, online, when) if self.debit_cards[ref].get("pos_text") else merchant
             ok = self.acc_tx(acc_ref, when, amount_try, "B", "UYE_ISYERI_ISLEMLERI", desc, kanal="D",
-                             label=label, group=group)
+                             label=label, group=group, plain=merchant)
             if ok:
                 self.debit_movement(ref, self.accounts[acc_ref].txs[-1], merchant, label, group)
             return ok
@@ -301,7 +302,9 @@ class Simulator:
         self.events(d, m)
         self.spending(d)
         for ref, card in self.cards.items():
-            if d.day == min(card.meta["statement_day"], calendar.monthrange(d.year, d.month)[1]):
+            # Ekstre kesim günü bitince kesilir (o günün işlemleri dahil): simülasyonun son günü (bugün) kesim
+            # günüyse ekstre henüz yok, ertesi gün oluşur. Yoksa günün henüz olmamış hareketleri ekstreye girerdi.
+            if d.day == min(card.meta["statement_day"], calendar.monthrange(d.year, d.month)[1]) and d < self.end:
                 self.statement(ref, d)
         self.card_payments(d, m)
 

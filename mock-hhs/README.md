@@ -45,7 +45,7 @@ ve kuralları (1 ay sınırı, günde 4 sistem sorgusu, rıza iptali) dener.
 ### Etiketli eğitim verisi (ai-service)
 
 ```bash
-python scripts/export_labels.py      # → ../ai-service/data/labels_synthetic.csv
+python scripts/export_labels.py      # → ../ai-service/data/labels_synthetic.csv (+ labels_bankformat.csv)
 ```
 
 Üreteç her hareketin gerçek kategorisini (backend K1 slug'ı) ve açıklamanın üretildiği şablonu iç alanlarda

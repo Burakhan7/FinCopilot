@@ -20,7 +20,7 @@ app/model.py         model yükleme + karşılaştırma modeli (TF-IDF + Logisti
 app/categories.py    K1 kategori listesi (.NET CategoryCatalog ile aynı slug'lar)
 train/               veri okuma, çoğaltma (lexicon.py, augment.py), train_bert.py (varsayılan), train.py (TF-IDF)
 eval/                evaluate.py (rapor), bilge.py (karşılaştırma modeli), test_set.py (anonimlik denetimi)
-data/                labels_synthetic.csv, augment_names.csv, dev_manual.csv, test_real.template.csv
+data/                labels_synthetic.csv, labels_bankformat.csv, augment_names.csv, dev_manual.csv, test_real.template.csv
 models/              berturk/ (git'e girmez; eğitimle üretilir)
 ```
 
@@ -103,6 +103,9 @@ Zincirler modele tahmin ettirilmez, .NET'teki `MerchantCatalog` tanır. İki kay
 Eğitim verisi (deterministik, `train/dataset.py`):
 
 - `data/labels_synthetic.csv`: `mock-hhs/scripts/export_labels.py` üretir. Etiket üretecin bildiği gerçek kategori.
+  Banka kartı harcaması çıplak işyeri adıyla (.NET modele `BankDescriptionParser`'ın ayrıştırdığı adı gönderir).
+- `data/labels_bankformat.csv`: aynı betik; banka metniyle gelen banka kartı satırları (Mock'ta Marmara). Yalnız
+  ayrıştırıcı/kural değerlendirmesi için, eğitimde kullanılmaz.
 - `train/lexicon.py` + `train/augment.py`: sektör sözlüğü ad kökleriyle birleşip POS biçimine sokulur; kişilerle ve
   kurumlarla havale-EFT-FAST satırları.
 - `data/augment_names.csv`: kategori başına gerçekçi işyeri adları (1016). Aralık 2026'da bir kez Gemini ile üretildi

@@ -41,7 +41,7 @@ def test_labels_do_not_leak_into_api():
 
 def test_export_rows_match_known_cases():
     rows = list(rows_for("10000000214", END))
-    assert set(rows[0]) == set(COLUMNS) | {"mcc"}  # mcc yalnız --mcc ile yazılır
+    assert set(rows[0]) == set(COLUMNS) | {"mcc", "_bank"}  # mcc yalnız --mcc ile; _bank → labels_bankformat.csv
     cards = [r for r in rows if r["kind"] == "card" and r["islTur"] == "ALISVERIS"]
     assert cards and all(len(r["mcc"]) == 4 for r in cards)
     by_desc = {}
@@ -65,3 +65,14 @@ def test_person_rent_purpose_code_is_mostly_set_and_otherwise_99():
     assert set(codes) == {"01", "99"}
     assert 0.5 <= codes.count("01") / len(codes) <= 0.9
     assert all(t["islAcklm"].endswith("- kira") for t in rent)
+
+
+def test_training_export_uses_plain_merchant_and_bank_text_only_in_its_own_rows():
+    """Eğitim satırında banka kartı harcaması çıplak işyeri adıyla (.NET modele ayrıştırılmış adı gönderir);
+    banka metni yalnız `_bank` alanında (labels_bankformat.csv)."""
+    rows = [r for t in PERSONAS for r in rows_for(t, END)]
+    debit = [r for r in rows if r["islTur"] == "UYE_ISYERI_ISLEMLERI"]
+    assert debit and not any("POS ALIŞVERİŞ" in r["description"] for r in rows)
+    bank = [r for r in debit if r["_bank"] != r["description"]]
+    assert bank and all(f"İŞYERİ : {r['description']} MUTABAKAT : " in r["_bank"] for r in bank)
+    assert all(r["_bank"] == r["description"] for r in rows if r["kind"] == "account" and r not in bank)

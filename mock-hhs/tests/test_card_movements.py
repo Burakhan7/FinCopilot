@@ -184,3 +184,15 @@ def test_preauth_settles_with_a_lower_amount(monkeypatch):
         assert no not in {m["islemNo"] for m in card_period(card, 99, later)["items"]}
     monkeypatch.setattr(config, "PROVISION_PREAUTH_RATE", 0.0)
     assert not [m for m in card_period(card, 99, now)["items"] if m.get("_preauth")]
+
+
+def test_statement_is_cut_at_the_end_of_the_cut_day():
+    """Kesim günü (K9003-MK-01: 20) ekstre henüz yok, günün hareketleri dönem içinde; ertesi gün ekstre o günü kapsar."""
+    from datetime import date
+    from app.generator.store import simulate
+    cut = date(2026, 12, 20)
+    assert dataset(MEHMET).cards["K9003-MK-01"].meta["statement_day"] == cut.day
+    on_cut = simulate(MEHMET, cut).cards["K9003-MK-01"]
+    after = simulate(MEHMET, cut + timedelta(days=1)).cards["K9003-MK-01"]
+    assert on_cut.statements[-1]["hesapKesimTarihi"] < cut
+    assert after.statements[-1]["hesapKesimTarihi"] == cut

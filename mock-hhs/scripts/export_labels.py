@@ -9,6 +9,10 @@ API yanıtları değişmez. Aynı bitiş günleri → aynı CSV (üreteç determ
     python scripts/export_labels.py --ends 2026-12-01 2026-06-01 --out labels.csv
     python scripts/export_labels.py --mcc --out labels_mcc.csv  # + kart MCC'si (RuleEval MCC karşılaştırması)
 
+Eğitim dosyasında banka kartı harcamasının açıklaması çıplak işyeri adıdır (.NET modele ayrıştırılmış adı gönderir);
+banka metniyle gelen satırlar (Marmara, `pos_text`) ayrıca `labels_bankformat.csv`'ye (çıktının yanına) banka metniyle
+yazılır: ayrıştırıcı ve kurallar için değerlendirme dosyası, eğitimde kullanılmaz.
+
 Sütunlar: persona, kind (account/card), description, counterparty, islTur, islAmc, direction, kanal, amount,
 label, group (`--mcc` ile sonuna `mcc`: kart hareketinin satıcı kategori kodu; eğitim verisi varsayılan biçimde kalır). Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
 (UYE_ISYERI_ISLEMLERI, ÖHVPS'deki gibi).
@@ -39,7 +43,7 @@ def rows_for(tckn: str, end: date):
     for acc in sim.accounts.values():
         for tx in acc.txs:
             yield {
-                "persona": persona, "kind": "account", "description": tx["islAcklm"],
+                "persona": persona, "kind": "account", "description": tx["_plain"], "_bank": tx["islAcklm"],
                 "counterparty": tx["karsiUnvan"] or "", "islTur": tx["islTur"], "islAmc": tx["islAmc"] or "",
                 "direction": tx["brcAlc"], "kanal": tx["kanal"], "amount": amt(tx["islTtr"]),
                 "label": tx["_label"], "group": tx["_group"], "mcc": "",
@@ -75,6 +79,14 @@ def main(argv=None) -> int:
                            extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
+    bank = [{**r, "description": r["_bank"]} for r in rows if r.get("_bank", r["description"]) != r["description"]]
+    bank_out = args.out.with_name("labels_bankformat.csv")
+    with bank_out.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS + (["mcc"] if args.mcc else []), lineterminator="\n",
+                           extrasaction="ignore")
+        w.writeheader()
+        w.writerows(bank)
+    print(f"banka metinli {len(bank)} satır: {bank_out}")
     labels = sorted({r["label"] for r in rows})
     print(f"{len(rows)} satır, {len(labels)} kategori, {len({r['group'] for r in rows})} grup: {args.out}")
     return 0
