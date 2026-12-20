@@ -11,7 +11,9 @@ API yanıtları değişmez. Aynı bitiş günleri → aynı CSV (üreteç determ
 
 Eğitim dosyasında banka kartı harcamasının açıklaması çıplak işyeri adıdır (.NET modele ayrıştırılmış adı gönderir);
 banka metniyle gelen satırlar (Marmara, `pos_text`) ayrıca `labels_bankformat.csv`'ye (çıktının yanına) banka metniyle
-yazılır: ayrıştırıcı ve kurallar için değerlendirme dosyası, eğitimde kullanılmaz.
+yazılır: ayrıştırıcı ve kurallar için değerlendirme dosyası, eğitimde kullanılmaz. Senaryo kullanıcıları
+(`scenario`, ör. iade senaryosu) eğitim dosyasına girmez; iade satırları `labels_refunds.csv`'ye (etiket: eşleşen iadede
+orijinal alışverişin kategorisi, alışverişi olmayanda `iade`).
 
 Sütunlar: persona, kind (account/card), description, counterparty, islTur, islAmc, direction, kanal, amount,
 label, group (`--mcc` ile sonuna `mcc`: kart hareketinin satıcı kategori kodu; eğitim verisi varsayılan biçimde kalır). Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
@@ -67,7 +69,8 @@ def main(argv=None) -> int:
     ap.add_argument("--mcc", action="store_true", help="kart MCC sütununu ekle")
     args = ap.parse_args(argv)
 
-    rows = [r for end in args.ends for tckn in PERSONAS for r in rows_for(tckn, date.fromisoformat(end))]
+    main_personas = [t for t, p in PERSONAS.items() if not p.get("scenario")]
+    rows = [r for end in args.ends for tckn in main_personas for r in rows_for(tckn, date.fromisoformat(end))]
     missing = [r for r in rows if not r["label"]]
     if missing:
         print(f"Etiketsiz {len(missing)} hareket var, örnek: {missing[0]}", file=sys.stderr)
@@ -87,6 +90,15 @@ def main(argv=None) -> int:
         w.writeheader()
         w.writerows(bank)
     print(f"banka metinli {len(bank)} satır: {bank_out}")
+    refunds = [r for end in args.ends for t, p in PERSONAS.items() if p.get("scenario")
+               for r in rows_for(t, date.fromisoformat(end)) if r["kind"] == "card" and r["islTur"] == "IADE"]
+    refund_out = args.out.with_name("labels_refunds.csv")
+    with refund_out.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS + (["mcc"] if args.mcc else []), lineterminator="\n",
+                           extrasaction="ignore")
+        w.writeheader()
+        w.writerows(refunds)
+    print(f"iade {len(refunds)} satır: {refund_out}")
     labels = sorted({r["label"] for r in rows})
     print(f"{len(rows)} satır, {len(labels)} kategori, {len({r['group'] for r in rows})} grup: {args.out}")
     return 0

@@ -207,4 +207,52 @@ PERSONAS = {
             {"type": "idle_boost", "account": "A9002-ZD-01", "months": [2, 3, 4], "label": "serbest-gelir", "extra_income": D("55000")},
         ],
     },
+    # ------------------------------------------------------------------ Deniz (iade senaryosu)
+    # Ana veriyi değiştirmeyen ayrı senaryo (İP4-3d-10): iadeler, taksitli alışverişin iadesi, başka bankadan FAST ile
+    # kart ödemesi. `scenario`: eğitim dışa aktarımına girmez; iade satırları labels_refunds.csv'ye yazılır.
+    "10000000528": {
+        "name": "Deniz Arslan", "password": "Test1234", "birth_date": "1994-05-30", "scenario": "iade",
+        "phone": "+90536*****28", "city": "Izmir", "job": "Satış temsilcisi",
+        "declared_monthly_income": D("50000"), "card_years": 3,
+        "accounts": [
+            {"bank": "9001", "ref": "A9001-DA-01", "product": "Vadesiz TL", "hspTip": "VADESIZ",
+             "currency": "TRY", "opened": "2019-04-02", "initial": D("40000"), "kmh_limit": D("0"), "sube": "KONAK/IZMIR"},
+        ],
+        "cards": [
+            {"bank": "9002", "ref": "K9002-DA-01", "product": "Gold Kart", "kartTipi": "K", "kartSema": "M",
+             "last4": "6620", "limit": D("90000"), "statement_day": 15, "pay_from": "A9001-DA-01",
+             "pay_via": "FAST", "pay_to": "EGE BANK A.S.", "annual_fee": D("0"), "annual_fee_month": None},
+        ],
+        "incomes": [
+            {"account": "A9001-DA-01", "amount": D("50000"), "day": 1, "jitter": 0, "islTur": "EFT", "islAmc": "05",
+             "label": "maas", "from": "KORFEZ DAGITIM AS", "desc": "MAAS ODEMESI"},
+        ],
+        "fixed": [],
+        "subscriptions": [],
+        "spending": {
+            "market": (10, D("1.3"), 0.20, {"K9002-DA-01": 1}),
+            "yeme_icme": (10, D("1.0"), 0.30, {"K9002-DA-01": 1}),
+            "ulasim": (4, D("0.8"), 0.20, {"K9002-DA-01": 1}),
+        },
+        "events": [
+            # aynı ay tam iade
+            {"type": "purchase_refund", "card": "K9002-DA-01", "month": 10, "day": 3, "label": "giyim",
+             "merchant": "LC WAIKIKI ALSANCAK", "amount": D("2400"), "refunds": [(4, D("2400"))]},
+            # iki parça kısmi iade
+            {"type": "purchase_refund", "card": "K9002-DA-01", "month": 10, "day": 12, "label": "giyim",
+             "merchant": "BOYNER KONAK", "amount": D("3000"), "refunds": [(2, D("1200")), (6, D("800"))]},
+            # sonraki aya düşen iade
+            {"type": "purchase_refund", "card": "K9002-DA-01", "month": 10, "day": 27, "label": "ev-yasam",
+             "merchant": "KOCTAS BORNOVA", "amount": D("1800"), "refunds": [(9, D("1800"))]},
+            # 6 taksitli alışverişin 2. ayında tam iade: kalan taksitler iptal
+            {"type": "purchase_refund", "card": "K9002-DA-01", "month": 9, "day": 5, "label": "elektronik",
+             "merchant": "TEKNOSA KARSIYAKA", "amount": D("12000"), "n": 6, "refunds": [(35, "posted")]},
+            # süren taksit planı (karşılaştırma için)
+            {"type": "installment", "card": "K9002-DA-01", "month": 10, "day": 20, "label": "ev-yasam",
+             "merchant": "IKEA BORNOVA", "total": D("9000"), "n": 6},
+            # alışverişi olmayan iade (eşleşmez)
+            {"type": "refund_only", "card": "K9002-DA-01", "month": 11, "day": 8, "merchant": "AMAZON.COM.TR",
+             "amount": D("450"), "mcc": "5999"},
+        ],
+    },
 }

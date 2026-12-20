@@ -69,7 +69,7 @@ def test_purchases_have_mcc_and_description_is_merchant_only():
         for card in dataset(tckn).cards.values():
             for mv in card.movements:
                 out = map_card_tx(mv)
-                if mv["_kind"] in PURCHASE_KINDS:
+                if mv["_kind"] in PURCHASE_KINDS | {"IADE"}:  # iade alışverişin MCC'si ve işyeri adıyla gelir
                     assert len(out["saticiKategoriKodu"]) == 4 and out["saticiKategoriKodu"].isdigit()
                     assert out["islemAciklamasi"] == mv["islemAciklama"]
                 else:
@@ -196,3 +196,40 @@ def test_statement_is_cut_at_the_end_of_the_cut_day():
     after = simulate(MEHMET, cut + timedelta(days=1)).cards["K9003-MK-01"]
     assert on_cut.statements[-1]["hesapKesimTarihi"] < cut
     assert after.statements[-1]["hesapKesimTarihi"] == cut
+
+
+DENIZ = "10000000528"
+
+
+def test_refund_scenario():
+    """İade senaryosu (İP4-3d-10): tam, iki parça kısmi, sonraki aya düşen, taksitlinin 2. ayında tam iade ve
+    alışverişi olmayan iade; iade alışverişin adı ve MCC'siyle, tutarı dönem borcundan düşer."""
+    card = dataset(DENIZ).cards["K9002-DA-01"]
+    refunds = [m for m in card.movements if m["_kind"] == "IADE"]
+    assert all(m["borcAlacak"] == "A" and m["mcc"] for m in refunds)
+    by = {}
+    for m in refunds:
+        by.setdefault(m["islemAciklama"], []).append(m["islemTutari"])
+    buys = {m["islemAciklama"]: m for m in card.movements if m["borcAlacak"] == "B" and m["islemAciklama"] in by}
+    assert by["BOYNER KONAK"] == [D("1200"), D("800")]
+    assert sum(by["LC WAIKIKI ALSANCAK"]) == buys["LC WAIKIKI ALSANCAK"]["islemTutari"]
+    assert "AMAZON.COM.TR" not in buys
+    koctas = next(m for m in refunds if m["islemAciklama"] == "KOCTAS BORNOVA")
+    assert koctas["islemTarihi"].month != buys["KOCTAS BORNOVA"]["islemTarihi"].month
+    # Taksitli: yansımış iki taksit iade edildi, kalan dört taksit hiçbir dönemde yok, plan kalktı.
+    teknosa = [m for m in card.movements if m["islemAciklama"] == "TEKNOSA KARSIYAKA"]
+    assert sorted(m["taksitDonemi"] for m in teknosa if m["borcAlacak"] == "B") == [1, 2]
+    assert by["TEKNOSA KARSIYAKA"] == [D("4000.00")]
+    assert [p.merchant for p in card.plans] == ["IKEA BORNOVA"]
+    now = datetime.now(TR_TZ)
+    future = [m for j in range(1, 19) for m in card_period(card, j, now)["items"]]
+    assert future and all(m["islemAciklama"] == "IKEA BORNOVA" for m in future)
+
+
+def test_card_paid_by_fast_from_another_bank():
+    acc = dataset(DENIZ).accounts["A9001-DA-01"]
+    pays = [t for t in acc.txs if t["_label"] == "kredi-karti-odemesi"]
+    assert pays and all(t["islTur"] == "FAST" and t["karsiUnvan"] == "EGE BANK A.S." for t in pays)
+    card = dataset(DENIZ).cards["K9002-DA-01"]
+    lines = {m["islemTutari"] for m in card.movements if m["_kind"] == "ODEME"}
+    assert {t["islTtr"] for t in pays} == lines

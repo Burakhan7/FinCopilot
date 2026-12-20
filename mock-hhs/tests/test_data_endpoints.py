@@ -141,7 +141,7 @@ def test_bddk_limit_cap_and_min_payment(tckn):
 
 
 def test_scenarios_present():
-    ayse, mehmet, zeynep = (dataset(t) for t in PERSONAS)
+    ayse, mehmet, zeynep = (dataset(t) for t in ("10000000146", "10000000214", "10000000382"))
     # Ayşe: gecikmeli ödeme ve sadece asgari ödeme → faiz satırı
     assert any(m["_kind"] == "FAIZ" for m in ayse.cards["K9001-AY-01"].movements)
     assert any(m["toplamTaksitSayisi"] == 6 for m in ayse.cards["K9001-AY-01"].movements)

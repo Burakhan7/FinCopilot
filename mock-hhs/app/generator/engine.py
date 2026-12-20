@@ -120,6 +120,7 @@ class Simulator:
         self.debit_movements: dict[str, list] = {r: [] for r in self.debit_cards}
         self.districts = DISTRICTS[persona["city"]]
         self.irregular_plan: dict = {}
+        self.refund_purchases: dict[int, date] = {}  # iade senaryosu: olay → alışveriş günü
         self._check_limits()
 
     # ---------- yardımcılar
@@ -243,6 +244,28 @@ class Simulator:
             "borcAlacak": "B", "_label": label, "_group": group or merchant,
         })
         return True
+
+    def card_refund(self, ref: str, when: datetime, amount: D | None, merchant: str, *, mcc: str | None,
+                    label: str, group: str | None = None, plan: InstallmentPlan | None = None):
+        """Kart iadesi (A): işyeri adı ve MCC alışverişinkiyle aynı; tutar dönem borcundan düşer.
+
+        Taksitli alışverişin iadesinde (`plan`) yansımış taksitler (kesilmiş + dönem içindeki satır) iade edilir, kalan
+        taksitler iptal olur: plan kalkar, 08'deki gelecek dönem taksitleri ve `kalanToplamTaksitTutari` düşer. Dönem
+        içindeki taksit satırı plan kalktığı için ekstreye dönem içi borç olarak girer. Gerçek bankanın davranışı
+        doğrulanmalı (README)."""
+        card = self.cards[ref]
+        if plan is not None:
+            amount = plan.per * (plan.billed + 1)
+            card.unbilled += plan.per
+            card.plans.remove(plan)
+        amount = q(amount)
+        card.unbilled -= amount
+        card.movements.append({
+            "islemNo": self.next_no(when.date()), "islemTarihi": when, "islemTutari": amount, "islemParaBirimi": "TRY",
+            "_kind": "IADE", "islemAciklama": merchant, "internet": False, "dovizBilgisi": None, "mcc": mcc,
+            "toplamTaksitTutari": None, "toplamTaksitSayisi": None, "taksitDonemi": None,
+            "referansNo": None, "borcAlacak": "A", "_label": label, "_group": group or merchant,
+        })
 
     def installment_line(self, ref: str, p: InstallmentPlan, k: int, when: datetime):
         """Taksitli alışverişin k. taksiti (k ≥ 2): yansıyacağı dönemin başında ayrı satır."""
@@ -432,6 +455,10 @@ class Simulator:
                                        islemTuru="YURTDISI_ALISVERIS",
                                        fx={"orijinalTutar": orig, "orijinalParaBirimi": e["currency"], "kur": rate},
                                        label=e["labels"][merchant])
+            elif t == "purchase_refund":
+                self.purchase_refund(e, d, m)
+            elif t == "refund_only" and m == e["month"] and d.day == e["day"]:
+                self.card_refund(e["card"], self.ts(d, 10, 18), e["amount"], e["merchant"], mcc=e["mcc"], label="iade")
             elif t == "duplicate_charge" and m == e["month"] and d.day == e["day"]:
                 when = self.ts(d, 12, 18)
                 self.card_purchase(e["card"], when, e["amount"], e["merchant"], online=True, label=e["label"])
@@ -444,6 +471,24 @@ class Simulator:
                 self.acc_tx(e["account"], self.ts(d, 10, 16), e["extra_income"], "A", "EFT",
                             "EFT - MAVI DUZ TASARIM AS - kurumsal kimlik projesi", islAmc="06", kanal="D",
                             label=e["label"])
+
+    def purchase_refund(self, e: dict, d: date, m: int):
+        """Alışveriş ve iadeleri (iade senaryosu): `refunds` = [(alışverişten kaç gün sonra, tutar | "posted"), …];
+        "posted" taksitli alışverişte yansımış taksitlerin tamamı (tam iade, kalan taksitler iptal)."""
+        card = self.cards[e["card"]]
+        if m == e["month"] and d.day == e["day"]:
+            self.card_purchase(e["card"], self.ts(d, 11, 19), e["amount"], e["merchant"], taksit=e.get("n"), label=e["label"])
+            self.refund_purchases[id(e)] = d
+        bought = self.refund_purchases.get(id(e))
+        if bought is None:
+            return
+        for days, amount in e["refunds"]:
+            if d != bought + timedelta(days=days):
+                continue
+            plan = next((p for p in card.plans if p.merchant == e["merchant"] and p.purchase_date == bought), None)
+            mv = next(x for x in card.movements if x["islemAciklama"] == e["merchant"] and x["borcAlacak"] == "B")
+            self.card_refund(e["card"], self.ts(d, 10, 18), None if amount == "posted" else amount, e["merchant"],
+                             mcc=mv["mcc"], label=e["label"], plan=plan if amount == "posted" else None)
 
     # ---------- rastgele harcamalar
     def spending(self, d: date):
@@ -534,8 +579,11 @@ class Simulator:
             if amount <= 0:
                 continue
             when = self.ts(d, 9, 21)
-            if self.acc_tx(card.meta["pay_from"], when, amount, "B", "KK_ODEMESI",
-                           f"KREDI KARTI ODEMESI {card.meta['product'].upper()} ****{card.meta['last4']}", kanal="K",
+            via = card.meta.get("pay_via")  # başka bankadan FAST ile ödeme: alıcı kartın bankası
+            if self.acc_tx(card.meta["pay_from"], when, amount, "B", via or "KK_ODEMESI",
+                           f"{via} - {card.meta['pay_to']} - KART ODEME" if via
+                           else f"KREDI KARTI ODEMESI {card.meta['product'].upper()} ****{card.meta['last4']}",
+                           kanal="I" if via else "K", karsi=card.meta.get("pay_to"),
                            label="kredi-karti-odemesi", group="KREDI KARTI ODEMESI"):
                 st["odenen"] = amount
                 st["odemeTarihi"] = d

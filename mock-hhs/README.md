@@ -100,6 +100,7 @@ Faiz, asgari ödeme, limit tavanı ve vergiler BDDK/TCMB parametrelerinden gelir
 | Ayşe Yılmaz (10000000146) | 22, öğrenci, Manisa. Kafe maaşı + aile harçlığı + burs, yurt | Taksitli yenilenmiş telefon (6 taksit), 3 gün gecikmeli ödeme, sadece asgari ödeme → faiz, abonelik zammı, ay sonu sıkışıklığı |
 | Mehmet Kaya (10000000214) | 34, yazılımcı, İstanbul. Maaş (ayın 15'i, `islAmc=05`), kira (`01`), aidat (`11`) | İki kart arasında 15 gün kesim farkı, KMH kullanırken diğer bankada atıl para, 12 taksitli TV, EFT ücreti, hesap işletim ücreti, %40 asgari ödeme (limit > 100.000) |
 | Zeynep Demir (10000000382) | 29, serbest tasarımcı, İzmir. Düzensiz müşteri ödemeleri, Bağ-Kur, geçici vergi | Kodsuz kira (örüntüyle bulunmalı), USD abonelikler + Adobe zammı, Amsterdam'da EUR harcama, mükerrer çekim, aylarca atıl kalan yüksek bakiye, KMH |
+| Deniz Arslan (10000000528) — *senaryo* | İade senaryosu (İP4-3d-10); eğitim dışa aktarımına girmez. Hesap Anadolu, kredi kartı Ege | Aynı ay tam iade, iki parça kısmi iade, sonraki aya düşen iade, 6 taksitlinin 2. ayında tam iade (kalan taksitler iptal), alışverişi olmayan iade, kart başka bankadan FAST ile ödenir |
 
 Tüm profil, hesap, kart, limit ve hesap kesim günleri: `GET /_mock/info`
 
