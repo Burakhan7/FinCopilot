@@ -121,6 +121,17 @@ Birleştirme formülü, çelişki cezası ve sabitler bir başlangıç önerisid
   - `api: baraj kalibrasyonu için RuleEval modu`
   - `docs: eski aylar kategorizasyon kararları ve kalibrasyon sonucu`
 
+## 7b. Uygulama notları (20.12.2026)
+- Anahtar ayrı bir normalizer değil, `DescriptionNormalizer` (`MerchantKey.Of`): .NET ve ai-service aynı kuralı
+  kullanıyor, ikinci bir kural seti eklenmedi. `MerchantKeyNormalizer`/`MccPropagator`/`FusionCalibrationQuery` ayrı
+  sınıf olmadı: öğrenme `MerchantDictionaryLearner` (`MatchingPipeline`'da 2b'den hemen sonra), yayılım `CategoryRules`
+  içinde bir kanıt (`SpreadMcc`: tam → `Mcc` grubu 0,90, bulanık → ad grubu 0,75; ödeme kuruluşu adı varsa 0,50),
+  sözlük `RuleCategorizer`'da yüklenir (yalnız aranan anahtarlar ve aynı ilk sözcüklüler, çakışanlar hariç).
+- 4.5: `RuleCategorizer` kategorisizlerle birlikte `fusion` kaynaklı MCC'siz banka kartı satırlarını da yeniden
+  değerlendirir. Kategori yalnız güven yükselirse değişir. Bir satır sözlüğe bir kez katılır (`transactions.dictionary_learned`).
+- Kalibrasyon grafiği PNG değil SVG: RuleEval bağımlılıksız yazıyor, GitHub'da görüntüleniyor.
+- Kalibrasyon sonucu: [degerlendirme/ip4-3d-9b-kalibrasyon.md](degerlendirme/ip4-3d-9b-kalibrasyon.md).
+
 ## 8. Doğrulanması gerekenler
 - Banka metninde işyeri ya da terminal numarası bulunuyor mu, bankadan bankaya değişiyor mu?
 - Aynı işyerinin hesap hareketinde ve 09'da farklı yazılması ne sıklıkla oluyor (kısaltma, şube eki)?

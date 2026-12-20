@@ -184,7 +184,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
 | 3d-8 ✅ | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 → A (sabit tablo, config), geçici baraj 0,60, `category_low_confidence` sütunu (18.12.2026) | |
 | 3d-9 ✅ | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 → 2b ±1 takvim günü (TR), KK ödemesi ±2, iade 90 gün (`Matching:*`); kalıplar kod tablosunda (banka kodu isteğe bağlı); Mock 9003 banka kartı hesap satırında banka metni | |
-| 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda) | |
+| 3d-9b ✅ | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda); kalibrasyon sonucu [degerlendirme/ip4-3d-9b-kalibrasyon.md](degerlendirme/ip4-3d-9b-kalibrasyon.md): Mock'a göre 0,55, kapsam 0,60 ile aynı → 0,60 korunması önerildi (Burakhan'a soruldu) | |
 | 3d-10 ✅ | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon (3d-5b'de) | D1, D4; tasarım 20.12.2026 (KK ödemesi bankalar arası + korumalar, iade orijinalin kategorisinde eksi gider ve döneminde, taksit her dönem kendi taksiti; Mock iade senaryosu ayrı kullanıcıda) | |
 | ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
 | 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
@@ -193,8 +193,8 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 
 | Gün | İş | Süre |
 |---|---|---|
-| 17–20 Ara ✅ | 3d-0 … 3d-10 | |
-| 21 Ara | 3d-9b (işyeri sözlüğü, MCC yayılımı, baraj kalibrasyonu, yoğun banka kartı senaryosu) | 1 |
+| 17–20 Ara ✅ | 3d-0 … 3d-10, 3d-9b (bir gün erken) | |
+| 21 Ara | Yedek (9b açık sorularının cevabına göre ayar) + İP4-4 başlangıç | |
 | 22 Ara | İP4-4 senkron sonrası iş (+ model yeniden eğitimi ve İP4-3c değerlendirmesinin yeniden koşusu) + İP4-5 düzenli kalem | ½ + ½ |
 | 23 Ara | İP4-6 API uçları + İP5-3 kart önerisi | ½ + ½ |
 | 24 Ara | İP5-4 KMH + İP5-5 başlangıç | ½ + ½ |

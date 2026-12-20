@@ -73,6 +73,12 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **MCC → kategori tablosu (İP4-3d-7):** kod tanımları ISO 18245 / Visa Merchant Data Standards Manual / Mastercard Quick Reference Booklet; karşılaştırma kamuya açık birleşik listeyle ([greggles/mcc-codes](https://github.com/greggles/mcc-codes), kamu malı). Kesin kodların Türkiye'deki kategori eşlemesi bizim yorumumuz: 5462 fırın → yeme-içme, 5441 şekerci → market, 5722 beyaz eşya → ev-yaşam, 4112 yolcu treni → ulaşım, hava yolu (4511, 3000–3299) → ulaşım (Mock etiketi ve işyeri listesiyle aynı, 18.12.2026), 4900 → fatura (alt kategori kurumdan). Geniş tutulanlar (ipucu, karar vermez): 7997 spor kulübü (Mock'ta abonelik), 5942 kitapçı ve 5943 kırtasiye (eğitim/diğer belirsiz), 5734 yazılım, 4812 telefon satışı (operatör faturası da olabilir), 9399 kamu hizmeti. Kaynakta olmayan 5552 (elektrikli araç şarjı) eklenmedi. Gerçek bankaların aynı işyerine hangi kodu verdiği doğrulanmalı (`api/src/FinCopilot.Domain/Enrichment/MccCatalog.cs`).
 - **Kart hareket tipi (İP4-3d-8):** ÖHVPS 09'da işlem türü yok; kart ödemesi alacak satırındaki ödeme sözcüğünden (ODEME, ODEMENIZ, TESEKKUR), banka masrafı MCC'siz borç satırındaki FAIZ/KOMISYON/BSMV/KKDF/UCRET sözcüğünden ya da maskeli biçiminden ("***Z", "****"), nakit çekim MCC 6010/6011'den bulunuyor. Gerçek bankaların bu satırlarda hangi metni ve MCC'yi gönderdiği doğrulanmalı (`MovementTypeClassifier`).
 - **Ödeme kuruluşu adları (İP4-3d-7):** `Enrichment:PaymentFacilitators` (IYZICO, IYZ, PAYTR, PARAM, PAPARA, SIPAY, PAYU, MOKA); açıklamada ayrı kelime olarak geçerse MCC güveni 0,50'ye düşer. PF üzerinden geçen işlemde MCC'nin alt işyerinin mi kuruluşun mu olduğu doğrulanmalı.
+- **İşyeri sözlüğü ve MCC yayılımı (İP4-3d-9b):** anahtar banka metninden ayrıştırılan işyeri adının normalize hali
+  (`MerchantKey`, ilçe/il, rakam blokları, `TR` atılır). Teşhis setinde banka metninde terminal/işyeri numarası yok,
+  `MUTABAKAT` işleme özgü. Diğer bankalarda olup olmadığı, aynı işyerinin hesap hareketinde ve 09'da ne sıklıkla farklı
+  yazıldığı (kısaltma, şube eki) ve bir işyerinin MCC'sinin zamanla değişip değişmediği doğrulanmalı (değişirse
+  `conflict` yakalar, anahtar kullanılmaz). Baraj kalibrasyonu yalnız sentetik veriyle yapıldı
+  (`docs/degerlendirme/ip4-3d-9b-kalibrasyon.md`); gerçek veriyle yeniden yapılmalı.
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not

@@ -106,6 +106,11 @@ Eğitim verisi (deterministik, `train/dataset.py`):
   Banka kartı harcaması çıplak işyeri adıyla (.NET modele `BankDescriptionParser`'ın ayrıştırdığı adı gönderir).
 - `data/labels_bankformat.csv`: aynı betik; banka metniyle gelen banka kartı satırları (Mock'ta Marmara). Yalnız
   ayrıştırıcı/kural değerlendirmesi için, eğitimde kullanılmaz.
+- `data/labels_refunds.csv`: aynı betik; iade senaryosu kullanıcısının iade satırları (İP4-3d-10), eğitimde kullanılmaz.
+- `data/labels_debit_dense.csv`: aynı betik; yoğun banka kartı senaryosunun alışverişleri (İP4-3d-9b baraj
+  kalibrasyonu): banka metni, çıplak ad, gerçek kategori, `window` (09 dönemi 0/-1) ve yalnız orada görülebilen `mcc`.
+  `eval/model_scores.py` modele çıplak adı verip `model_category`/`model_probability` ekler; RuleEval
+  `--calibrate-threshold` okur. Sonuç: `docs/degerlendirme/ip4-3d-9b-kalibrasyon.md`.
 - `train/lexicon.py` + `train/augment.py`: sektör sözlüğü ad kökleriyle birleşip POS biçimine sokulur; kişilerle ve
   kurumlarla havale-EFT-FAST satırları.
 - `data/augment_names.csv`: kategori başına gerçekçi işyeri adları (1016). Aralık 2026'da bir kez Gemini ile üretildi
