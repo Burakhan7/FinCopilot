@@ -184,7 +184,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-7 | MCC tablosu (yalnız kesin kodlar) ve MCC aşaması | D9 (kaynak) | |
 | 3d-8 ✅ | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 → A (sabit tablo, config), geçici baraj 0,60, `category_low_confidence` sütunu (18.12.2026) | |
 | 3d-9 ✅ | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 → 2b ±1 takvim günü (TR), KK ödemesi ±2, iade 90 gün (`Matching:*`); kalıplar kod tablosunda (banka kodu isteğe bağlı); Mock 9003 banka kartı hesap satırında banka metni | |
-| 3d-9b ✅ | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda); kalibrasyon sonucu [degerlendirme/ip4-3d-9b-kalibrasyon.md](degerlendirme/ip4-3d-9b-kalibrasyon.md): Mock'a göre 0,55, kapsam 0,60 ile aynı → 0,60 korunması önerildi (Burakhan'a soruldu) | |
+| 3d-9b ✅ | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda); kalibrasyon sonucu [degerlendirme/ip4-3d-9b-kalibrasyon.md](degerlendirme/ip4-3d-9b-kalibrasyon.md): baraj 0,60 (Mock 0,55 + 0,05, geçici; yeni test seti/gerçek veriyle yeniden), bulanık yayılım 0,55 (baraj altı) — 20.12.2026 | |
 | 3d-10 ✅ | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon (3d-5b'de) | D1, D4; tasarım 20.12.2026 (KK ödemesi bankalar arası + korumalar, iade orijinalin kategorisinde eksi gider ve döneminde, taksit her dönem kendi taksiti; Mock iade senaryosu ayrı kullanıcıda) | |
 | ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
 | 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
@@ -235,7 +235,7 @@ Mevcut `CategoryRules` aşamaları (islAmc, islTur, kurum, işyeri) silinmez; ti
 #### 3d-8 / 3d-9b · Çözücü (onaylı, 17.12.2026)
 Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Evidence(kategori, skor, kaynak, neden)` döner.
 1. **Kesin kaynaklar doğrudan kazanır, birleştirmeye girmez:** kullanıcı kuralı (K6), islAmc/islTur, `krsUnvan` kuralları (kurum, kendi hesabı), eşleştirmeler (3d-9, 3d-10). `category_source = 'user'` hiçbir aşamada ezilmez.
-2. **Ada dayanan kaynaklar bir grup sayılır** (işyeri listesi 0,85; bulanık MCC yayılımı 0,75; model): her kategori için grubun **en yükseği** alınır (aynı addan beslendikleri için bağımsız sayılmaz).
+2. **Ada dayanan kaynaklar bir grup sayılır** (işyeri listesi 0,85; bulanık MCC yayılımı 0,55 (20.12.2026'dan beri barajın altında); model): her kategori için grubun **en yükseği** alınır (aynı addan beslendikleri için bağımsız sayılmaz).
 3. **Model:** yalnızca **en yüksek tahmini** katkı verir; skoru = olasılık × 0,8 (katsayı kalibrasyonla ayarlanır; BERTurk teşhis setinde aşırı emin: ≥ 0,95 güvende doğruluk 0,75).
 4. **Bağımsız kaynak:** bankadan gelen ya da tam anahtarla yayılan MCC (kesin kod, 0,90). Grup skoru ile MCC skoru aynı kategoride `1 − (1 − s_ad)(1 − s_mcc)` ile birleşir.
 5. **Liste ile MCC çelişirse liste kazanır**, `lowConfidence = true` (MCC ödeme kuruluşunun kodu olabilir). Bu kural 6'dan önce uygulanır.

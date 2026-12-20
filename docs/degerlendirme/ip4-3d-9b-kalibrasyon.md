@@ -5,8 +5,9 @@ Tarih: 20.12.2026. Tasarım: [ip4-3d-9b-mcc-yayilimi.md](../ip4-3d-9b-mcc-yayili
 düzen) ve [kalibrasyon/mock-modelsiz.md](kalibrasyon/mock-modelsiz.md) (model yok: ai-service'e ulaşılamadığında), yanlarında
 CSV ve SVG grafik.
 
-> **Geçici, temkinli baraj.** Sonuç sentetik veriden. Gerçek ÖHVPS/BKM verisiyle ve yeni test setiyle yeniden kalibre
-> edilecek. Baraj config'e yazılmadan önce Burakhan'a sorulur; şimdilik `Enrichment:FusionThreshold = 0,60`.
+> **Baraj 0,60 (geçici, temkinli; karar 20.12.2026).** Kural: Mock'ta seçilen 0,50'nin önerisi 0,55, + 0,05 = 0,60
+> (`Enrichment:FusionThreshold`, config değişmedi). Sonuç sentetik veriden; **yeni test seti ve gerçek ÖHVPS/BKM verisiyle
+> yeniden kalibre edilecek.** İP4-4'te model yeniden eğitilince bu kalibrasyon yeniden koşulur.
 
 ## Veri
 
@@ -39,32 +40,43 @@ Karar gerçek `CategoryRules.Decide` ile verilir (liste, MCC yayılımı, model,
 
 ## Sonuç
 
+### İlk koşu (bulanık yayılım 0,75)
+
 | Düzen | Baraj 0,50–0,60: kapsam / doğruluk | 0,80: kapsam / doğruluk | Seçilen → önerilen |
 |---|---|---|---|
-| Model dahil, birini dışarıda bırak | %97,9 / %99,5 | %92,1 / %100 | 0,50 → **0,55** |
+| Model dahil, birini dışarıda bırak | %97,9 / %99,5 | %92,1 / %100 | 0,50 → 0,55 |
 | Model dahil, zamana göre | %96,0 / %99,5 | %92,2 / %99,9 | |
 | Modelsiz, birini dışarıda bırak | %93,1 / %100 | %93,1 / %100 | 0,50 → 0,55 |
 | Modelsiz, zamana göre | %95,5 / %97,5 | %92,9 / %99,9 | |
 
+Bulgular:
+1. Baraj 0,50 ile 0,60 arasında kapsam ve doğruluk aynıydı: güveni 0,50–0,60 arasında olan karar yoktu.
+2. Bulanık yayılımın tek başına verdiği kararlar zayıftı. Modelsiz zamana göre düzende 48 bulanık kararın 5'i doğruydu
+   (yalnız YILDIZ KASABI). ATLAS BOWLING son 2 ayda hiç görülmedi, ATLAS BOWLING CAFE görüldü: 43 eski satır kafe
+   (yeme-içme) sanıldı.
+
+### Karar (20.12.2026) ve güncel koşu (bulanık yayılım 0,55)
+
+Bulanık yayılımın skoru 0,55'e çekildi (`Enrichment:Scores:FuzzyPropagation`, barajın altında). Tek başına karar vermez;
+model açık ya da kapalı aynı kural. Satır Kategorisiz kalır, her senkronda yeniden denenir. Gerekçede görünür, ör.
+"baraj altı: en iyi aday yeme-icme 0,55 (bulanık eşleşme: ATLAS BOWLING CAFE → 5814 (0,55))". Aynı kategoride model ya
+da listeyle birleşmez (ad grubunda kategori başına en yüksek skor kullanılır).
+
+| Düzen | 0,50–0,55: kapsam / doğruluk | **0,60 (kullanılan)**: kapsam / doğruluk | 0,80: kapsam / doğruluk |
+|---|---|---|---|
+| Model dahil, birini dışarıda bırak | %97,9 / %99,5 | %97,9 / %99,5 | %92,1 / %100 |
+| Model dahil, zamana göre | %98,3 / %99,5 | %98,3 / %99,5 | %92,2 / %99,9 |
+| Modelsiz, birini dışarıda bırak | %93,1 / %100 | %93,1 / %100 | %93,1 / %100 |
+| Modelsiz, zamana göre | %95,5 / %97,5 | **%92,9 / %99,9** | %92,9 / %99,9 |
+
 ![Model dahil: doğruluk ve kapsam](kalibrasyon/mock-model.svg)
 
-### Bulgular
-
-1. **Baraj 0,50 ile 0,60 arasında kapsam ve doğruluk aynı.** Güveni 0,50–0,60 arasında olan karar yok. Mock'a göre
-   seçilen 0,50 (taramanın alt sınırı), önerilen 0,55. Barajı 0,60'tan 0,55'e indirmek Mock'ta hiçbir satırı
-   değiştirmiyor.
-2. **Bulanık yayılımın tek başına karar verdiği satırlar zayıf.** Modelsiz zamana göre düzende 48 bulanık kararın 5'i
-   doğru (yalnız YILDIZ KASABI). ATLAS BOWLING son 2 ayda hiç görülmedi, ATLAS BOWLING CAFE görüldü: 43 eski satır kafe
-   (yeme-içme) sanıldı. Model dahil düzende bulanık yayılım hiçbir kararın gerekçesinde kazanan kaynak olmadı (bu satırlarda
-   model başka kategoriyi daha yüksek skorla önerdi ya da fark payı karar vermedi). Modelsiz doğruluk yine de %97,5.
-
-### Açık soru (Burakhan)
-
-- Baraj: Mock'a göre 0,55. Kapsam 0,60 ile aynı olduğu için **0,60'ın korunmasını** öneriyorum. Yeni test seti gelince
-  yeniden koşulur.
-- Bulanık yayılım modelsiz durumda (ai-service kapalı) yanıltıcı olabilir. Seçenekler: bulanık skoru 0,75'te bırakmak
-  (modelsiz doğruluk yine %97,5, risk rapor ediliyor), bulanık skoru barajın altına çekmek (tek başına karar vermez,
-  pratikte kapanır) ya da model yokken bulanığı kullanmamak.
+- **Modelsiz:** bulanığın en iyi aday olduğu 48 eski satırın 48'i 0,60'ta Kategorisiz. Doğruluk %97,5'ten %99,9'a
+  çıktı, kapsam %95,5'ten %92,9'a indi. 0,50–0,55 sütunu taramanın bir parçası; o barajlarda bulanık yine karar verir.
+- **Model dahil:** zamana göre kapsam %96,0'dan %98,3'e çıktı, doğruluk aynı (%99,5). Önceden 0,75'lik yanlış bulanık aday
+  modelin doğru tahminiyle yarışıp satırı belirsiz bırakıyordu; şimdi model öne geçiyor. Bulanığın en iyi aday olduğu
+  satır yok.
+- Kurala göre seçilen baraj yine 0,50, önerilen 0,55; kararla 0,60.
 
 ## Yeniden üretme
 

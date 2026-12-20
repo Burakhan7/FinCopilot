@@ -46,7 +46,7 @@ Bunlar zaten tam geliyor; bu adım onları etkilemez.
 |---|---|---|
 | Kullanıcı kuralı (K6) | Kategori | 1,00 (doğrudan karar) |
 | MCC yayılımı, tam anahtar | MCC → kategori (yalnızca kesin kodlar) | 0,90 |
-| MCC yayılımı, bulanık (Jaro-Winkler ≥ 0,92 ve aynı ilk token) | MCC → kategori | 0,75 |
+| MCC yayılımı, bulanık (Jaro-Winkler ≥ 0,92 ve aynı ilk token) | MCC → kategori | ~~0,75~~ **0,55** (20.12.2026: barajın altında, tek başına karar vermez; `Enrichment:Scores:FuzzyPropagation`) |
 | İşyeri listesi (OSM, dondurulmuş) | İşyerinin varsayılan kategorisi | 0,85 |
 | `islTur` / `islAmc` / `krsUnvan` | Kategori ya da hareket tipi | 0,95 |
 | Model (BERTurk) | Kategori olasılıkları | Model olasılığı |
@@ -125,7 +125,7 @@ Birleştirme formülü, çelişki cezası ve sabitler bir başlangıç önerisid
 - Anahtar ayrı bir normalizer değil, `DescriptionNormalizer` (`MerchantKey.Of`): .NET ve ai-service aynı kuralı
   kullanıyor, ikinci bir kural seti eklenmedi. `MerchantKeyNormalizer`/`MccPropagator`/`FusionCalibrationQuery` ayrı
   sınıf olmadı: öğrenme `MerchantDictionaryLearner` (`MatchingPipeline`'da 2b'den hemen sonra), yayılım `CategoryRules`
-  içinde bir kanıt (`SpreadMcc`: tam → `Mcc` grubu 0,90, bulanık → ad grubu 0,75; ödeme kuruluşu adı varsa 0,50),
+  içinde bir kanıt (`SpreadMcc`: tam → `Mcc` grubu 0,90, bulanık → ad grubu 0,55 (barajın altında); ödeme kuruluşu adı varsa 0,50),
   sözlük `RuleCategorizer`'da yüklenir (yalnız aranan anahtarlar ve aynı ilk sözcüklüler, çakışanlar hariç).
 - 4.5: `RuleCategorizer` kategorisizlerle birlikte `fusion` kaynaklı MCC'siz banka kartı satırlarını da yeniden
   değerlendirir. Kategori yalnız güven yükselirse değişir. Bir satır sözlüğe bir kez katılır (`transactions.dictionary_learned`).
