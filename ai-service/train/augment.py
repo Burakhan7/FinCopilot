@@ -91,7 +91,7 @@ def _purchase(rng: random.Random, description: str, label: str, amount_range: tu
     debit = rng.random() < 0.25  # banka kartı: hesap hareketi olarak gelir
     return {
         "persona": "", "kind": "account" if debit else "card", "description": description, "counterparty": "",
-        "islTur": "UYE_ISYERI_ISLEMLERI" if debit else "ALISVERIS", "islAmc": "", "direction": "B",
+        "islTur": "UYE_ISYERI_ISLEMLERI" if debit else "ALISVERIS", "islAmc": "99" if debit else "", "direction": "B",
         "kanal": "D" if debit else "", "amount": _amount(rng, *amount_range), "label": label, "group": group,
     }
 
@@ -133,7 +133,7 @@ def transfer_rows(rng: random.Random) -> list[dict]:
         desc = " - ".join(p for p in [head, person, note] if p)
         rows.append({
             "persona": "", "kind": "account", "description": desc, "counterparty": person, "islTur": tur,
-            "islAmc": "", "direction": direction, "kanal": rng.choice(["I", "M"]),
+            "islAmc": "99", "direction": direction, "kanal": rng.choice(["I", "M"]),
             "amount": _amount(rng, 100, 30000 if label == "kira" else 8000), "label": label,
             "group": f"aug:transfer:{label}:{note or '-'}",
         })
@@ -151,7 +151,7 @@ def organization_rows(rng: random.Random) -> list[dict]:
             rows.append({
                 # Bazı bankalar karşı tarafı ayrı alanda vermez, yalnızca açıklamada geçer.
                 "persona": "", "kind": "account", "description": " ".join(p for p in [head, party, note] if p),
-                "counterparty": party if rng.random() < 0.6 else "", "islTur": tur, "islAmc": "",
+                "counterparty": party if rng.random() < 0.6 else "", "islTur": tur, "islAmc": "99",
                 "direction": direction, "kanal": rng.choice(["I", "M"]), "amount": _amount(rng, *amount_range),
                 "label": label, "group": f"aug:org:{label}:{note or '-'}",
             })

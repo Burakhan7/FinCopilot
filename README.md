@@ -43,8 +43,9 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **Kart detay (08) ve kart hareketleri (09) alan adları:** bkz. [ÖHVPS referansı](docs/ohvps-hesap-bilgisi-referans.md) §8. Backend Mock HHS'nin kullandığı adlara göre yazıldı (`hesapKesimTarihi`, `donemBorcu`, `limitTutari`, `islemTutari`, `taksitSayisi`, `dovizBilgisi`…; `api/src/FinCopilot.Infrastructure/Hhs/OhvpsModels.cs`). Nakit limit alanları mock'ta yok. Kart hareket türü (`islemTuru`) değerleri de Mock'tan: `ALISVERIS`, `TAKSITLI_ALISVERIS`, `YURTDISI_ALISVERIS`, `ODEME`, `FAIZ`, `VERGI`, `UCRET`; kategori kuralları bunlara göre (`api/src/FinCopilot.Application/Enrichment/CategoryRules.cs`). Nakit avans satırının adı bilinmiyor.
 - **islAmc'nin gerçekte nasıl dolduğu:** Spesifikasyonda zorunlu (Tablo 19). Bankaların kişiye kira/harçlık
   havalesinde amaç kodunu ne sıklıkla doğru seçtiği, ne kadarının 99 (diğer) geldiği bilinmiyor; Mock'ta kişiye kira
-  %70 `01`, kalanı `99` + açıklamada "kira" (varsayım). Mock'ta faturalar, SGK ve kendi hesapları arası gibi bazı
-  hareketlerde islAmc hâlâ boş geliyor; spesifikasyona göre her harekette olmalı.
+  %70 `01`, kalanı `99` + açıklamada "kira" (varsayım). Kodlardan birine kesin uymayan hareketlerde (fatura, SGK,
+  kendi hesapları arası, KK ödemesi, masraf, POS) Mock `99` verir; bankaların bunlarda 99 mu yoksa başka bir kod mu
+  (ör. SGK'ya 16, KK ödemesine 09/14, sanal POS'a 04) gönderdiği bilinmiyor. Kurallar 99'dan kategori çıkarmaz.
 - **Banka metni kalıpları (`BankDescriptionParser`):** `pos-isyeri` gerçek bir ekstreden (bankanın HHS kodu bilinmiyor;
   ÖHVPS `islAcklm`'nin ekstre metniyle aynı olduğu varsayımı); `pos-satis` ("POS SATIŞ … İŞYERİ: X PROV: …") yalnız
   plandaki örnekten, gerçek veriyle doğrulanmadı. Diğer bankaların biçimi bilinmiyor.

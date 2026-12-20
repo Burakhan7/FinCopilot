@@ -76,3 +76,12 @@ def test_training_export_uses_plain_merchant_and_bank_text_only_in_its_own_rows(
     bank = [r for r in debit if r["_bank"] != r["description"]]
     assert bank and all(f"İŞYERİ : {r['description']} MUTABAKAT : " in r["_bank"] for r in bank)
     assert all(r["_bank"] == r["description"] for r in rows if r["kind"] == "account" and r not in bank)
+
+
+def test_every_account_movement_has_a_valid_purpose_code():
+    """islAmc ÖHVPS'te zorunlu: her hesap hareketinde geçerli bir kod (docs/ohvps-hesap-bilgisi-referans.md)."""
+    valid = {f"{i:02d}" for i in range(1, 23)} | {"99"}
+    for tckn in PERSONAS:
+        txs = [t for a in simulate(tckn, END).accounts.values() for t in a.txs]
+        assert txs and all(t["islAmc"] in valid for t in txs)
+        assert all(map_tx(t, True)["islTml"]["islAmc"] == t["islAmc"] for t in txs)

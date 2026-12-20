@@ -176,7 +176,9 @@ class Simulator:
         acc.txs.append({
             "islNo": self.next_no(when.date()), "refNo": self.ref_no(), "islTtr": amount,
             "prBrm": acc.meta["currency"], "islGrckZaman": when, "kanal": kanal, "brcAlc": brc,
-            "islTur": islTur, "islAmc": islAmc, "islAcklm": desc, "ohkMsj": ohk_msj,
+            # islAmc ÖHVPS'te zorunlu (Z); amacı kodlardan birine kesin uymayan hareket (fatura, SGK, kendi hesapları
+            # arası, KK ödemesi, masraf, POS) 99 = diğer.
+            "islTur": islTur, "islAmc": islAmc or "99", "islAcklm": desc, "ohkMsj": ohk_msj,
             "karsiUnvan": karsi, "karsiIban": karsi_iban, "gnclBky": q(acc.balance),
             "_label": label, "_group": group or desc, "_plain": plain or desc,
         })
