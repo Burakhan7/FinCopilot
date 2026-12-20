@@ -13,7 +13,9 @@ public sealed record RuleCategorizationResult(int Categorized, int Remaining);
 /// Kullanıcının kategorisiz hesap ve kart hareketlerine kesin kuralları uygular (<see cref="CategoryRules"/>).
 /// Kural tutmayanlar kategorisiz kalır (işyeri bulunduysa <c>merchant_id</c> yazılır) ve ML/LLM aşamasına gider.
 /// Kategorisi olan işlemlere dokunmaz: kullanıcı düzeltmesi (<c>user</c>) ya da önceki bir aşamanın kararı ezilmez.
-/// Önce <see cref="DebitCardMatcher"/> çalışmalıdır (işyeri bilgisi değişen satırın kategorisini o siler; İP4-4 işi sırayı kurar).
+/// Önce <see cref="MatchingPipeline"/> çalışmalıdır (işyeri bilgisi değişen ya da bağlanan satırın kategorisini o siler;
+/// İP4-4 işi sırayı kurar). İadeye ve sonraki taksitlere kural uygulanmaz: kategori bağlı olduğu alışverişten kopyalanır
+/// (kaynak <c>match</c>); o alışverişin kategorisi değişirse (ör. kullanıcı düzeltmesi) bir sonraki çalıştırmada izler.
 /// </summary>
 public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions> options)
 {
@@ -31,9 +33,15 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
         var cardTxs = await db.CardTransactions
             // Provizyon da kategorize edilir (D1); kesinleşmiş/iptal satırlar toplamlara girmediği için atlanır.
             .Where(t => cardIds.Contains(t.CardId) && t.CategoryId == null
+                && t.RefundOfCardTransactionId == null && t.InstallmentOfCardTransactionId == null
                 && (t.Status == CardTransactionStatus.Posted || t.Status == CardTransactionStatus.Pending))
             .ToListAsync(ct);
-        if (accountTxs.Count == 0 && cardTxs.Count == 0) return new(0, 0);
+        var linked = await db.CardTransactions
+            .Where(t => cardIds.Contains(t.CardId) && t.CategorySource != CategorySource.User
+                && (t.RefundOfCardTransactionId != null || t.InstallmentOfCardTransactionId != null)
+                && (t.Status == CardTransactionStatus.Posted || t.Status == CardTransactionStatus.Pending))
+            .ToListAsync(ct);
+        if (accountTxs.Count == 0 && cardTxs.Count == 0 && linked.Count == 0) return new(0, 0);
 
         var context = new CategorizationContext
         {
@@ -81,8 +89,42 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             categorized++;
         }
 
+        var (copied, waiting) = await CopyFromLinkedAsync(linked, ct);
         await db.SaveChangesAsync(ct);
-        return new(categorized, accountTxs.Count + cardTxs.Count - categorized);
+        return new(categorized + copied, accountTxs.Count + cardTxs.Count - categorized + waiting);
+    }
+
+    /// <summary>
+    /// İade ve sonraki taksitler bağlı olduğu alışverişin kategorisini alır (İP4-3d-10). Alışveriş henüz kategorisizse
+    /// satır da kategorisiz kalır (gerekçeyle) ve bir sonraki çalıştırmada yeniden denenir.
+    /// </summary>
+    private async Task<(int Copied, int Waiting)> CopyFromLinkedAsync(List<CardTransaction> linked, CancellationToken ct)
+    {
+        if (linked.Count == 0) return (0, 0);
+        var parentIds = linked.Select(t => t.RefundOfCardTransactionId ?? t.InstallmentOfCardTransactionId!.Value).Distinct().ToList();
+        // Bu çalıştırmada kategorilenen alışverişler takipte: aynı nesne döner, yeni kategori görünür.
+        var parents = await db.CardTransactions.Where(t => parentIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+        var (copied, waiting) = (0, 0);
+        foreach (var t in linked)
+        {
+            var refund = t.RefundOfCardTransactionId is not null;
+            var p = parents[t.RefundOfCardTransactionId ?? t.InstallmentOfCardTransactionId!.Value];
+            var reason = refund
+                ? $"iade: {DebitCardPairing.DayOf(p.OccurredAt):dd.MM.yyyy} alışverişi"
+                : $"taksit {t.InstallmentPeriod}/{t.InstallmentCount}: ilk taksitin kategorisi";
+            if (p.CategoryId is null)
+            {
+                if (t.CategoryId is not null) { t.CategoryId = null; t.CategorySource = null; t.CategoryConfidence = null; }
+                t.CategoryReason = $"{reason} (alışveriş henüz kategorisiz)";
+                waiting++;
+                continue;
+            }
+            if (t.CategoryId == p.CategoryId && t.CategorySource == CategorySource.Match && t.MerchantId == p.MerchantId) continue;
+            (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence, t.CategoryReason, t.MerchantId) =
+                (p.CategoryId, CategorySource.Match, p.CategoryConfidence, p.CategoryLowConfidence, reason, p.MerchantId);
+            copied++;
+        }
+        return (copied, waiting);
     }
 
     private async Task<MerchantMatcher> LoadMatcherAsync(CancellationToken ct)

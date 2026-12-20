@@ -32,6 +32,8 @@ public static class CategorySource
     public const string Mcc = "mcc";
     /// <summary>Çözücünün birleştirdiği karar (liste, MCC, model; İP4-3d-8).</summary>
     public const string Fusion = "fusion";
+    /// <summary>Eşleştirme: KK ödemesi, iade (orijinalin kategorisi), taksit (ilk taksitin kategorisi); İP4-3d-10.</summary>
+    public const string Match = "match";
     public const string Ml = "ml";
     public const string Llm = "llm";
 }

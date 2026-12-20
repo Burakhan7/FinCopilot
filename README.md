@@ -52,6 +52,12 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **2b eşleştirmesinde tarih:** 09 `islemTarihi`'nin saat taşıyıp taşımadığı ve hesap hareketiyle aynı gün mü (provizyon
   günü) yoksa kesinleşme günü mü geldiği bilinmiyor; pencere TR takvim günüyle ±1. Banka kartının bağlı hesabı
   spesifikasyonda yok: aynı bankadaki hesaplarla eşlenir.
+- **KK ödemesi ve iade biçimi (İP4-3d-10):** Başka bankadan kart ödemesinde hesap satırının biçimi (karşı taraf kartın
+  bankası mı, kart sahibi mi; açıklamada kart numarası geçiyor mu) bilinmiyor; karşı taraf bankanın adıyla `banks.name`'in
+  ayırt edici sözcükleri karşılaştırılır ("Türkiye İş Bankası" gibi adlarda tutmayabilir). Kendi adına yapılan FAST/EFT
+  kart sözcüğü ya da son 4 haneyle aday sayılır. Kart iadesinin 09'da alışverişin işyeri adı ve MCC'siyle geldiği,
+  taksitli alışverişe tam iadede bankanın yansımış taksitleri tek satırda iade edip kalanları iptal ettiği (08'deki
+  gelecek taksitlerin düştüğü) varsayımdır; kısmi iadede taksitlerin yeniden hesaplanması modellenmedi.
 - **İşlem listesi dizi adı:** Mock HHS `isller` kullanıyor (`{"hspRef", "isller": [...]}`); spesifikasyondaki adla karşılaştırılmalı.
 - **Sayfalama başlıkları:** `X-Total-Count` / `X-Total-Pages` mock varsayımı; sistem tetikli sorguda her sayfanın kotadan düşüp düşmediği spesifikasyondan doğrulanmalı (mock'ta düşüyor).
 - **Hata yanıtı gövdesi:** Mock HHS `errorCode` / `moreInformationTr` kullanıyor; spesifikasyondaki hata nesnesiyle karşılaştırılmalı (`mock-hhs/app/errors.py`).

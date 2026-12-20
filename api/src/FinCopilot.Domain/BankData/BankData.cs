@@ -76,6 +76,8 @@ public static class TransactionMatchSource
 {
     /// <summary>Banka kartının 09 hareketiyle eşleşti.</summary>
     public const string Card09 = "card09";
+    /// <summary>Kredi kartının ödeme (A) satırıyla eşleşen hesap hareketi (İP4-3d-10).</summary>
+    public const string CardPayment = "cardPayment";
     /// <summary>Banka metninden ayrıştırıldı.</summary>
     public const string Parser = "parser";
 }
@@ -176,8 +178,16 @@ public class CardTransaction
     public DateTimeOffset? LastSeenInProvisionAt { get; set; }
     /// <summary>Numarası değişerek kesinleşen provizyonda kesin satır (D1).</summary>
     public Guid? SettledByCardTransactionId { get; set; }
-    /// <summary>Banka kartı 09 satırının eşleştiği hesap hareketi (2b).</summary>
+    /// <summary>Eşleştiği hesap hareketi: banka kartı 09 satırında harcama (2b), kredi kartı ödeme satırında (A)
+    /// hesaptaki ödeme (İP4-3d-10).</summary>
     public Guid? MatchedTransactionId { get; set; }
+    /// <summary>İadenin orijinal alışverişi (taksitliyse ilk taksit satırı; İP4-3d-10).</summary>
+    public Guid? RefundOfCardTransactionId { get; set; }
+    /// <summary>Taksit satırının (2. taksit ve sonrası) bağlı olduğu ilk taksit satırı; kategori ondan gelir.</summary>
+    public Guid? InstallmentOfCardTransactionId { get; set; }
+    /// <summary>Harcama dağılımında sayıldığı an: eşleşen iadede orijinal alışverişin tarihi (o dönemin neti düşer).
+    /// Null = <see cref="OccurredAt"/>. Nakit akışı ve bakiye her zaman <see cref="OccurredAt"/>'i kullanır.</summary>
+    public DateTimeOffset? SpendingAt { get; set; }
 
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }
@@ -211,4 +221,6 @@ public class Installment
     public decimal Amount { get; set; }
     /// <summary>Taksitin düştüğü ay (ayın 1'i).</summary>
     public DateOnly DueMonth { get; set; }
+    /// <summary>Alışveriş iade edildiği için yansımayacak taksit (İP4-3d-10); tahmine girmez.</summary>
+    public bool IsCancelled { get; set; }
 }

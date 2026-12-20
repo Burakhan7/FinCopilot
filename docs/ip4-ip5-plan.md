@@ -185,7 +185,7 @@ hareket ──► [eşleştirmeler (3d-9, 3d-10)] ──► [sözlük/yayılım 
 | 3d-8 ✅ | Hareket tipi yönlendirme + kanıt birleştirme (tek çözücü) + `category_reason`; `FromCardIslTur` kalkar | D5 → A (sabit tablo, config), geçici baraj 0,60, `category_low_confidence` sütunu (18.12.2026) | |
 | 3d-9 ✅ | 2b banka kartı eşleştirmesi + `BankDescriptionParser` | D4 → 2b ±1 takvim günü (TR), KK ödemesi ±2, iade 90 gün (`Matching:*`); kalıplar kod tablosunda (banka kodu isteğe bağlı); Mock 9003 banka kartı hesap satırında banka metni | |
 | 3d-9b | Eski banka kartı: işyeri sözlüğü, MCC yayılımı, baraj ve kalibrasyon (Mock'ta ayrı yoğun banka kartı senaryosuyla, varsayılan veri değişmez) | (onaylı, aşağıda) | |
-| 3d-10 | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon | D1, D4 | |
+| 3d-10 ✅ | KK ödemesi, iade, taksit eşleştirmeleri; 99 provizyon (3d-5b'de) | D1, D4; tasarım 20.12.2026 (KK ödemesi bankalar arası + korumalar, iade orijinalin kategorisinde eksi gider ve döneminde, taksit her dönem kendi taksiti; Mock iade senaryosu ayrı kullanıcıda) | |
 | ~~3d-11~~ | ~~Düzenli kişi transferine soru~~ — **D10 ile çıkarıldı** | – | çıkarıldı |
 | 3d-12 | Dört bölümlü değerlendirme (dondurmadan sonra) | D8 (yeni test seti) | |
 

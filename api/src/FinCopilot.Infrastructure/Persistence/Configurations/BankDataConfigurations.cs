@@ -142,6 +142,8 @@ internal sealed class CardTransactionConfiguration : IEntityTypeConfiguration<Ca
         b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.SettledByCardTransactionId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Transaction>().WithMany().HasForeignKey(x => x.MatchedTransactionId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.RefundOfCardTransactionId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.InstallmentOfCardTransactionId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<RecurringItem>().WithMany().HasForeignKey(x => x.RecurringItemId).OnDelete(DeleteBehavior.NoAction);
@@ -151,6 +153,8 @@ internal sealed class CardTransactionConfiguration : IEntityTypeConfiguration<Ca
         // Bir hesap hareketine en fazla bir banka kartı satırı (2b).
         b.HasIndex(x => x.MatchedTransactionId).IsUnique().HasFilter("[matched_transaction_id] IS NOT NULL");
         b.HasIndex(x => x.SettledByCardTransactionId).HasFilter("[settled_by_card_transaction_id] IS NOT NULL");
+        b.HasIndex(x => x.RefundOfCardTransactionId).HasFilter("[refund_of_card_transaction_id] IS NOT NULL");
+        b.HasIndex(x => x.InstallmentOfCardTransactionId).HasFilter("[installment_of_card_transaction_id] IS NOT NULL");
         // Kesinleşme eşleştirmesi bekleyen provizyonları tarar.
         b.HasIndex(x => new { x.CardId, x.Status }).HasFilter("[is_provisional] = 1");
     }
@@ -163,5 +167,6 @@ internal sealed class InstallmentConfiguration : IEntityTypeConfiguration<Instal
         b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.CardTransactionId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => new { x.CardId, x.DueMonth });
+        b.HasIndex(x => new { x.CardTransactionId, x.InstallmentNo }).IsUnique();
     }
 }

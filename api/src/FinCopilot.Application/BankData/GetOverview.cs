@@ -19,6 +19,9 @@ public sealed record UpcomingPaymentDto(
 
 /// <param name="Direction">B: çıkış/harcama, A: giriş/iade.</param>
 /// <param name="Source">"account" veya "card".</param>
+/// <param name="Amount">Taksitli alışverişte o dönemin taksiti (harcamaya giren tutar).</param>
+/// <param name="InstallmentNo">Taksitli alışverişte bilgi: "3/6 taksit" (<c>taksitDonemi</c>/<c>toplamTaksitSayisi</c>)
+/// ve toplam tutar (<c>toplamTaksitTutari</c>).</param>
 public sealed record RecentTransactionDto(
     DateTimeOffset OccurredAt,
     string Description,
@@ -27,7 +30,10 @@ public sealed record RecentTransactionDto(
     string Direction,
     string Source,
     string BankName,
-    string SourceName);
+    string SourceName,
+    int? InstallmentNo = null,
+    int? InstallmentCount = null,
+    decimal? InstallmentTotal = null);
 
 /// <param name="Cash">Para birimi bazında (döviz kuru kaynağı henüz yok; TL'ye çevrilmez).</param>
 /// <param name="CardDebt">Kredi kartlarının güncel kullanılan limiti (son ekstre bilgisinden).</param>
@@ -107,7 +113,10 @@ public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : I
             join b in db.Banks on c.HhsKod equals b.HhsKod
             orderby m.OccurredAt descending
             select new RecentTransactionDto(m.OccurredAt, m.DescriptionRaw ?? "Kart harcaması", m.Amount, m.Currency, m.Direction,
-                "card", b.Name, c.UrunAdi ?? "Kart"))
+                "card", b.Name, c.UrunAdi ?? "Kart",
+                m.InstallmentCount > 1 ? m.InstallmentPeriod ?? 1 : null,
+                m.InstallmentCount > 1 ? m.InstallmentCount : null,
+                m.InstallmentCount > 1 ? m.TotalInstallmentAmount : null))
             .Take(count).ToListAsync(ct);
 
         return fromAccounts.Concat(fromCards).OrderByDescending(t => t.OccurredAt).Take(count).ToList();

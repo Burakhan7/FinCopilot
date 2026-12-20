@@ -470,6 +470,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("installment_count");
 
+                    b.Property<Guid?>("InstallmentOfCardTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("installment_of_card_transaction_id");
+
                     b.Property<int?>("InstallmentPeriod")
                         .HasColumnType("int")
                         .HasColumnName("installment_period");
@@ -521,9 +525,17 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("recurring_item_id");
 
+                    b.Property<Guid?>("RefundOfCardTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("refund_of_card_transaction_id");
+
                     b.Property<Guid?>("SettledByCardTransactionId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("settled_by_card_transaction_id");
+
+                    b.Property<DateTimeOffset?>("SpendingAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("spending_at");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -544,6 +556,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_card_transactions_category_id");
 
+                    b.HasIndex("InstallmentOfCardTransactionId")
+                        .HasDatabaseName("ix_card_transactions_installment_of_card_transaction_id")
+                        .HasFilter("[installment_of_card_transaction_id] IS NOT NULL");
+
                     b.HasIndex("MatchedTransactionId")
                         .IsUnique()
                         .HasDatabaseName("ix_card_transactions_matched_transaction_id")
@@ -554,6 +570,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RecurringItemId")
                         .HasDatabaseName("ix_card_transactions_recurring_item_id");
+
+                    b.HasIndex("RefundOfCardTransactionId")
+                        .HasDatabaseName("ix_card_transactions_refund_of_card_transaction_id")
+                        .HasFilter("[refund_of_card_transaction_id] IS NOT NULL");
 
                     b.HasIndex("SettledByCardTransactionId")
                         .HasDatabaseName("ix_card_transactions_settled_by_card_transaction_id")
@@ -605,6 +625,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("installment_no");
 
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_cancelled");
+
                     b.Property<int>("TotalInstallments")
                         .HasColumnType("int")
                         .HasColumnName("total_installments");
@@ -612,11 +636,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_installments");
 
-                    b.HasIndex("CardTransactionId")
-                        .HasDatabaseName("ix_installments_card_transaction_id");
-
                     b.HasIndex("CardId", "DueMonth")
                         .HasDatabaseName("ix_installments_card_id_due_month");
+
+                    b.HasIndex("CardTransactionId", "InstallmentNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_installments_card_transaction_id_installment_no");
 
                     b.ToTable("installments");
                 });
@@ -14415,6 +14440,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_card_transactions_categories_category_id");
 
+                    b.HasOne("FinCopilot.Domain.BankData.CardTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("InstallmentOfCardTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_card_transactions_card_transactions_installment_of_card_transaction_id");
+
                     b.HasOne("FinCopilot.Domain.BankData.Transaction", null)
                         .WithMany()
                         .HasForeignKey("MatchedTransactionId")
@@ -14432,6 +14463,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RecurringItemId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_card_transactions_recurring_items_recurring_item_id");
+
+                    b.HasOne("FinCopilot.Domain.BankData.CardTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("RefundOfCardTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_card_transactions_card_transactions_refund_of_card_transaction_id");
 
                     b.HasOne("FinCopilot.Domain.BankData.CardTransaction", null)
                         .WithMany()

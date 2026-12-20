@@ -86,6 +86,16 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
   Eşleşene MCC + işyeri adı (`card09`), eşleşmeyene banka metni ayrıştırıcı (`BankDescriptionParser`, `parser`). Kayıt
   hesap hareketidir; toplamlara girenlerin tanımı `SpendingScope` (banka kartı 09 satırı yok). Henüz tetikleyen iş yok
   (İP4-4: eşleştirmeler → kategorizasyon).
+- KK ödemesi, iade, taksit (İP4-3d-10; sıra `MatchingPipeline`: 2b → `InstallmentLinker` → `RefundMatcher` →
+  `CardPaymentMatcher`, ardından `RuleCategorizer`):
+  - KK ödemesi: hesaptaki ödeme ↔ kartın MCC'siz alacak satırı, bankalar arası, aynı tutar, ±`Matching:CardPaymentWindowDays`
+    (2) gün; FAST/EFT/HAVALE yalnız karşı taraf kartın bankasıysa ya da açıklamada kart sözcüğü/son 4 hane varsa
+    (`CardPaymentRules`). İki taraf `kredi-karti-odemesi`, kaynak `match`.
+  - İade: aynı kart + normalize işyeri, tutar ≤ kalan, ≤ `Matching:RefundWindowDays` (90) gün önce; en yakın alışveriş,
+    eşitlikte yok. Kategori orijinalinki; `SpendingScope.Expenses`'te eksi tutarla orijinalin tarihinde (`spending_at`).
+    Eşleşmeyen `iade` gelir toplamına girmez (`SpendingScope.UnmatchedRefunds`).
+  - Taksit: aynı kart + taksit sayısı + toplam + işyeri satırları ilk satıra bağlanır, kategori ondan; plan `installments`'ta
+    (taksitliye tam iade → kalan taksitler `is_cancelled`).
 - D6: zamanlı senkron -1'i (kredi kartında son kesilen ekstre, banka kartında önceki ay) yalnız yeni kesimden sonraki ilk
   senkronda bir kez çeker; hangi kesimin çekildiği `cards.last_closed_period_end`'de.
 - Provizyon (D1, `ProvisionSettler`): 99 satırları `pending`. Aynı `islemNo` kesin dönemde gelirse yerinde `posted`; numara

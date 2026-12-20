@@ -80,6 +80,9 @@ public static class MovementTypeClassifier
         _ => "other",
     };
 
+    /// <summary>Kartın alacak satırındaki ödeme ifadesi (normalize açıklama); yoksa A satırı iade sayılır.</summary>
+    public static bool HasPaymentWord(string normalized) => HasWord(normalized, PaymentWords);
+
     private static bool HasWord(string normalized, HashSet<string> words) =>
         Tokens.Split(normalized).Any(words.Contains);
 

@@ -19,18 +19,22 @@ public sealed record DebitLeg(Guid Id, string HhsKod, decimal Amount, string Cur
 /// <item>Aynı yakınlıkta bir satırın birden çok boş adayı varsa (eşitlik sürüyor) o satırlar eşlenmez: hesap satırı
 /// ayrıştırıcıya gider.</item>
 /// </list>
+/// KK ödemesi eşleştirmesi (İP4-3d-10) aynı kuralları bankalar arası (<paramref name="sameBank"/> = false) ve çifte
+/// özgü ek koşulla (<paramref name="allowed"/>) kullanır.
 /// </summary>
 public static class DebitCardPairing
 {
     private static readonly TimeSpan Tr = TimeSpan.FromHours(3);
 
     public static IReadOnlyList<(Guid AccountTxId, Guid CardTxId)> Pair(
-        IReadOnlyCollection<DebitLeg> account, IReadOnlyCollection<DebitLeg> card, int windowDays)
+        IReadOnlyCollection<DebitLeg> account, IReadOnlyCollection<DebitLeg> card, int windowDays,
+        bool sameBank = true, Func<Guid, Guid, bool>? allowed = null)
     {
         var candidates = (
             from a in account
             from c in card
-            where a.HhsKod == c.HhsKod && a.Amount == c.Amount && a.Currency == c.Currency
+            where (!sameBank || a.HhsKod == c.HhsKod) && a.Amount == c.Amount && a.Currency == c.Currency
+                  && (allowed is null || allowed(a.Id, c.Id))
             let days = Math.Abs(DayOf(a.OccurredAt).DayNumber - DayOf(c.OccurredAt).DayNumber)
             where days <= windowDays
             select (a.Id, CardId: c.Id, Days: days, Gap: (a.OccurredAt - c.OccurredAt).Duration())).ToList();
@@ -61,7 +65,8 @@ public static class DebitCardPairing
         return pairs;
     }
 
-    private static DateOnly DayOf(DateTimeOffset t) => DateOnly.FromDateTime(t.ToOffset(Tr).DateTime);
+    /// <summary>Türkiye saatine göre takvim günü.</summary>
+    public static DateOnly DayOf(DateTimeOffset t) => DateOnly.FromDateTime(t.ToOffset(Tr).DateTime);
 }
 
 /// <param name="Matched">Bu çalıştırmada 09 satırıyla eşleşen hesap hareketi.</param>
