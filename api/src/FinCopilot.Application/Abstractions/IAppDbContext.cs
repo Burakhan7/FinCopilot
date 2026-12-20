@@ -39,6 +39,7 @@ public interface IAppDbContext
     DbSet<RecurringItem> RecurringItems { get; }
     DbSet<MccCategory> MccCategories { get; }
     DbSet<MerchantMccEntry> MerchantMccDictionary { get; }
+    DbSet<EnrichmentRun> EnrichmentRuns { get; }
 
     DbSet<Alert> Alerts { get; }
     DbSet<SavingsEvent> SavingsEvents { get; }

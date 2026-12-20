@@ -62,6 +62,7 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         b.Property(x => x.CategorySource).HasMaxLength(16);
         b.Property(x => x.CategoryConfidence).HasPrecision(5, 4);
         b.Property(x => x.CategoryReason).HasMaxLength(400);
+        b.Property(x => x.CategoryModelVersion).HasMaxLength(64);
         b.Property(x => x.Mcc).HasMaxLength(4).IsFixedLength().IsUnicode(false);
         b.Property(x => x.MerchantNameClean).HasMaxLength(200);
         b.Property(x => x.MatchSource).HasMaxLength(16);
@@ -140,6 +141,7 @@ internal sealed class CardTransactionConfiguration : IEntityTypeConfiguration<Ca
         b.Property(x => x.CategorySource).HasMaxLength(16);
         b.Property(x => x.CategoryConfidence).HasPrecision(5, 4);
         b.Property(x => x.CategoryReason).HasMaxLength(400);
+        b.Property(x => x.CategoryModelVersion).HasMaxLength(64);
 
         b.HasOne<Card>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<CardTransaction>().WithMany().HasForeignKey(x => x.SettledByCardTransactionId).OnDelete(DeleteBehavior.NoAction);

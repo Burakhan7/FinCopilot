@@ -115,7 +115,7 @@ public class RuleCategorizerTests(ApiFactory factory)
 
         var result = await RunAsync(u.UserId);
 
-        Assert.Equal(new RuleCategorizationResult(Categorized: 6, Remaining: 1), result);
+        Assert.Equal((6, 1), (result.Categorized, result.Remaining));
         await using (var db = factory.CreateDbContext())
         {
             async Task Expect(Guid id, string? slug, string? source)
@@ -159,7 +159,7 @@ public class RuleCategorizerTests(ApiFactory factory)
         }
 
         Assert.Equal(new RuleCategorizationResult(1, 0), await RunAsync(u.UserId));
-        Assert.Equal(new RuleCategorizationResult(0, 0), await RunAsync(u.UserId));
+        Assert.Equal(new RuleCategorizationResult(0, 0), await RunAsync(u.UserId)); // idempotent
 
         await using (var db = factory.CreateDbContext())
         {

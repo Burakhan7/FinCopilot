@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<RefundMatcher>();
         services.AddScoped<CardPaymentMatcher>();
         services.AddScoped<MatchingPipeline>();
+        services.AddScoped<EnrichmentPipeline>();
 
         return services;
     }

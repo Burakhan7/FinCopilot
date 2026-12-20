@@ -1,3 +1,4 @@
+using FinCopilot.Application.Enrichment;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Consents;
 using FinCopilot.Domain.BankData;
@@ -24,6 +25,7 @@ public sealed class SyncService(
     ConsentService consents,
     BankDataWriter writer,
     ProvisionSettler provisions,
+    IEnrichmentRequester enrichment,
     TimeProvider clock,
     ILogger<SyncService> logger)
 {
@@ -195,11 +197,16 @@ public sealed class SyncService(
             Fail(job, SyncStatus.Failed, e as HhsException);
             job.ErrorCode ??= e.GetType().Name;
             job.FinishedAt = clock.GetUtcNow();
+            // Yarım kalan senkron da veri yazmış olabilir (İP4-4); istek birleştirilir, Hangfire tekrarı yeniden ister.
+            await enrichment.RequestAsync(consent.UserId, CancellationToken.None);
             await db.SaveChangesAsync(CancellationToken.None);
             throw;
         }
 
         job.FinishedAt = clock.GetUtcNow();
+        // Senkron sonrası kategorizasyon (İP4-4): ayrı iş, hata vermez; yeni veri yoksa da idempotent. Senkron durumu
+        // kaydedilmeden önce istenir: "senkron bitti" görünen her an için iş kuyrukta ya da bitmiştir.
+        await enrichment.RequestAsync(consent.UserId, CancellationToken.None);
         await db.SaveChangesAsync(ct);
         return job.Status;
     }

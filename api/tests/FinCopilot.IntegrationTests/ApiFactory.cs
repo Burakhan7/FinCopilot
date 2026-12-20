@@ -23,6 +23,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public RecordingScheduler Jobs { get; } = new();
 
+    public FakeAiCategorizer Ai { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -46,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             s.AddSingleton<IHhsClient>(Hhs);
             s.AddSingleton<ISyncJobScheduler>(Jobs);
+            s.AddSingleton<Application.Enrichment.IAiCategorizer>(Ai);
         });
     }
 
@@ -58,6 +61,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             await db.Database.MigrateAsync();
         _ = Services;
     }
+
+    public string ConnectionString => _db.GetConnectionString();
 
     public AppDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(_db.GetConnectionString()).Options);

@@ -1,3 +1,4 @@
+using FinCopilot.Infrastructure.Ai;
 using FinCopilot.Application.Enrichment;
 using FinCopilot.Application.Sync;
 using FinCopilot.Application.Abstractions;
@@ -56,6 +57,20 @@ public static class DependencyInjection
                 o.Retry.DisableForUnsafeHttpMethods();
             });
 
+        // ai-service (İP4-4): POST /categorize idempotent, yeniden denenebilir. Tek deneme 60 sn, 2 tekrar.
+        services.AddOptions<AiServiceOptions>().Bind(configuration.GetSection(AiServiceOptions.SectionName));
+        var ai = configuration.GetSection(AiServiceOptions.SectionName).Get<AiServiceOptions>() ?? new AiServiceOptions();
+        services.AddHttpClient<IAiCategorizer, AiServiceCategorizer>(AiServiceCategorizer.HttpClientName)
+            .AddStandardResilienceHandler(o =>
+            {
+                o.Retry.MaxRetryAttempts = 2;
+                o.AttemptTimeout.Timeout = ai.AttemptTimeout;
+                o.TotalRequestTimeout.Timeout = ai.AttemptTimeout * 3 + TimeSpan.FromSeconds(10);
+                o.CircuitBreaker.SamplingDuration = ai.AttemptTimeout * 2 + TimeSpan.FromSeconds(10);
+            });
+        services.AddScoped<EnrichmentCoordinator>();
+        services.AddScoped<IEnrichmentRequester>(sp => sp.GetRequiredService<EnrichmentCoordinator>());
+
         // Hangfire deposu (Api: sadece kuyruğa atar; Worker: AddHangfireServer ile yürütür).
         // İşler aynı veritabanında "HangFire" şemasında.
         services.AddHangfire(cfg => cfg
@@ -66,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<SyncJobs>();
         services.AddScoped<EventJobs>();
         services.AddScoped<MaintenanceJobs>();
+        services.AddScoped<EnrichmentJobs>();
         services.AddSingleton<ISyncJobScheduler, HangfireSyncJobScheduler>();
 
         return services;

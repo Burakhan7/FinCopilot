@@ -2,12 +2,18 @@ using FinCopilot.Domain.BankData;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.Enrichment;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FinCopilot.Application.Enrichment;
 
-public sealed record RuleCategorizationResult(int Categorized, int Remaining);
+/// <param name="Categorized">Bu çalıştırmada kategori alan satırlar (kural, birleştirme, model, bağlı satır).</param>
+/// <param name="Remaining">Kategorisiz kalanlar.</param>
+/// <param name="ModelSent">Modele gönderilen satır sayısı.</param>
+/// <param name="ModelError">Model adımı başarısızsa nedeni (satırlar kategorisiz kalır, sonraki çalıştırmada denenir).</param>
+public sealed record RuleCategorizationResult(int Categorized, int Remaining, int ModelSent = 0, string? ModelError = null);
 
 /// <summary>
 /// Kullanıcının kategorisiz hesap ve kart hareketlerine kesin kuralları uygular (<see cref="CategoryRules"/>).
@@ -17,7 +23,8 @@ public sealed record RuleCategorizationResult(int Categorized, int Remaining);
 /// İP4-4 işi sırayı kurar). İadeye ve sonraki taksitlere kural uygulanmaz: kategori bağlı olduğu alışverişten kopyalanır
 /// (kaynak <c>match</c>); o alışverişin kategorisi değişirse (ör. kullanıcı düzeltmesi) bir sonraki çalıştırmada izler.
 /// </summary>
-public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions> options)
+public sealed class RuleCategorizer(
+    IAppDbContext db, IOptions<EnrichmentOptions> options, IAiCategorizer ai, ILogger<RuleCategorizer> logger)
 {
     public async Task<RuleCategorizationResult> CategorizeAsync(Guid userId, CancellationToken ct)
     {
@@ -66,16 +73,18 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
 
         var categorized = 0;
         var pendingCount = accountTxs.Count(t => t.CategoryId == null);
+        var forModel = new List<ModelCandidate>();
         foreach (var t in accountTxs)
         {
-            var d = CategoryRules.Decide(new CategorizationInput
+            var input = new CategorizationInput
             {
                 Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
                 // Banka kartı harcamasında işyeri adı 09'dan ya da ayrıştırıcıdan (DebitCardMatcher, İP4-3d-9).
                 Description = DescriptionNormalizer.Normalize(t.MerchantNameClean ?? t.DescriptionRaw),
                 Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
                 RawDescription = t.DescriptionRaw,
-            }, context);
+            };
+            var d = CategoryRules.Decide(input, context);
             if (t.CategoryId is not null)
             {
                 // Yeniden değerlendirme: kategori yalnız birleşik skor yükselirse değişir; düşerse eskisi korunur.
@@ -87,29 +96,104 @@ public sealed class RuleCategorizer(IAppDbContext db, IOptions<EnrichmentOptions
             }
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
-            if (!d.IsDecided) continue;
+            if (!d.IsDecided)
+            {
+                if (CategoryRules.ModelApplies(d.Type, t.Direction))
+                    forModel.Add(new(input, AiItemOf(t), (id, src, conf, low, reason, version) =>
+                        (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence, t.CategoryReason, t.CategoryModelVersion) =
+                        (id, src, conf, low, reason, version)));
+                continue;
+            }
             (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
+            t.CategoryModelVersion = null;
             categorized++;
         }
         foreach (var t in cardTxs)
         {
-            var d = CategoryRules.Decide(new CategorizationInput
+            var input = new CategorizationInput
             {
                 Id = t.Id, Kind = "card", Direction = t.Direction,
                 Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), RawDescription = t.DescriptionRaw, Mcc = t.Mcc,
                 InstallmentCount = t.InstallmentCount,
-            }, context);
+            };
+            var d = CategoryRules.Decide(input, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
-            if (!d.IsDecided) continue;
+            if (!d.IsDecided)
+            {
+                if (CategoryRules.ModelApplies(d.Type, t.Direction))
+                    forModel.Add(new(input, AiItemOf(t), (id, src, conf, low, reason, version) =>
+                        (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence, t.CategoryReason, t.CategoryModelVersion) =
+                        (id, src, conf, low, reason, version)));
+                continue;
+            }
             (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
+            t.CategoryModelVersion = null;
             categorized++;
         }
+        // Kural sonuçları önce yazılır: model adımı başarısız olsa da kaybolmaz.
+        await db.SaveChangesAsync(ct);
+        var (byModel, modelError) = await ApplyModelAsync(forModel, context, ct);
+        categorized += byModel;
 
         var (copied, waiting) = await CopyFromLinkedAsync(linked, ct);
         var (copiedDebit, waitingDebit) = await CopyFromLinkedDebitAsync(linkedAccount, ct);
         await db.SaveChangesAsync(ct);
-        return new(categorized + copied + copiedDebit, pendingCount + cardTxs.Count - categorized + waiting + waitingDebit);
+        return new(categorized + copied + copiedDebit, pendingCount + cardTxs.Count - categorized + waiting + waitingDebit,
+            forModel.Count, modelError);
+    }
+
+    private delegate void Apply(int? categoryId, string? source, decimal? confidence, bool low, string? reason, string? modelVersion);
+
+    private sealed record ModelCandidate(CategorizationInput Input, AiItem Item, Apply Write);
+
+    private static string Amount(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
+
+    private static AiItem AiItemOf(Domain.BankData.Transaction t) => new(
+        t.Id.ToString("N"), "account", t.MerchantNameClean ?? t.DescriptionRaw, t.CounterpartyName, t.IslTur, t.IslAmc,
+        t.Direction, t.Kanal, Amount(t.Amount), t.Mcc, null);
+
+    // Kartta işlem türü yok (ÖHVPS 09): islTur gönderilmez; ÖHVPS'te olan tür, yön ve taksit sayısı gönderilir.
+    private static AiItem AiItemOf(CardTransaction t) => new(
+        t.Id.ToString("N"), "card", t.DescriptionRaw, null, null, null, t.Direction, null, Amount(t.Amount), t.Mcc,
+        t.InstallmentCount);
+
+    /// <summary>
+    /// Kuralların kategorisiz bıraktığı satırlara model kanıtı eklenip yeniden karar verilir (model = olasılık × 0,8,
+    /// birleştirme ve baraj aynı). ai-service ulaşılamazsa satırlar kategorisiz kalır, iş başarısız olmaz.
+    /// </summary>
+    private async Task<(int Categorized, string? Error)> ApplyModelAsync(
+        List<ModelCandidate> candidates, CategorizationContext context, CancellationToken ct)
+    {
+        if (candidates.Count == 0) return (0, null);
+        AiBatchResult result;
+        try
+        {
+            result = await ai.CategorizeAsync(candidates.Select(c => c.Item).ToList(), ct);
+        }
+        catch (AiUnavailableException e)
+        {
+            logger.LogWarning("Model adımı atlandı ({Count} satır kategorisiz kaldı, sonraki çalıştırmada denenecek): {Reason}",
+                candidates.Count, e.Message);
+            return (0, e.Message);
+        }
+        var predictions = result.Items.ToDictionary(p => p.Id, StringComparer.Ordinal);
+        var categorized = 0;
+        foreach (var c in candidates)
+        {
+            if (!predictions.TryGetValue(c.Item.Id, out var p) || CategoryCatalog.All.FirstOrDefault(x => x.Slug == p.Category) is not { } cat)
+                continue; // bilinmeyen etiket: model kanıtı yok
+            var d = CategoryRules.Decide(c.Input with { ModelCategoryId = cat.Id, ModelProbability = p.Confidence }, context);
+            var reason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400);
+            if (d.IsDecided)
+            {
+                c.Write(d.CategoryId, d.Source, d.Confidence, d.LowConfidence, reason, result.ModelVersion);
+                categorized++;
+            }
+            else c.Write(null, null, null, false, reason, null);
+        }
+        await db.SaveChangesAsync(ct);
+        return (categorized, null);
     }
 
     /// <summary>Banka kartı iadesi (hesap hareketi) orijinal banka kartı harcamasının kategorisini alır.</summary>

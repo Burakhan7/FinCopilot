@@ -83,6 +83,18 @@ public static class CategoryRules
 
     private static readonly int Fatura = CategoryCatalog.IdOf("fatura");
 
+    /// <summary>
+    /// Tipin zinciri model kanıtına ulaşır mı (İP4-4: yalnız kuralların kategorisiz bıraktığı bu satırlar modele gider).
+    /// Maaş, kart borcu ödemesi, fatura, banka masrafı ve para çekmede tipin kesin kaynağı tutmazsa model de çalışmaz;
+    /// kişi transferi ve kesin tipler her zaman karar verir.
+    /// </summary>
+    public static bool ModelApplies(MovementType type, string direction) => type switch
+    {
+        MovementType.Atm => direction == "A",
+        MovementType.Salary or MovementType.CcPayment or MovementType.Bill or MovementType.BankFee => false,
+        _ => true,
+    };
+
     public static CategoryDecision Decide(CategorizationInput tx, CategorizationContext ctx)
     {
         var type = MovementTypeClassifier.Classify(tx, ctx);

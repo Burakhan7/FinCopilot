@@ -46,4 +46,7 @@ internal sealed class HangfireSyncJobScheduler(IBackgroundJobClient jobs) : ISyn
 
     public void EnqueueEventProcessing(Guid inboxId) =>
         jobs.Enqueue<EventJobs>(j => j.ProcessAsync(inboxId, CancellationToken.None));
+
+    public void EnqueueEnrichment(Guid userId) =>
+        jobs.Enqueue<EnrichmentJobs>(j => j.RunAsync(userId, CancellationToken.None));
 }

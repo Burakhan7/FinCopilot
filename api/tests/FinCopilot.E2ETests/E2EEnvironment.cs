@@ -16,24 +16,30 @@ using Testcontainers.MsSql;
 namespace FinCopilot.E2ETests;
 
 /// <summary>
-/// Gerçek bileşenlerle ortam: SQL Server ve Mock HHS (mock-hhs/Dockerfile) container'da; Api gerçek Kestrel'de,
-/// Hangfire sunucusu (Worker'ın işi) aynı süreçte. Mock HHS olayları host tüneliyle Api'nin /olay-dinleme ucuna gelir.
+/// Gerçek bileşenlerle ortam: SQL Server, Mock HHS (mock-hhs/Dockerfile) ve ai-service (ai-service/Dockerfile, hedef
+/// <c>tfidf</c>: model imaj kurulurken işlemcide eğitilir) container'da; Api gerçek Kestrel'de, Hangfire sunucusu
+/// (Worker'ın işi) aynı süreçte. Mock HHS olayları host tüneliyle Api'nin /olay-dinleme ucuna gelir.
+/// E2E'deki kategori oranı model kalitesini göstermez (TF-IDF, sentetik veri); kalite eval/evaluate.py ile ölçülür.
 /// </summary>
 public sealed class E2EEnvironment : IAsyncLifetime
 {
     public const string YosKod = "8001";
     public const string RedirectUri = "fincopilot://gkd-donus";
     public const string OtpCode = "123456";
+    public const string AiKey = "uctan-uca-ai-service-anahtari";
 
     private readonly int _apiPort = FreePort();
     private readonly int _mockPort = FreePort();
     private readonly MsSqlContainer _db = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     private IFutureDockerImage? _mockImage;
     private IContainer? _mock;
+    private IFutureDockerImage? _aiImage;
+    private IContainer? _ai;
     private ApiApp? _api;
 
     public Uri ApiBase => new($"http://localhost:{_apiPort}/");
     public Uri MockBase => new($"http://localhost:{_mockPort}/");
+    public Uri AiBase => new($"http://localhost:{_ai!.GetMappedPublicPort(8070)}/");
 
     public IServiceProvider Services => _api!.Services;
 
@@ -49,7 +55,22 @@ public sealed class E2EEnvironment : IAsyncLifetime
             .WithCleanUp(true)
             .Build();
 
-        await Task.WhenAll(_db.StartAsync(), _mockImage.CreateAsync());
+        _aiImage = new ImageFromDockerfileBuilder()
+            .WithDockerfileDirectory(Path.Combine(RepoRoot(), "ai-service"))
+            .WithDockerfile("Dockerfile")
+            .WithTarget("tfidf")
+            .WithName("fincopilot-ai-service:e2e-tfidf")
+            .WithCleanUp(true)
+            .Build();
+
+        await Task.WhenAll(_db.StartAsync(), _mockImage.CreateAsync(), _aiImage.CreateAsync());
+
+        _ai = new ContainerBuilder(_aiImage)
+            .WithPortBinding(8070, true)
+            .WithEnvironment("AI_SERVICE_KEY", AiKey)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(8070).ForPath("/health")))
+            .Build();
+        await _ai.StartAsync();
 
         _mock = new ContainerBuilder(_mockImage)
             .WithPortBinding(_mockPort, 8090)
@@ -77,6 +98,14 @@ public sealed class E2EEnvironment : IAsyncLifetime
 
     public HttpClient CreateApiClient() => new() { BaseAddress = ApiBase };
 
+    /// <summary>Senkron sonrası kategorizasyon işi (Hangfire) bitene kadar bekler (İP4-4).</summary>
+    public async Task WaitForEnrichmentAsync(Guid userId, int timeoutSeconds = 120) =>
+        await Eventually.GetAsync(async () =>
+        {
+            await using var db = CreateDbContext();
+            return await db.EnrichmentRuns.AnyAsync(r => r.UserId == userId);
+        }, running => !running, "kategorizasyon işi", timeoutSeconds);
+
     public HttpClient CreateMockClient(bool followRedirects = true) =>
         new(new HttpClientHandler { AllowAutoRedirect = followRedirects, UseCookies = true }) { BaseAddress = MockBase };
 
@@ -89,6 +118,10 @@ public sealed class E2EEnvironment : IAsyncLifetime
             await _api.DisposeAsync();
         if (_mock is not null)
             await _mock.DisposeAsync();
+        if (_ai is not null)
+            await _ai.DisposeAsync();
+        if (_aiImage is not null)
+            await _aiImage.DisposeAsync();
         await _db.DisposeAsync();
         if (_mockImage is not null)
             await _mockImage.DisposeAsync();
@@ -106,6 +139,8 @@ public sealed class E2EEnvironment : IAsyncLifetime
             builder.UseSetting("Auth:OtpResendCooldown", "00:00:00");
             builder.UseSetting("Hhs:YosKod", YosKod);
             builder.UseSetting("Hhs:RedirectUri", RedirectUri);
+            builder.UseSetting("AiService:BaseUrl", env.AiBase.ToString());
+            builder.UseSetting("AiService:Key", AiKey);
 
             string[][] banks = [["9001", "Anadolu Bank"], ["9002", "Ege Bank"], ["9003", "Marmara Bank"]];
             for (var i = 0; i < banks.Length; i++)

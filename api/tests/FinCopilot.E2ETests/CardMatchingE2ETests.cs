@@ -5,7 +5,6 @@ using FinCopilot.Application.Enrichment;
 using FinCopilot.Domain.Consents;
 using FinCopilot.Domain.Enrichment;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FinCopilot.E2ETests;
 
@@ -41,17 +40,14 @@ public class CardMatchingE2ETests(E2EEnvironment env)
 
         await using var db = env.CreateDbContext();
         var userId = await db.Cards.Where(c => c.Id == cardId).Select(c => c.UserId).SingleAsync();
-        MatchingResult result;
-        using (var scope = env.Services.CreateScope())
-        {
-            result = await scope.ServiceProvider.GetRequiredService<MatchingPipeline>().RunAsync(userId, CancellationToken.None);
-            await scope.ServiceProvider.GetRequiredService<RuleCategorizer>().CategorizeAsync(userId, CancellationToken.None);
-        }
+        // Eşleştirme ve kategorizasyon senkron sonrası işte (İP4-4, Hangfire).
+        await env.WaitForEnrichmentAsync(userId);
 
         // İadeler: 5 eşleşen, 1 alışverişsiz; taksitli alışverişin kalan 4 taksiti iptal.
-        Assert.Equal(new RefundMatchResult(5, 1, 4), result.Refunds);
         var rows = await db.CardTransactions.AsNoTracking().Where(m => m.CardId == cardId).ToListAsync();
         var refunds = rows.Where(m => m.Direction == "A" && m.Mcc != null).ToList();
+        Assert.Equal((5, 1), (refunds.Count(r => r.RefundOfCardTransactionId is not null), refunds.Count(r => r.RefundOfCardTransactionId is null)));
+        Assert.Equal(4, await db.Installments.CountAsync(i => i.CardId == cardId && i.IsCancelled));
         foreach (var r in refunds.Where(r => r.RefundOfCardTransactionId is not null))
         {
             var p = rows.Single(m => m.Id == r.RefundOfCardTransactionId);
@@ -65,7 +61,7 @@ public class CardMatchingE2ETests(E2EEnvironment env)
         // KK ödemesi: hesaptan (Anadolu) başka bankanın kartına FAST; kartta görünen her ödeme eşleşir.
         var cardPayments = rows.Where(m => m.Direction == "A" && m.Mcc == null).ToList();
         Assert.NotEmpty(cardPayments);
-        Assert.Equal(cardPayments.Count, result.Payments.Matched);
+        Assert.All(cardPayments, m => Assert.NotNull(m.MatchedTransactionId));
         Assert.All(cardPayments, m => Assert.Equal(CategoryCatalog.IdOf("kredi-karti-odemesi"), m.CategoryId));
 
         // Harcama: ödemeler yok (transfer), eşleşen iadeler alışverişin döneminden düşer, çift sayım yok.

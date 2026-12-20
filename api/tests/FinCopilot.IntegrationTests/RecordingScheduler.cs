@@ -14,5 +14,8 @@ public sealed class RecordingScheduler : ISyncJobScheduler
     public void EnqueueBackfill(Guid consentId) => Backfills.Enqueue(consentId);
     public void EnqueueScheduledSync(Guid consentId) => ScheduledSyncs.Enqueue(consentId);
     public void EnqueueUserRefresh(Guid consentId) => UserRefreshes.Enqueue(consentId);
+    public ConcurrentQueue<Guid> Enrichments { get; } = new();
+
     public void EnqueueEventProcessing(Guid inboxId) => Events.Enqueue(inboxId);
+    public void EnqueueEnrichment(Guid userId) => Enrichments.Enqueue(userId);
 }

@@ -9,4 +9,6 @@ public interface ISyncJobScheduler
     void EnqueueUserRefresh(Guid consentId);
     /// <summary>event_inbox kaydını işler (POST /olay-dinleme 202 döndükten sonra).</summary>
     void EnqueueEventProcessing(Guid inboxId);
+    /// <summary>Kullanıcının kategorizasyon işi (İP4-4); birleştirme <c>EnrichmentCoordinator</c>'da.</summary>
+    void EnqueueEnrichment(Guid userId);
 }

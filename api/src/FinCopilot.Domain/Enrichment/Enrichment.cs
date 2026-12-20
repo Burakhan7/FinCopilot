@@ -167,3 +167,22 @@ public class MccCategory
     /// <summary>Hangi kamuya açık listeden alındığı.</summary>
     public required string Source { get; set; }
 }
+
+/// <summary>
+/// Kullanıcı başına kategorizasyon işinin birleştirme durumu (İP4-4). Satır yoksa iş yok; <c>queued</c>: kuyrukta bir iş
+/// var, yenisi eklenmez; <c>running</c>: çalışıyor, yeni istek <see cref="RerunRequested"/> koyar, iş bitince bir kez
+/// daha çalışır. İş bitince satır silinir.
+/// </summary>
+public class EnrichmentRun
+{
+    public const string Queued = "queued";
+    public const string Running = "running";
+
+    public Guid UserId { get; set; }
+    public string State { get; set; } = Queued;
+    public bool RerunRequested { get; set; }
+    public DateTimeOffset RequestedAt { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    /// <summary>Son durum değişikliği; çok eskiyse (iş öldü) yeni istek satırı devralır.</summary>
+    public DateTimeOffset UpdatedAt { get; set; }
+}

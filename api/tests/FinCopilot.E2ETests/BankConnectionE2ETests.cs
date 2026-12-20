@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FinCopilot.Application.BankData;
 using FinCopilot.Application.Consents;
+using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Consents;
 using FinCopilot.Infrastructure.Jobs;
 using Hangfire;
@@ -93,20 +94,19 @@ public class BankConnectionE2ETests(E2EEnvironment env)
             var oldest = await db.Transactions.Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.ConsentId == started.ConsentId)).MinAsync(t => t.OccurredAt);
             Assert.True(oldest < DateTimeOffset.UtcNow.AddDays(-300), $"12 aylık geçmiş gelmeli (en eski: {oldest:yyyy-MM-dd})");
 
-            // 2b (İP4-3d-9): 09 satırlarının çoğu hesap hareketine bağlanır, kalan banka kartı harcamaları Marmara'nın
-            // banka metninden ayrıştırılır; harcama toplamı değişmez (09 satırı toplamda yok).
+            // 2b (İP4-3d-9, senkron sonrası işte): 09 satırlarının çoğu hesap hareketine bağlanır, kalan banka kartı
+            // harcamaları Marmara'nın banka metninden ayrıştırılır; 09 satırı toplamlarda yok (çift sayım yok).
             var userId = await db.Consents.Where(c => c.Id == started.ConsentId).Select(c => c.UserId).SingleAsync();
-            async Task<decimal> Spending() =>
-                await SpendingScope.AccountRows(db, userId).Where(t => t.Direction == "B").SumAsync(t => t.Amount)
-                + await SpendingScope.CardRows(db, userId).Where(m => m.Direction == "B").SumAsync(m => m.Amount);
-            var before = await Spending();
-            using var scope = env.Services.CreateScope();
-            var matched = await scope.ServiceProvider.GetRequiredService<DebitCardMatcher>().MatchAsync(userId, CancellationToken.None);
-            Assert.True(matched.Matched >= 0.9 * debit.Count(m => m.Direction == "B") - 2, $"eşleşen {matched.Matched} / 09 {debit.Count}");
-            Assert.Equal(0, matched.Unresolved);
-            Assert.Equal(pos.Count, matched.Matched + matched.Parsed);
+            await env.WaitForEnrichmentAsync(userId);
             db.ChangeTracker.Clear();
-            Assert.Equal(before, await Spending());
+            var debitSpent = await db.CardTransactions.Where(m => m.CardId == cardIds["B"] && m.Direction == "B").ToListAsync();
+            var matched = debitSpent.Count(m => m.MatchedTransactionId != null);
+            Assert.True(matched >= 0.9 * debitSpent.Count - 2, $"eşleşen {matched} / 09 {debitSpent.Count}");
+            var posIds = pos.Select(t => t.Id).ToList();
+            var sources = await db.Transactions.Where(t => posIds.Contains(t.Id)).Select(t => t.MatchSource).ToListAsync();
+            Assert.Equal(matched, sources.Count(s => s == TransactionMatchSource.Card09));
+            Assert.All(sources, s => Assert.Contains(s, new[] { TransactionMatchSource.Card09, TransactionMatchSource.Parser }));
+            Assert.False(await SpendingScope.CardRows(db, userId).AnyAsync(m => m.CardId == cardIds["B"]));
         }
 
         // 4) Zamanlı senkron (Hangfire tekrarlayan işi) sistem tetikli sorgularla çalışır

@@ -435,6 +435,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("category_low_confidence");
 
+                    b.Property<string>("CategoryModelVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("category_model_version");
+
                     b.Property<string>("CategoryReason")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)")
@@ -674,6 +679,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.Property<bool>("CategoryLowConfidence")
                         .HasColumnType("bit")
                         .HasColumnName("category_low_confidence");
+
+                    b.Property<string>("CategoryModelVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("category_model_version");
 
                     b.Property<string>("CategoryReason")
                         .HasMaxLength(400)
@@ -1582,6 +1592,44 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_category_corrections_user_id_created_at");
 
                     b.ToTable("category_corrections");
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Enrichment.EnrichmentRun", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("requested_at");
+
+                    b.Property<bool>("RerunRequested")
+                        .HasColumnType("bit")
+                        .HasColumnName("rerun_requested");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_enrichment_runs");
+
+                    b.ToTable("enrichment_runs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_enrichment_runs_state", "state IN ('queued', 'running')");
+                        });
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.MccCategory", b =>
@@ -14668,6 +14716,16 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_category_corrections_users_user_id");
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Enrichment.EnrichmentRun", b =>
+                {
+                    b.HasOne("FinCopilot.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_enrichment_runs_users_user_id");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.MccCategory", b =>

@@ -109,6 +109,13 @@ Mobil olmadan denemek için: `$env:Hhs__RedirectUri="http://localhost:8090/_mock
 - Kart detayı (08) yalnız kredi kartında; borçlar uygulamada pozitif (bankada eksi). Banka kartı 09 satırları 2b girdisi:
   saklanır ama ana sayfada ve kategorizasyonda sayılmaz (harcamanın kaydı hesap hareketi). MCC, dönem ve taksit dönemi
   İP4-3d-5 migration'ıyla saklanacak.
+- **Senkron sonrası kategorizasyon (İP4-4):** her senkron bitince (yarım kalan dahil) `EnrichmentJobs.RunAsync(userId)`
+  istenir: eşleştirmeler → kurallar + kanıt birleştirme → kuralların kategorisiz bıraktığı satırlara model
+  (ai-service, `IAiCategorizer`). Birleştirme `enrichment_runs`'ta: kuyrukta iş varsa yenisi eklenmez, iş çalışırken
+  gelen istek "tekrar" bayrağı koyar (iş bitince bir tur daha; en fazla 5 tur, sonra kuyruğa geri). Kullanıcı başına
+  `sp_getapplock` (bekleme yok; alınamazsa bayrak bırakılıp çıkılır). 30 dk güncellenmeyen satır devralınır.
+  Hangfire otomatik tekrarı kapalı. ai-service ulaşılamazsa iş başarıyla biter: kural sonuçları yazılır, model bekleyen
+  satırlar kategorisiz kalır ve sonraki çalıştırmada denenir. Model kararlarında `category_model_version` tutulur (K6).
 - Dashboard (Development): `http://localhost:8080/hangfire`
 
 | Uç (JWT) | Açıklama |
@@ -135,6 +142,11 @@ Mock HHS'nin olayları Api'ye göndermesi için: `$env:MOCK_HHS_YOS_EVENT_URL="h
 
 ## Yapılandırma
 Development'ta CORS sadece `localhost` kökenlerine açık (Flutter web). Web dönüş adresi izin listesinde: `http://localhost:5555/#/gkd-donus` → mobil web `--web-port 5555` ile çalışmalı.
+
+ai-service (Worker): `AiService__BaseUrl` (ör. `http://localhost:8070/`) ve `AiService__Key` (ai-service'teki
+`AI_SERVICE_KEY` ile aynı; yalnız ortam değişkeniyle). Boşsa model adımı atlanır. Parti `AiService:BatchSize` (100),
+deneme zaman aşımı `AiService:AttemptTimeout` (60 sn), 2 tekrar (`POST /categorize` idempotent). `scripts/dev-baslat.ps1`
+ai-service'i Docker'da açar (BERTurk eğitilmişse o, yoksa TF-IDF) ve anahtarı her çalıştırmada yeniden üretir.
 
 Worker da `Hhs` bölümüne (YÖS kodu + banka adresleri) ihtiyaç duyar; Api ile aynı olmalı (`src/FinCopilot.Worker/appsettings.Development.json`).
 

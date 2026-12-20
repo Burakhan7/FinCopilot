@@ -66,6 +66,8 @@ public class Transaction
     public Guid? RefundOfTransactionId { get; set; }
     /// <summary>Harcama dağılımında sayıldığı an (iadede orijinalin tarihi); null = <see cref="OccurredAt"/>.</summary>
     public DateTimeOffset? SpendingAt { get; set; }
+    /// <summary>Kararda model kanıtı kullanıldıysa modelin sürümü (K6: düzeltme kaydı o anki tahmini taşır; İP4-4).</summary>
+    public string? CategoryModelVersion { get; set; }
 
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }
@@ -194,6 +196,8 @@ public class CardTransaction
     /// <summary>Harcama dağılımında sayıldığı an: eşleşen iadede orijinal alışverişin tarihi (o dönemin neti düşer).
     /// Null = <see cref="OccurredAt"/>. Nakit akışı ve bakiye her zaman <see cref="OccurredAt"/>'i kullanır.</summary>
     public DateTimeOffset? SpendingAt { get; set; }
+    /// <summary>Kararda model kanıtı kullanıldıysa modelin sürümü (K6; İP4-4).</summary>
+    public string? CategoryModelVersion { get; set; }
 
     public Guid? MerchantId { get; set; }
     public int? CategoryId { get; set; }
