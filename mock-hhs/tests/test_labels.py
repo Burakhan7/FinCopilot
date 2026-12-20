@@ -85,3 +85,24 @@ def test_every_account_movement_has_a_valid_purpose_code():
         txs = [t for a in simulate(tckn, END).accounts.values() for t in a.txs]
         assert txs and all(t["islAmc"] in valid for t in txs)
         assert all(map_tx(t, True)["islTml"]["islAmc"] == t["islAmc"] for t in txs)
+
+
+def test_dense_debit_scenario_rows():
+    """Yoğun banka kartı senaryosu (İP4-3d-9b): yalnız banka kartı alışverişi; MCC yalnız 09 penceresinde (0/-1),
+    pencere dışında MCC yok; yerel (listede olmayan) işyerleri var; eğitim dışa aktarımına girmez."""
+    from scripts.export_labels import dense_rows
+    from app.generator.merchants import LOCAL_TEMPLATES
+
+    tckn = next(t for t, p in PERSONAS.items() if p.get("scenario") == "yogun-banka-karti")
+    rows = list(dense_rows(tckn, END))
+    assert len(rows) > 500
+    assert all(r["label"] in K1 for r in rows)
+    window = [r for r in rows if r["window"] == "1"]
+    assert all(date.fromisoformat(r["date"]) >= date(2026, 11, 1) for r in window)
+    assert all(r["mcc"] == "" for r in rows if r["window"] == "0")
+    assert len([r for r in window if r["mcc"]]) >= 0.9 * len(window)  # %4 eşleşmeyen dışında 09 var
+    assert all(r["mcc"] == r["mcc_true"] for r in window if r["mcc"])
+    local = {t.split(" {")[0] for pool in LOCAL_TEMPLATES.values() for t, *_ in pool}
+    assert sum(any(r["plain"].startswith(n) for n in local) for r in rows) > 0.3 * len(rows)
+    assert all(r["description"].startswith(("POS ALIŞVERİŞ", "SANAL POS ALIŞVERİŞ")) for r in rows)
+    assert tckn not in {t for t, p in PERSONAS.items() if not p.get("scenario")}

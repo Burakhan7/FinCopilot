@@ -23,7 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal as D
 
 from ..config import TR_TZ
 from . import params
-from .merchants import CATEGORIES, DISTRICTS, FOREIGN_TEMPLATES, mcc_for
+from .merchants import CATEGORIES, DISTRICTS, FOREIGN_TEMPLATES, LOCAL_TEMPLATES, mcc_for
 from .personas import FX_PATH, MONTHLY_PRICE_DRIFT
 
 CENT = D("0.01")
@@ -506,7 +506,11 @@ class Simulator:
             n = sum(1 for _ in range(4) if self.rng.random() < lam / 4)
             for _ in range(n):
                 online = self.rng.random() < online_share and info["online_templates"]
-                tmpl = self.rng.choice(info["online_templates"] if online else info["templates"])
+                local = LOCAL_TEMPLATES.get(cat) if "local_share" in self.p and not online else None
+                if local and self.rng.random() < self.p["local_share"]:
+                    tmpl = self.rng.choices(local, weights=[w for *_, w in local])[0][0]  # yalnız yoğun senaryo
+                else:
+                    tmpl = self.rng.choice(info["online_templates"] if online else info["templates"])
                 amount = D(info["avg"]) * mult * self.drift(d) * D(str(self.rng.lognormvariate(0, info["sigma"])))
                 amount = max(D("15"), q(amount))
                 ref = self.rng.choices(list(targets), weights=list(targets.values()))[0]

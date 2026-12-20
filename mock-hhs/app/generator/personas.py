@@ -255,4 +255,40 @@ PERSONAS = {
              "amount": D("450"), "mcc": "5999"},
         ],
     },
+    # ------------------------------------------------------------------ Ece (yoğun banka kartı senaryosu)
+    # İP4-3d-9b baraj kalibrasyonu (D13): bütün alışverişler Marmara banka kartıyla (banka metni + son 2 ayda 09), yarıya
+    # yakını listede olmayan yerel işyerlerinde (`local_share`, merchants.LOCAL_TEMPLATES). Eğitim dosyasına girmez;
+    # satırlar labels_debit_dense.csv'ye (gerçek kategori, 09 MCC'si, tarih).
+    "10000000696": {
+        "name": "Ece Kurt", "password": "Test1234", "birth_date": "1996-02-17", "scenario": "yogun-banka-karti",
+        "phone": "+90537*****96", "city": "Istanbul", "job": "Eczacı",
+        "declared_monthly_income": D("95000"), "card_years": 6, "local_share": 0.45,
+        "accounts": [
+            {"bank": "9003", "ref": "A9003-EK-01", "product": "Vadesiz TL", "hspTip": "VADESIZ",
+             "currency": "TRY", "opened": "2018-09-03", "initial": D("30000"), "kmh_limit": D("0"), "sube": "USKUDAR/ISTANBUL"},
+        ],
+        "cards": [
+            {"bank": "9003", "ref": "K9003-EK-02", "product": "Banka Kartı", "kartTipi": "B", "kartSema": "T",
+             "last4": "2468", "linked_account": "A9003-EK-01", "pos_text": True},
+        ],
+        "incomes": [
+            {"account": "A9003-EK-01", "amount": D("95000"), "day": 1, "jitter": 0, "islTur": "EFT", "islAmc": "05",
+             "label": "maas", "from": "SIFA ILAC DEPOSU AS", "desc": "MAAS ODEMESI"},
+        ],
+        "fixed": [],
+        "subscriptions": [],
+        "spending": {
+            "market": (22, D("1.0"), 0.15, {"K9003-EK-02": 1}),
+            "yeme_icme": (26, D("1.0"), 0.20, {"K9003-EK-02": 1}),
+            "akaryakit": (5, D("1.0"), 0.0, {"K9003-EK-02": 1}),
+            "ulasim": (8, D("1.0"), 0.20, {"K9003-EK-02": 1}),
+            "giyim": (4, D("1.0"), 0.30, {"K9003-EK-02": 1}),
+            "ev_yasam": (3, D("1.0"), 0.20, {"K9003-EK-02": 1}),
+            "eglence": (5, D("1.0"), 0.30, {"K9003-EK-02": 1}),
+            "saglik_kozmetik": (5, D("1.0"), 0.15, {"K9003-EK-02": 1}),
+            "elektronik": (1.5, D("1.0"), 0.40, {"K9003-EK-02": 1}),
+            "seyahat": (0.5, D("1.0"), 0.60, {"K9003-EK-02": 1}),
+        },
+        "events": [],
+    },
 }

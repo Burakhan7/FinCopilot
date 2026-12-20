@@ -13,7 +13,10 @@ Eğitim dosyasında banka kartı harcamasının açıklaması çıplak işyeri a
 banka metniyle gelen satırlar (Marmara, `pos_text`) ayrıca `labels_bankformat.csv`'ye (çıktının yanına) banka metniyle
 yazılır: ayrıştırıcı ve kurallar için değerlendirme dosyası, eğitimde kullanılmaz. Senaryo kullanıcıları
 (`scenario`, ör. iade senaryosu) eğitim dosyasına girmez; iade satırları `labels_refunds.csv`'ye (etiket: eşleşen iadede
-orijinal alışverişin kategorisi, alışverişi olmayanda `iade`).
+orijinal alışverişin kategorisi, alışverişi olmayanda `iade`). Yoğun banka kartı senaryosunun alışverişleri
+`labels_debit_dense.csv`'ye (İP4-3d-9b baraj kalibrasyonu, RuleEval `--calibrate-threshold`): kullanıcı (persona +
+bitiş günü), tarih, banka metni, gerçek kategori; `mcc` yalnız backend'in 09'dan görebildiği satırlarda (banka kartı
+dönemi 0/-1 ve 09 eşleşmesi var), `window` = 1 bu dönemlerde.
 
 Sütunlar: persona, kind (account/card), description, counterparty, islTur, islAmc, direction, kanal, amount,
 label, group (`--mcc` ile sonuna `mcc`: kart hareketinin satıcı kategori kodu; eğitim verisi varsayılan biçimde kalır). Kartta islTur = üretecin iç hareket türü (`_kind`; ÖHVPS kart hareketinde işlem türü alanı yok), kanal boş; banka kartı harcaması hesap hareketi olarak gelir
@@ -24,12 +27,13 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app.generator.merchants import mcc_for  # noqa: E402
 from app.generator.personas import PERSONAS  # noqa: E402
 from app.generator.store import amt, simulate  # noqa: E402
 
@@ -59,6 +63,29 @@ def rows_for(tckn: str, end: date):
                 "counterparty": "", "islTur": mv["_kind"], "islAmc": "", "direction": mv["borcAlacak"],
                 "kanal": "", "amount": amt(mv["toplamTaksitTutari"] or mv["islemTutari"]), "label": mv["_label"],
                 "group": mv["_group"], "mcc": mv["mcc"] or "",
+            }
+
+
+DENSE_COLUMNS = ["user", "date", "hhsKod", "description", "plain", "amount", "label", "window", "mcc", "mcc_true"]
+
+
+def dense_rows(tckn: str, end: date):
+    """Yoğun banka kartı senaryosu: hesaptaki her banka kartı alışverişi; MCC, backend'in 09'dan görebildiği kadar."""
+    sim = simulate(tckn, end)
+    window_start = (end.replace(day=1) - timedelta(days=1)).replace(day=1)  # donemDegeri -1'in ilk günü
+    linked = {id(m["_hesap"]): m for moves in sim.debit_movements.values() for m in moves if m["_hesap"] is not None}
+    for acc in sim.accounts.values():
+        for tx in acc.txs:
+            if tx["islTur"] != "UYE_ISYERI_ISLEMLERI" or tx["brcAlc"] != "B":
+                continue
+            move = linked.get(id(tx))
+            day = tx["islGrckZaman"].date()
+            window = window_start <= day <= end
+            yield {
+                "user": f"{tckn}:{end.isoformat()}", "date": day.isoformat(), "hhsKod": acc.meta["bank"],
+                "description": tx["islAcklm"], "plain": tx["_plain"], "amount": amt(tx["islTtr"]), "label": tx["_label"],
+                "window": "1" if window else "0", "mcc": move["mcc"] if window and move else "",
+                "mcc_true": mcc_for(tx["_group"], tx["_label"]),
             }
 
 
@@ -99,6 +126,14 @@ def main(argv=None) -> int:
         w.writeheader()
         w.writerows(refunds)
     print(f"iade {len(refunds)} satır: {refund_out}")
+    dense = [r for end in args.ends for t, p in PERSONAS.items() if p.get("scenario") == "yogun-banka-karti"
+             for r in dense_rows(t, date.fromisoformat(end))]
+    dense_out = args.out.with_name("labels_debit_dense.csv")
+    with dense_out.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=DENSE_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(dense)
+    print(f"yoğun banka kartı {len(dense)} satır ({sum(r['mcc'] != '' for r in dense)} MCC'li): {dense_out}")
     labels = sorted({r["label"] for r in rows})
     print(f"{len(rows)} satır, {len(labels)} kategori, {len({r['group'] for r in rows})} grup: {args.out}")
     return 0

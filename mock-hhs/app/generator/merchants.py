@@ -94,6 +94,28 @@ MCC_BY_TEMPLATE = {
     "IYZICO*KUZEY KIRTASIYE": "5943",
 }
 
+# Yoğun banka kartı senaryosu (İP4-3d-9b, baraj kalibrasyonu): işyeri listesinde OLMAYAN uydurma yerel işyerleri.
+# Yalnız `local_share` alanı olan persona kullanır; diğer personaların verisi değişmez. (şablon, MCC, ağırlık). Bilerek
+# eklenenler: seyrek görülen iki ad varyantı, son 2 ayda çoğu kez görünmez, eski aylarda bulanık yayılımı sınar:
+# YILDIZ KASABI ~ YILDIZ KASAP (Jaro-Winkler 0,95, aynı dükkân: yayılım doğru) ve ATLAS BOWLING CAFE ~ ATLAS BOWLING
+# (0,94, farklı kategori: yayılım yanıltıcı); aynı ilk sözcüklü ama benzemeyen ad (ANKA PASTANESI / PARFUMERI, 0,86:
+# eşik altı) ve geniş MCC'li işyeri (BEREKET TICARET 5999: yayılım karar vermez).
+RARE = 0.08
+LOCAL_TEMPLATES = {
+    "market": [("YILDIZ KASAP {ilce}", "5422", 1), ("YILDIZ KASABI {n}", "5422", RARE), ("KOSE BAKKAL {n}", "5411", 1),
+               ("DOGA KURUYEMIS {ilce}", "5441", 1)],
+    "yeme_icme": [("KARDESLER PIDE {ilce}", "5812", 1), ("LEZZET DURAGI {n}", "5814", 1), ("ANKA PASTANESI {ilce}", "5462", 1),
+                  ("ATLAS BOWLING CAFE {ilce}", "5814", RARE)],
+    "akaryakit": [("GUNES PETROL {ilce}", "5541", 1)],
+    "ulasim": [("SEHIR OTOPARK {n}", "7523", 1)],
+    "giyim": [("MODA BUTIK {ilce}", "5621", 1), ("ADIM AYAKKABI {ilce}", "5661", 1)],
+    "ev_yasam": [("USTA HIRDAVAT {ilce}", "5251", 1), ("YESIL FIDANLIK {ilce}", "5261", 1), ("BEREKET TICARET {ilce}", "5999", 1)],
+    "saglik_kozmetik": [("SIFA ECZANESI {ilce}", "5912", 1), ("ANKA PARFUMERI {ilce}", "5977", 1), ("GULUMSE DIS KLINIGI", "8021", 1)],
+    "eglence": [("ATLAS BOWLING {ilce}", "7933", 1)],
+    "elektronik": [("TEKNO DUNYA {ilce}", "5732", 1)],
+}
+MCC_BY_TEMPLATE.update({t: mcc for pool in LOCAL_TEMPLATES.values() for t, mcc, _ in pool})
+
 
 def mcc_for(template: str, label: str | None) -> str:
     """Şablona özel kod, yoksa kategorinin kodu, yoksa 5999 (çeşitli perakende)."""
