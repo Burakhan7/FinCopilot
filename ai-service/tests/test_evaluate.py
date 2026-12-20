@@ -41,6 +41,26 @@ def test_predictions_are_cached_until_data_changes(tmp_path):
     assert calls[2:] == [("berturk", 1), ("tfidf", 1)]
 
 
+def test_baseline_reads_only_the_cache(tmp_path):
+    rows = dataset.load(TEMPLATE)
+    fit = lambda name, training, sets, seed: [[("market", 0.5)] * len(s) for s in sets]
+    first = evaluate.predictions("tfidf", rows, {"dev": rows}, [1], cache=tmp_path, fit=fit)
+    key = evaluate.model_key(rows)
+    assert evaluate.predictions("tfidf", None, {"dev": rows}, [1], cache=tmp_path, train_key=key) == first
+    with pytest.raises(SystemExit, match="önbellekte yok"):
+        evaluate.predictions("berturk", None, {"dev": rows}, [1], cache=tmp_path, train_key=key)
+
+
+def test_model_key_changes_with_the_model_input_code(tmp_path, monkeypatch):
+    rows = dataset.load(TEMPLATE)
+    code = tmp_path / "features.py"
+    code.write_text("a", encoding="utf-8")
+    monkeypatch.setattr(evaluate, "MODEL_INPUT_CODE", [code])
+    before = evaluate.model_key(rows)
+    code.write_text("b", encoding="utf-8")
+    assert evaluate.model_key(rows) != before
+
+
 def _write(tmp_path, description, rows=test_set.MIN_ROWS):
     path = tmp_path / "t.csv"
     line = f"card,{description},,ALISVERIS,,B,,10.00,market\n"

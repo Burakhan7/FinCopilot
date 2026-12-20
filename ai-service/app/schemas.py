@@ -21,6 +21,8 @@ class CategorizeItem(BaseModel):
     amount: str | None = Field(default=None, max_length=32)
     # Satıcı kategori kodu (ISO 18245, 4 hane). İP4-3d-7: sözleşmede var, model şimdilik kullanmıyor.
     mcc: str | None = Field(default=None, pattern=r"^\d{4}$")
+    # Kart hareketinin taksit sayısı (ÖHVPS 09 `toplamTaksitSayisi`); > 1 → taksitli. Hesap hareketinde boş.
+    installmentCount: int | None = Field(default=None, ge=0, le=99)
 
 
 class CategorizeRequest(BaseModel):

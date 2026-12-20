@@ -1,7 +1,7 @@
 """Karşılaştırma modelini (TF-IDF) bütün eğitim verisiyle (sentetik + çoğaltma, train/augment.py) eğitir ve kaydeder.
 
     cd ai-service
-    python -m train.train                       # → models/categorizer.joblib
+    python -m train.train                       # → models/categorizer.joblib (MODEL_KIND=tfidf)
     python -m train.train --out x.joblib --c 4
 
 Servisin varsayılan modeli BERTurk'tür: train/train_bert.py. Ölçüm: eval/evaluate.py.
@@ -33,6 +33,7 @@ def main(argv=None) -> int:
     ap.add_argument("--data", type=Path, default=dataset.SYNTHETIC, help="sentetik CSV (çoğaltma her zaman eklenir)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--c", type=float, default=4.0, help="LogisticRegression C (düzenlileştirme tersi)")
+    ap.add_argument("--tag", default="", help="sürüm etiketi: tfidf-<tag>-<tarih>-<karma> (ör. Docker'da ci)")
     args = ap.parse_args(argv)
 
     rows = dataset.training_rows(args.data)
@@ -41,7 +42,7 @@ def main(argv=None) -> int:
     data_sha = dataset.rows_sha256(rows)
     bundle = {
         "pipeline": pipeline,
-        "version": f"cat-{now:%Y-%m-%d}-{data_sha[:8]}",
+        "version": "-".join(p for p in ["tfidf", args.tag, f"{now:%Y-%m-%d}", data_sha[:8]] if p),
         "trained_at": now.isoformat(timespec="seconds"),
         "train_rows": len(rows),
         "data_sha256": data_sha,

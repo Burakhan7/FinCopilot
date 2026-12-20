@@ -44,14 +44,22 @@ pytest -q                                     # eğitilmiş model gerektirmez
 Docker (önce model eğitilmiş olmalı, imaja kopyalanır):
 
 ```powershell
-docker build -t fincopilot-ai-service ai-service
-docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=dev-ai-key fincopilot-ai-service
+docker build -t fincopilot-ai-service ai-service                          # berturk (models/berturk gerekli)
+docker build --target tfidf -t fincopilot-ai-service:tfidf ai-service     # tfidf: imaj kurulurken işlemcide eğitilir
+$env:AI_SERVICE_KEY = [guid]::NewGuid().ToString('N')
+docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=$env:AI_SERVICE_KEY fincopilot-ai-service
 ```
+
+**Model türü (İP4-4):** CI ve E2E `tfidf` kullanır (BERTurk dosyaları git'te yok); yerel geliştirme ve değerlendirme
+`berturk`. Sözleşme iki modelde birebir aynı (`tests/test_contract_models.py`; BERTurk testi model klasörü yoksa atlanır).
+`modelVersion` hangi modelin çalıştığını gösterir (`tfidf-ci-…`, `berturk-…`). **E2E'deki kategori oranı model
+kalitesini göstermez** (TF-IDF, sentetik veri); kalite `eval/evaluate.py` ile ölçülür.
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `AI_SERVICE_KEY` | (zorunlu) | `X-Service-Key` başlığında beklenen anahtar (.NET: `AiService:Key`). Yoksa servis açılmaz |
-| `AI_MODEL_PATH` | `models/berturk` | Klasör → BERTurk, `.joblib` dosyası → TF-IDF. Yoksa servis açılır, `/health` `degraded`, `/categorize` 503 |
+| `MODEL_KIND` | `berturk` | `berturk` ya da `tfidf` |
+| `AI_MODEL_PATH` | türe göre | `berturk` → `models/berturk` (klasör), `tfidf` → `models/categorizer.joblib`; türle uyumsuzsa servis açılmaz. Model yoksa servis açılır, `/health` `degraded`, `/categorize` 503 |
 | `AI_LOW_CONFIDENCE` | `0.60` | Güveni bunun altındaki tahminler `lowConfidence` işaretlenir |
 
 ## POST /categorize
@@ -60,13 +68,16 @@ docker run --rm -p 8070:8070 -e AI_SERVICE_KEY=dev-ai-key fincopilot-ai-service
 
 ```json
 // istek
-{"items":[{"id":"7f3c…","kind":"card","description":"ORNEK PETROL A.S.","counterparty":null,
-           "islTur":"ALISVERIS","islAmc":null,"direction":"B","kanal":null,"amount":"2150.00"}]}
+{"items":[{"id":"7f3c…","kind":"card","description":"ORNEK PETROL A.S.","direction":"B","amount":"2150.00",
+           "mcc":"5541","installmentCount":1}]}
 // yanıt
 {"modelVersion":"berturk-2026-12-14-…","items":[{"id":"7f3c…","category":"akaryakit","confidence":0.9958,
   "lowConfidence":false}]}
 ```
 
+- Kart kaleminde `islTur` yok (ÖHVPS 09'da işlem türü alanı yok): gelse de model kullanmaz (`tur=-`). Kartta modele
+  giren yapısal alanlar: `kind=card`, yön ve taksitli mi (`installmentCount` > 1). Eğitim CSV'sinde taksit sayısı yok,
+  Mock'un iç türünden (`TAKSITLI_ALISVERIS`) türetilir (`train/dataset.py`); CSV değişmez.
 - `category`: her zaman modelin en olası tahmini. `lowConfidence` ise uygulama tahmini gösterir, kullanıcıdan onay ister.
 - 503 `model_not_loaded`: model klasörü yok, yarım ya da (TF-IDF'te) başka scikit-learn sürümüyle eğitilmiş.
 

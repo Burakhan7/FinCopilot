@@ -17,6 +17,7 @@ def item(i="1", **kw):
 
 @pytest.fixture()
 def client(model_path, monkeypatch):
+    monkeypatch.setenv("MODEL_KIND", "tfidf")
     monkeypatch.setenv("AI_MODEL_PATH", str(model_path))
     monkeypatch.setenv("AI_LOW_CONFIDENCE", "0.60")
     with TestClient(app) as c:
@@ -25,14 +26,14 @@ def client(model_path, monkeypatch):
 
 def test_health(client):
     body = client.get("/health").json()
-    assert body == {"status": "ok", "modelVersion": "cat-test", "modelError": None, "lowConfidence": 0.6}
+    assert body == {"status": "ok", "modelVersion": "tfidf-test", "modelError": None, "lowConfidence": 0.6}
 
 
 def test_contract(client):
     r = client.post("/categorize", headers=H, json={"items": [item("a"), item("b", description="SHELL 4412 KADIKOY")]})
     assert r.status_code == 200
     body = r.json()
-    assert body["modelVersion"] == "cat-test"
+    assert body["modelVersion"] == "tfidf-test"
     assert [x["id"] for x in body["items"]] == ["a", "b"]
     first = body["items"][0]
     assert set(first) == {"id", "category", "confidence", "lowConfidence"}
@@ -42,7 +43,7 @@ def test_contract(client):
 
 def test_empty_list(client):
     r = client.post("/categorize", headers=H, json={"items": []})
-    assert r.status_code == 200 and r.json() == {"modelVersion": "cat-test", "items": []}
+    assert r.status_code == 200 and r.json() == {"modelVersion": "tfidf-test", "items": []}
 
 
 def test_more_than_500_items_is_422(client):
@@ -76,6 +77,7 @@ def test_deterministic(client):
 
 
 def test_low_confidence_keeps_the_guess_and_flags_it(model_path, monkeypatch):
+    monkeypatch.setenv("MODEL_KIND", "tfidf")
     monkeypatch.setenv("AI_MODEL_PATH", str(model_path))
     monkeypatch.setenv("AI_LOW_CONFIDENCE", "1.0")
     with TestClient(app) as c:
@@ -84,6 +86,7 @@ def test_low_confidence_keeps_the_guess_and_flags_it(model_path, monkeypatch):
 
 
 def test_missing_model_is_503_and_health_degraded(tmp_path, monkeypatch):
+    monkeypatch.setenv("MODEL_KIND", "tfidf")
     monkeypatch.setenv("AI_MODEL_PATH", str(tmp_path / "yok.joblib"))
     with TestClient(app) as c:
         health = c.get("/health").json()

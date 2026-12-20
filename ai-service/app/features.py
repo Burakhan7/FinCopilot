@@ -32,13 +32,21 @@ def amount_bucket(amount: str | Decimal | float | None) -> str:
 
 
 def meta_of(item: dict) -> str:
-    """Yapısal alanlar boşlukla ayrılmış token'lar olarak (CountVectorizer ile bire bir kodlanır)."""
+    """Yapısal alanlar boşlukla ayrılmış token'lar olarak (CountVectorizer ile bire bir kodlanır).
+
+    Kart hareketinde ÖHVPS 09'da işlem türü alanı yok (Tablo 25): `islTur` gelse bile (eğitim CSV'sinde Mock'un iç türü)
+    kullanılmaz, `tur=-`. Kartta ÖHVPS'te olan alanlar: tür (`kind=card`), yön (`borcAlacak`) ve taksitli mi
+    (`toplamTaksitSayisi` > 1, `taksit=1`). Hesap hareketinde taksit yok: `taksit=-`.
+    """
+    card = item.get("kind") == "card"
+    installments = item.get("installmentCount") or 0
     return " ".join([
         f"kind={item.get('kind') or '?'}",
-        f"tur={item.get('islTur') or '-'}",
+        f"tur={'-' if card else item.get('islTur') or '-'}",
         f"amc={item.get('islAmc') or '-'}",
         f"dir={item.get('direction') or '?'}",
         f"kanal={item.get('kanal') or '-'}",
+        f"taksit={(1 if int(installments) > 1 else 0) if card else '-'}",
         amount_bucket(item.get("amount")),
     ])
 

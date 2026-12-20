@@ -77,4 +77,4 @@ def test_features():
     assert text_of("FAST GIDEN - X", "SELIN AKSOY") == "FAST GIDEN X SELIN AKSOY"
     assert amount_bucket("520.00") == "amt=9" and amount_bucket(None) == "amt=?" and amount_bucket("0") == "amt=0"
     assert meta_of({"kind": "card", "islTur": "ALISVERIS", "direction": "B", "amount": "15"}) == \
-        "kind=card tur=ALISVERIS amc=- dir=B kanal=- amt=3"
+        "kind=card tur=- amc=- dir=B kanal=- taksit=0 amt=3"  # kartta islTur yok (ÖHVPS 09)

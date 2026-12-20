@@ -1,7 +1,13 @@
-# İmaja yalnız requirements.lock, app/ ve eğitilmiş model (models/berturk/) girer; veri, eğitim ve değerlendirme girmez.
+# İmaja requirements.lock, app/ ve modele göre: berturk → eğitilmiş models/berturk/; tfidf → train/ + eğitim verisi
+# (labels_synthetic.csv, augment_names.csv). Değerlendirme verisi (dev, test, gerçek ekstre) girmez.
 *
 !requirements.lock
 !app/
+!train/
+!data/
+data/*
+!data/labels_synthetic.csv
+!data/augment_names.csv
 !models/
 models/*
 !models/berturk/

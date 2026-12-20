@@ -13,14 +13,17 @@ Skorlar: (a) bütün satırlar (gerçek dağılım, zincirler dahil), hedef macr
     cd ai-service
     python -m eval.evaluate                                # berturk + tfidf
     python -m eval.evaluate --models berturk,tfidf,bilge
+    python -m eval.evaluate --baseline d0792f05a425       # önceki modelle yan yana (önbellekteki tahminleri)
 
-Eğitim üç tohumla yapılır; tahminler eval/cache/ altında saklanır (anahtar: eğitim verisi + set karması), veri
-değişmedikçe yeniden eğitilmez.
+Eğitim üç tohumla yapılır; tahminler eval/cache/ altında saklanır (anahtar: eğitim verisi + modelin girdi kodu
+[`app/features.py`, `train/dataset.py`] + set karması), bunlar değişmedikçe yeniden eğitilmez. `--baseline` önceki
+eğitimin anahtarıyla önbellekteki tahminleri okur (yeniden eğitmez): kurallar güncel ve aynı, fark yalnız model.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import shutil
 import subprocess
@@ -48,6 +51,15 @@ THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
 MODELS = {"berturk": "BERTurk uncased (varsayılan)", "tfidf": "TF-IDF + LogisticRegression",
           "bilge": "Bilge-embedding-1B + LoRA"}
 Prediction = tuple[str, float]
+MODEL_INPUT_CODE = [dataset.ROOT / "app" / "features.py", dataset.ROOT / "train" / "dataset.py"]
+
+
+def model_key(training: list[dict]) -> str:
+    """Önbellek anahtarı: eğitim verisi + modelin girdisini kuran kod (özellik değişince model yeniden eğitilir)."""
+    h = hashlib.sha256(dataset.rows_sha256(training).encode())
+    for path in MODEL_INPUT_CODE:
+        h.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:12]
 
 
 # ---------------------------------------------------------------- tahminler
@@ -67,15 +79,18 @@ def _fit_predict(name: str, training: list[dict], sets: list[list[dict]], seed: 
     return [model.predict(dataset.items(rows)) for rows in sets]
 
 
-def predictions(name: str, training: list[dict], sets: dict[str, list[dict]], seeds: list[int],
-                cache: Path = CACHE, fit=_fit_predict) -> dict[str, list[list[Prediction]]]:
-    """set adı → tohum başına tahminler. TF-IDF deterministiktir, tek kez eğitilir."""
-    train_key = dataset.rows_sha256(training)[:12]
+def predictions(name: str, training: list[dict] | None, sets: dict[str, list[dict]], seeds: list[int],
+                cache: Path = CACHE, fit=_fit_predict, train_key: str | None = None) -> dict[str, list[list[Prediction]]]:
+    """set adı → tohum başına tahminler. TF-IDF deterministiktir, tek kez eğitilir. `train_key` verilirse (önceki
+    model) yalnız önbellekten okunur; eksik tahmin varsa hata."""
+    key = train_key or model_key(training)
     out: dict[str, list[list[Prediction]]] = {k: [] for k in sets}
     for seed in (seeds[:1] if name == "tfidf" else seeds):
-        paths = {k: cache / f"{name}-s{seed}-{train_key}-{dataset.rows_sha256(rows)[:12]}.json"
+        paths = {k: cache / f"{name}-s{seed}-{key}-{dataset.rows_sha256(rows)[:12]}.json"
                  for k, rows in sets.items()}
         missing = [k for k, p in paths.items() if not p.exists()]
+        if missing and train_key:
+            raise SystemExit(f"Önceki model ({name}, {train_key}, tohum {seed}) önbellekte yok: {', '.join(missing)}")
         if missing:
             print(f"{name}, tohum {seed}: eğitiliyor ({', '.join(missing)})", flush=True)
             cache.mkdir(parents=True, exist_ok=True)
@@ -159,14 +174,18 @@ def score_table(y: list[str], systems: list[tuple[str, list[list[str]]]], index:
     return lines
 
 
-def section(title: str, intro: str, rows: list[dict], preds: dict[str, list[list[Prediction]]], is_test: bool) -> list[str]:
+def section(title: str, intro: str, rows: list[dict], preds: dict[str, list[list[Prediction]]], is_test: bool,
+            baseline: dict[str, list[list[Prediction]]] | None = None) -> list[str]:
     y = dataset.labels(rows)
     rules, listed = run_rules(rows)
     everything = list(range(len(rows)))
     unlisted = [i for i in everything if is_purchase(rows[i]) and not listed[i]]
     systems = [("Yalnız kurallar (kalanı diğer)",
                 [[r if r is not None else fallback_for(t["direction"]) for r, t in zip(rules, rows)]])]
-    systems += [(f"Kurallar + {MODELS[m]}", [cascade(rules, p) for p in preds[m]]) for m in preds]
+    for m in preds:
+        systems.append((f"Kurallar + {MODELS[m]}", [cascade(rules, p) for p in preds[m]]))
+        if baseline and m in baseline:
+            systems.append((f"Kurallar + {MODELS[m]}, önceki model", [cascade(rules, p) for p in baseline[m]]))
 
     decided = [i for i in everything if rules[i] is not None]
     correct = sum(rules[i] == y[i] for i in decided)
@@ -223,6 +242,7 @@ def main(argv=None) -> int:
     ap.add_argument("--models", default="berturk,tfidf", help=f"virgülle: {', '.join(MODELS)} (ilki varsayılan sistem)")
     ap.add_argument("--seeds", default="1,2,3")
     ap.add_argument("--out", type=Path, default=REPORT)
+    ap.add_argument("--baseline", help="önceki eğitimin önbellek anahtarı (ör. d0792f05a425): yan yana gösterilir")
     args = ap.parse_args(argv)
     names = args.models.split(",")
     if unknown := set(names) - set(MODELS):
@@ -234,17 +254,23 @@ def main(argv=None) -> int:
         if problems := test_set.check(dataset.TEST):
             raise SystemExit("data/test_real.csv sorunlu (python -m eval.test_set):\n" + "\n".join(problems))
         sets["test"] = dataset.load(dataset.TEST)
-    preds = {m: predictions(m, training, sets, [int(s) for s in args.seeds.split(",")]) for m in names}
+    seeds = [int(s) for s in args.seeds.split(",")]
+    preds = {m: predictions(m, training, sets, seeds) for m in names}
+    baseline = {m: predictions(m, None, sets, seeds, train_key=args.baseline) for m in names} if args.baseline else {}
 
     lines = ["# İP4 kategorizasyon sonuçları", "",
              f"`python -m eval.evaluate` üretir, elle düzenlenmez. Tarih: {date.today():%d.%m.%Y}. Eğitim verisi "
-             f"{len(training)} satır, karma `{dataset.rows_sha256(training)[:12]}`.", "",
+             f"{len(training)} satır, karma `{dataset.rows_sha256(training)[:12]}`, model anahtarı `{model_key(training)}`.", "",
              "Sistem önce kesin .NET kurallarını ve işyeri listesini uygular, kalanı yerel model tahmin eder. Parantez "
              "içindeki aralık, farklı tohumlarla yapılan üç eğitimin en düşük ve en yüksek skorudur.", ""]
+    if baseline:
+        lines += [f"\"Önceki model\" satırları, önceki eğitimin (anahtar `{args.baseline}`) aynı setlerdeki tahminleridir; "
+                  "kurallar ikisinde de güncel kurallardır, fark yalnız modeldir.", ""]
     if "test" in sets:
         lines += section("1. Test seti (gerçek ekstreler)",
                          "Bağımsız set: işyeri listesi dondurulduktan sonra toplandı, etiketleri Burakhan verdi. Başarı "
-                         "kararı bu sete göredir.", sets["test"], {m: p["test"] for m, p in preds.items()}, True)
+                         "kararı bu sete göredir.", sets["test"], {m: p["test"] for m, p in preds.items()}, True,
+                         {m: p["test"] for m, p in baseline.items()})
     else:
         lines += ["## 1. Test seti (gerçek ekstreler)", "",
                   f"**Henüz toplanmadı.** Başarı kararı (macro-F1 ≥ {num(TARGET)}, bütün satırlar) yalnızca bu sete göre "
@@ -252,7 +278,8 @@ def main(argv=None) -> int:
     lines += section("2. Geliştirme seti",
                      "Elle yazılmış açıklamalar. Hataları incelenip sistem iyileştirildiği için **bağımsız kanıt değildir**; "
                      "satırların dağılımı da gerçek harcama dağılımı değildir. Etiketler taslaktır.",
-                     sets["dev"], {m: p["dev"] for m, p in preds.items()}, False)
+                     sets["dev"], {m: p["dev"] for m, p in preds.items()}, False,
+                     {m: p["dev"] for m, p in baseline.items()})
     lines += ["## Sızıntı denetimi", "",
               *[f"- {'Test' if k == 'test' else 'Geliştirme'} seti ile eğitim verisinin birebir aynı açıklaması: "
                 f"{overlap(training, rows)}" for k, rows in sets.items()], ""]

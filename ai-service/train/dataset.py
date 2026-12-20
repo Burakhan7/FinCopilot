@@ -63,9 +63,20 @@ def rows_sha256(rows: list[dict]) -> str:
     return h.hexdigest()
 
 
+# Eğitim CSV'sinde kart satırının taksit sayısı yok; Mock'un iç türü (`islTur` sütunu, ÖHVPS'te yok) taksitliyi gösterir.
+_INSTALLMENT_KIND = "TAKSITLI_ALISVERIS"
+
+
 def items(rows: list[dict]) -> list[dict]:
-    """CSV satırı → modelin gördüğü kalem (API isteğiyle aynı alanlar)."""
-    return [{k: (r.get(k) or None) for k in REQUIRED if k != "label"} for r in rows]
+    """CSV satırı → modelin gördüğü kalem (API isteğiyle aynı alanlar). Kartta `installmentCount` CSV'deki iç türden
+    türetilir (taksitliyse 2: yalnız > 1 olması kullanılır); kart `islTur`'u modele girmez (features.meta_of)."""
+    out = []
+    for r in rows:
+        item = {k: (r.get(k) or None) for k in REQUIRED if k != "label"}
+        if item["kind"] == "card":
+            item["installmentCount"] = 2 if r.get("islTur") == _INSTALLMENT_KIND else None
+        out.append(item)
+    return out
 
 
 def labels(rows: list[dict]) -> list[str]:
