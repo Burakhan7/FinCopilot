@@ -255,3 +255,12 @@ def test_transfer_fee_collected_by_reference_without_counterparty():
                    and f["_label"] == "banka-masrafi" for f in fees)
         assert [f["islTtr"] for f in fees] == [D("3.99"), D("0.20")]
     assert all(t["_label"] == "transfer-giden" for t in transfers)
+
+
+def test_personal_loan_installments_fixed_and_ended():
+    """İP4-5: 12 taksitli kredi, her ay aynı gün sabit tutar, KREDI_ODEMESI; pencerede son taksitler görünür, plan biter."""
+    txs = [t for t in dataset(DENIZ).accounts["A9001-DA-01"].txs if t["islTur"] == "KREDI_ODEMESI"]
+    nos = [int(t["islAcklm"].rsplit(" ", 1)[1].split("/")[0]) for t in txs]
+    assert len(txs) >= 8 and nos == list(range(nos[0], 13)) and nos[-1] == 12
+    assert {t["islTtr"] for t in txs} == {D("4250.00")} and len({t["islGrckZaman"].day for t in txs}) == 1
+    assert all(t["brcAlc"] == "B" and t["karsiUnvan"] is None for t in txs)

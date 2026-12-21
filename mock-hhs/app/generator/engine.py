@@ -451,7 +451,13 @@ class Simulator:
     def events(self, d: date, m: int):
         for e in self.p["events"]:
             t = e["type"]
-            if t == "installment" and m == e["month"] and d.day == e["day"]:
+            if t == "loan" and d == self.clamp_day(d.year, d.month, e["day"]):
+                # İhtiyaç kredisi taksiti (İP4-5): her ay aynı gün, sabit tutar; pencereden önce başlayabilir.
+                no = m - e["first_month"] + 1
+                if 1 <= no <= e["n"]:
+                    self.acc_tx(e["account"], self.ts(d, 9, 11), e["amount"], "B", "KREDI_ODEMESI",
+                                f"KREDI TAKSIT ODEMESI {no}/{e['n']}", kanal="D", force=True, label=e["label"])
+            elif t == "installment" and m == e["month"] and d.day == e["day"]:
                 self.card_purchase(e["card"], self.ts(d, 11, 20), e["total"], e["merchant"], taksit=e["n"],
                                    label=e["label"])
             elif t == "foreign_trip" and m == e["month"] and e["day"] <= d.day < e["day"] + e["days"]:
