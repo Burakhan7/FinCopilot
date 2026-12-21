@@ -30,8 +30,9 @@ services:
     image: fincopilot-ai-service:${MODEL_TARGET:-berturk}
     container_name: fincopilot-ai
     environment:
-      # Anahtar dosyada tutulmaz: ortam değişkeninden (Api/Worker'da AiService__Key ile aynı).
-      AI_SERVICE_KEY: ${AI_SERVICE_KEY:?AI_SERVICE_KEY tanımlı değil}
+      # Anahtar dosyada tutulmaz: ortam değişkeninden (Api/Worker'da AiService__Key ile aynı). Boşsa servis açılmaz
+      # (app/config.py); "?" zorunluluğu kullanılmaz, yoksa sqlserver dahil bütün compose komutları durur.
+      AI_SERVICE_KEY: ${AI_SERVICE_KEY:-}
     ports:
       - "8070:8070"
 

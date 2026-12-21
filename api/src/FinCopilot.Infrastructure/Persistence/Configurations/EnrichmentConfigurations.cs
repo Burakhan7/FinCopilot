@@ -94,9 +94,20 @@ internal sealed class RecurringItemConfiguration : IEntityTypeConfiguration<Recu
         b.Property(x => x.CounterpartyKey).HasMaxLength(128);
         b.Property(x => x.Status).HasMaxLength(16);
         b.Property(x => x.Source).HasMaxLength(16);
+        b.Property(x => x.Direction).HasMaxLength(1).IsFixedLength().IsUnicode(false);
+        b.Property(x => x.Activity).HasMaxLength(16);
+        b.Property(x => x.AmountTolerance).HasPrecision(5, 4);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','transfer_in','transfer_out','other')");
+            t.HasCheckConstraint("ck_recurring_items_status", "status IN ('suggested','confirmed','rejected','manual')");
+            t.HasCheckConstraint("ck_recurring_items_activity", "activity IN ('active','overdue','inactive')");
+            t.HasCheckConstraint("ck_recurring_items_direction", "direction IN ('A','B')");
+        });
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => new { x.UserId, x.Status });
+        b.HasIndex(x => new { x.UserId, x.CounterpartyKey }).IsUnique().HasFilter("counterparty_key IS NOT NULL");
     }
 }
 

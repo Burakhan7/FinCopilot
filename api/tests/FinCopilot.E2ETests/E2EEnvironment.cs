@@ -106,6 +106,18 @@ public sealed class E2EEnvironment : IAsyncLifetime
             return await db.EnrichmentRuns.AnyAsync(r => r.UserId == userId);
         }, running => !running, "kategorizasyon işi", timeoutSeconds);
 
+    /// <summary>
+    /// Mock'ta yalnız 5 persona var ve birden çok senaryo aynı kişiyle kayıt oluyor; TCKN ise hesaplar arasında tekil.
+    /// Yeni senaryo kaydından önce aynı TCKN'li önceki test kullanıcısının özeti boşaltılır (verisi ve işleri yerinde kalır;
+    /// <c>TcknEnc</c> korunur). Aynı koleksiyondaki testler sırayla koştuğu için önceki senaryo bitmiştir.
+    /// </summary>
+    public async Task ReleaseTcknAsync(string tckn)
+    {
+        var hash = Services.GetRequiredService<FinCopilot.Application.Abstractions.ITcknHasher>().Hash(tckn);
+        await using var db = CreateDbContext();
+        await db.Users.Where(u => u.TcknHash == hash).ExecuteUpdateAsync(s => s.SetProperty(u => u.TcknHash, (string?)null));
+    }
+
     public HttpClient CreateMockClient(bool followRedirects = true) =>
         new(new HttpClientHandler { AllowAutoRedirect = followRedirects, UseCookies = true }) { BaseAddress = MockBase };
 

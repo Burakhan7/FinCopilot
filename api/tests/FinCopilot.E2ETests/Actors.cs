@@ -25,6 +25,7 @@ internal sealed class AppUser(HttpClient api)
         var tokens = (await res.Content.ReadFromJsonAsync<AuthTokens>())!;
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
 
+        await env.ReleaseTcknAsync(tckn);
         (await api.PutAsJsonAsync("/me/tckn", new { tckn })).EnsureSuccessStatusCode();
         return new AppUser(api);
     }

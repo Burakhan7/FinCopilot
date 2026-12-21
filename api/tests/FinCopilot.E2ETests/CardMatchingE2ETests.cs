@@ -79,7 +79,19 @@ public class CardMatchingE2ETests(E2EEnvironment env)
         Assert.NotEmpty(feeLines);
         Assert.All(feeLines, t => Assert.Equal(CategoryCatalog.IdOf("banka-masrafi"), t.CategoryId));
         Assert.All(accountRows.Except(feeLines), t => Assert.Equal(CategoryCatalog.IdOf("transfer-giden"), t.CategoryId));
-        Assert.Equal(feeLines.Select(t => t.Id).Order(), expenses.Where(e => e.Source == "account").Select(e => e.Id).Order());
+        Assert.Equal(feeLines.Select(t => t.Id).Order(),
+            expenses.Where(e => e.Source == "account" && accountRows.Any(t => t.Id == e.Id)).Select(e => e.Id).Order());
+
+        // Düzenli kalem (İP4-5): 12 taksitli kredi loan (bitti → inactive), kişiye aylık havale transfer_out; KK ödemesi
+        // (FAST ile başka bankanın kartına) düzenli kalem değil.
+        var items = await db.RecurringItems.Where(r => r.UserId == userId).ToListAsync();
+        var loan = Assert.Single(items, r => r.Type == RecurringTypes.Loan);
+        Assert.Equal((RecurringActivity.Inactive, 4250m, 0.02m), (loan.Activity, loan.ExpectedAmount, loan.AmountTolerance));
+        Assert.Equal(RecurringTypes.TransferOut, Assert.Single(items, r => r.Name.Contains("SELIN ARSLAN")).Type);
+        var ccPayments = await db.Transactions.AsNoTracking().Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId)
+            && t.CategoryId == CategoryCatalog.IdOf("kredi-karti-odemesi")).ToListAsync();
+        Assert.NotEmpty(ccPayments);
+        Assert.All(ccPayments, t => Assert.Null(t.RecurringItemId));
         Assert.Equal(0m, Net("LC WAIKIKI ALSANCAK"));
         Assert.Equal(1000m, Net("BOYNER KONAK"));
         Assert.Equal(0m, Net("KOCTAS BORNOVA"));

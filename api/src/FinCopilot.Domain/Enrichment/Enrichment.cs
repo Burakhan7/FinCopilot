@@ -118,21 +118,57 @@ public class RecurringItem
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
-    /// <summary>subscription / rent / dues / salary / bill / loan / other</summary>
+    /// <summary><see cref="RecurringTypes"/>: subscription / rent / dues / salary / bill / loan / transfer_in / transfer_out / other</summary>
     public required string Type { get; set; }
     public required string Name { get; set; }
+    /// <summary>Gruplama anahtarı (kullanıcı içinde tekil): işyeri, maskeli IBAN, karşı taraf ya da açıklama + yön.</summary>
     public string? CounterpartyKey { get; set; }
     public Guid? MerchantId { get; set; }
+    /// <summary>B: gider, A: gelir (tahminde yönü belirler).</summary>
+    public string Direction { get; set; } = "B";
+    /// <summary>Beklenen tutar: bugünkü seviyenin son 3 işleminin medyanı (değişken tutarda son 3'ün medyanı).</summary>
     public decimal ExpectedAmount { get; set; }
+    /// <summary>Tahminde kullanılan tutar: sabitte beklenen; değişkende gelir son 3'ün en düşüğü, gider en yükseği.</summary>
+    public decimal ForecastAmount { get; set; }
+    /// <summary>Kesir (0,15 = %15).</summary>
     public decimal AmountTolerance { get; set; }
+    /// <summary>Son 6 işlemin değişim katsayısı eşiği aştı: seviye değişimi ve fiyat artışı çalışmaz.</summary>
+    public bool AmountVariable { get; set; }
+    /// <summary>Son seviye değişiminden önceki seviye; <see cref="AmountChangedAt"/> yeni seviyenin ilk işlemi.</summary>
+    public decimal? PreviousAmount { get; set; }
+    public DateTimeOffset? AmountChangedAt { get; set; }
+    /// <summary>Abonelikte son tutar önceki seviyeden %5'ten fazla yüksek (İP5 uyarısı).</summary>
+    public bool PriceIncrease { get; set; }
     public int PeriodDays { get; set; }
     public int? DayOfMonth { get; set; }
+    public int Occurrences { get; set; }
     public DateTimeOffset? LastSeenAt { get; set; }
     public DateOnly? NextExpectedDate { get; set; }
-    /// <summary>suggested / confirmed / rejected / manual</summary>
+    /// <summary>suggested / confirmed / rejected / manual (kullanıcının kararı; tespit değiştirmez)</summary>
     public required string Status { get; set; }
+    /// <summary><see cref="RecurringActivity"/>: active / overdue / inactive (gözleme göre; tespit her çalışmada günceller)</summary>
+    public string Activity { get; set; } = RecurringActivity.Active;
     /// <summary>islAmc / pattern / manual</summary>
     public required string Source { get; set; }
+}
+
+public static class RecurringTypes
+{
+    public const string Subscription = "subscription", Rent = "rent", Dues = "dues", Salary = "salary", Bill = "bill",
+        Loan = "loan", TransferIn = "transfer_in", TransferOut = "transfer_out", Other = "other";
+
+    public static readonly IReadOnlyList<string> All =
+        [Subscription, Rent, Dues, Salary, Bill, Loan, TransferIn, TransferOut, Other];
+}
+
+public static class RecurringStatus
+{
+    public const string Suggested = "suggested", Confirmed = "confirmed", Rejected = "rejected", Manual = "manual";
+}
+
+public static class RecurringActivity
+{
+    public const string Active = "active", Overdue = "overdue", Inactive = "inactive";
 }
 
 /// <summary>

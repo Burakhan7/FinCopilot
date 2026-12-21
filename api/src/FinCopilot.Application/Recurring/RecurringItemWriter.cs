@@ -1,0 +1,183 @@
+using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.BankData;
+using FinCopilot.Application.Enrichment;
+using FinCopilot.Application.Sync;
+using FinCopilot.Domain.BankData;
+using FinCopilot.Domain.Enrichment;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace FinCopilot.Application.Recurring;
+
+public sealed record RecurringResult(int Detected, int Created, int Linked);
+
+/// <summary>
+/// Düzenli kalemleri yazar (İP4-5): adayları yükler, <see cref="RecurringDetector"/> ile seriyi bulur, kalemleri
+/// anahtara göre günceller, hareketlere <c>recurring_item_id</c> bağlar. İdempotent: her çalışmada baştan hesaplanır.
+/// <list type="bullet">
+/// <item>Adaylar: hesap hareketleri ve kredi kartı alışverişleri (<see cref="SpendingScope"/>; banka kartı 09 satırı yok,
+/// eşleşen banka kartı harcaması hesaptaki tek kayıt). Kategorisizler dahil (D12). KK ödemesi, kendi hesapları arası,
+/// iadeler, provizyon ve taksit satırları girmez.</item>
+/// <item>Anahtar: işyeri → maskeli IBAN → normalize karşı taraf adı → normalize açıklama; yön dahil.</item>
+/// <item>Kullanıcının kararı (<c>status</c>) tespitle değişmez: reddedilen kalem güncellenmez ve bağlanmaz; manuel
+/// kalem otomatik inactive olmaz. Gözlem alanları (tutar, tarihler, <c>activity</c>) her çalışmada güncellenir; artık
+/// tespit edilmeyen kalemin durumu saklı beklenen tarihten hesaplanır.</item>
+/// </list>
+/// </summary>
+public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOptions> options, TimeProvider clock)
+{
+    private static readonly int OwnTransfer = CategoryCatalog.IdOf("kendi-hesaplari-arasi");
+    private static readonly int CcPayment = CategoryCatalog.IdOf("kredi-karti-odemesi");
+    private static readonly int Refund = CategoryCatalog.IdOf("iade");
+    private const string DebitPurchase = "UYE_ISYERI_ISLEMLERI";
+    private const int KeyLength = 128;
+
+    public async Task<RecurringResult> RunAsync(Guid userId, CancellationToken ct)
+    {
+        var o = options.Value;
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TurkeyTime.Offset).DateTime);
+
+        var accountRows = await SpendingScope.AccountRows(db, userId)
+            .Where(t => (t.Direction == "A" || t.Direction == "B")
+                && (t.CategoryId == null || (t.CategoryId != OwnTransfer && t.CategoryId != CcPayment && t.CategoryId != Refund))
+                && (t.IslTur == null || t.IslTur != CardPaymentRules.CcPaymentIslTur)
+                && (t.MatchSource == null || t.MatchSource != TransactionMatchSource.CardPayment)
+                && t.RefundOfTransactionId == null
+                && !(t.Direction == "A" && t.IslTur == DebitPurchase))
+            .ToListAsync(ct);
+        var cardRows = await SpendingScope.RecurringCandidateCardRows(db, userId)
+            .Where(m => m.CategoryId == null || (m.CategoryId != CcPayment && m.CategoryId != Refund))
+            .ToListAsync(ct);
+
+        var merchantIds = accountRows.Select(t => t.MerchantId).Concat(cardRows.Select(m => m.MerchantId))
+            .Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
+        var merchantNames = await db.Merchants.Where(m => merchantIds.Contains(m.Id))
+            .ToDictionaryAsync(m => m.Id, m => m.DisplayName, ct);
+
+        var inputs = accountRows.Select(t => FromAccount(t, merchantNames))
+            .Concat(cardRows.Select(m => FromCard(m, merchantNames)))
+            .Where(x => x is not null).Select(x => x!).ToList();
+        var series = RecurringDetector.Detect(inputs, today, o);
+
+        var items = await db.RecurringItems.Where(r => r.UserId == userId).ToListAsync(ct);
+        var byKey = items.Where(r => r.CounterpartyKey is not null).ToDictionary(r => r.CounterpartyKey!, StringComparer.Ordinal);
+        var links = new Dictionary<Guid, Guid>(); // hareket → kalem
+        var touched = new HashSet<Guid>();
+        var created = 0;
+
+        foreach (var s in series)
+        {
+            if (!byKey.TryGetValue(s.Key, out var item))
+            {
+                item = new RecurringItem
+                {
+                    Id = Guid.NewGuid(), UserId = userId, Type = s.Type, Name = s.Name, CounterpartyKey = s.Key,
+                    Status = RecurringStatus.Suggested, Source = s.Source,
+                };
+                db.RecurringItems.Add(item);
+                byKey[s.Key] = item;
+                created++;
+            }
+            if (item.Status == RecurringStatus.Rejected) continue;
+            touched.Add(item.Id);
+            Apply(item, s, today, o);
+            foreach (var m in s.Members) links[m.Id] = item.Id;
+        }
+
+        // Artık tespit edilmeyen kalem: durumu saklı beklenen tarihten (seri eşiğin altına düştü ya da hareket gelmedi).
+        foreach (var item in items.Where(r => !touched.Contains(r.Id) && r.Status != RecurringStatus.Rejected
+                     && r.NextExpectedDate is not null && r.PeriodDays > 0))
+            item.Activity = RecurringDetector.ActivityOf(item.NextExpectedDate!.Value, item.PeriodDays, today, o,
+                item.Status == RecurringStatus.Manual);
+
+        var linked = 0;
+        var linkedAccounts = await SpendingScope.AccountRows(db, userId).Where(t => t.RecurringItemId != null).ToListAsync(ct);
+        foreach (var t in accountRows.Concat(linkedAccounts).DistinctBy(t => t.Id))
+            linked += Link(links, t.Id, t.RecurringItemId, v => t.RecurringItemId = v);
+        var linkedCards = await (from m in db.CardTransactions
+                                 join c in db.Cards on m.CardId equals c.Id
+                                 where c.UserId == userId && m.RecurringItemId != null
+                                 select m).ToListAsync(ct);
+        foreach (var m in cardRows.Concat(linkedCards).DistinctBy(m => m.Id))
+            linked += Link(links, m.Id, m.RecurringItemId, v => m.RecurringItemId = v);
+
+        await db.SaveChangesAsync(ct);
+        return new RecurringResult(series.Count, created, linked);
+    }
+
+    private static int Link(Dictionary<Guid, Guid> links, Guid id, Guid? current, Action<Guid?> set)
+    {
+        Guid? target = links.TryGetValue(id, out var item) ? item : null;
+        if (current == target) return target is null ? 0 : 1;
+        set(target);
+        return target is null ? 0 : 1;
+    }
+
+    private static void Apply(RecurringItem item, RecurringSeries s, DateOnly today, RecurringOptions o)
+    {
+        item.LastSeenAt = s.LastSeenAt;
+        item.Occurrences = s.Occurrences;
+        item.NextExpectedDate = s.NextExpectedDate;
+        if (item.Status == RecurringStatus.Manual)
+        {
+            // Kullanıcının girdiği tutar ve periyot korunur; manuel kalem otomatik inactive olmaz.
+            item.Activity = RecurringDetector.ActivityOf(s.NextExpectedDate, item.PeriodDays > 0 ? item.PeriodDays : s.PeriodDays,
+                today, o, manual: true);
+            return;
+        }
+        item.Type = s.Type;
+        item.Name = s.Name;
+        item.MerchantId = s.MerchantId;
+        item.Direction = s.Direction;
+        item.Source = s.Source;
+        item.PeriodDays = s.PeriodDays;
+        item.DayOfMonth = s.DayOfMonth;
+        item.ExpectedAmount = s.ExpectedAmount;
+        item.ForecastAmount = s.ForecastAmount;
+        item.AmountTolerance = s.Tolerance;
+        item.AmountVariable = s.AmountVariable;
+        item.PreviousAmount = s.PreviousAmount;
+        item.AmountChangedAt = s.AmountChangedAt;
+        item.PriceIncrease = s.PriceIncrease;
+        item.Activity = s.Activity;
+    }
+
+    private static RecurringTx? FromAccount(Transaction t, Dictionary<Guid, string> merchants)
+    {
+        var counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName);
+        var description = DescriptionNormalizer.Normalize(t.MerchantNameClean ?? t.DescriptionRaw);
+        var transfer = t.IslTur is not null && CategoryRules.TransferTypes.Contains(t.IslTur);
+        var person = transfer && counterparty.Length > 0
+            && OrganizationRules.KindOf(counterparty, description) == OrganizationKind.None;
+        var key = t.MerchantId is { } mid ? $"m:{mid}"
+            : !string.IsNullOrWhiteSpace(t.CounterpartyIbanMasked) ? $"iban:{t.CounterpartyIbanMasked.Trim()}:{t.Direction}"
+            : counterparty.Length > 0 ? $"cp:{counterparty}:{t.Direction}"
+            : description.Length > 0 ? $"d:{description}:{t.Direction}" : null;
+        if (key is null) return null;
+        var name = t.MerchantId is { } m && merchants.TryGetValue(m, out var n) ? n
+            : t.CounterpartyName ?? t.MerchantNameClean ?? t.DescriptionRaw ?? description;
+        return new RecurringTx
+        {
+            Id = t.Id, Source = "account", Key = Truncate(key), Name = Truncate(name.Trim()), MerchantId = t.MerchantId,
+            At = t.OccurredAt, Date = DateOnly.FromDateTime(t.OccurredAt.ToOffset(TurkeyTime.Offset).DateTime),
+            Amount = t.Amount, Direction = t.Direction, Kind = "account", IslTur = t.IslTur, IslAmc = t.IslAmc,
+            CategoryId = t.CategoryId, IsPersonTransfer = person,
+        };
+    }
+
+    private static RecurringTx? FromCard(CardTransaction m, Dictionary<Guid, string> merchants)
+    {
+        var description = DescriptionNormalizer.Normalize(m.DescriptionRaw);
+        var key = m.MerchantId is { } mid ? $"m:{mid}" : description.Length > 0 ? $"d:{description}:{m.Direction}" : null;
+        if (key is null) return null;
+        var name = m.MerchantId is { } id && merchants.TryGetValue(id, out var n) ? n : m.DescriptionRaw ?? description;
+        return new RecurringTx
+        {
+            Id = m.Id, Source = "card", Key = Truncate(key), Name = Truncate(name.Trim()), MerchantId = m.MerchantId,
+            At = m.OccurredAt, Date = DateOnly.FromDateTime(m.OccurredAt.ToOffset(TurkeyTime.Offset).DateTime),
+            Amount = m.Amount, Direction = m.Direction, Kind = "card", CategoryId = m.CategoryId,
+        };
+    }
+
+    private static string Truncate(string s) => s.Length <= KeyLength ? s : s[..KeyLength];
+}

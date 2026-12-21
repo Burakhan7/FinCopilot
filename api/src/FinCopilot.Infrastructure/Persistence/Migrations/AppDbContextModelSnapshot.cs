@@ -13723,10 +13723,24 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<string>("Activity")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("activity");
+
+                    b.Property<DateTimeOffset?>("AmountChangedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("amount_changed_at");
+
                     b.Property<decimal>("AmountTolerance")
-                        .HasPrecision(19, 4)
-                        .HasColumnType("decimal(19,4)")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)")
                         .HasColumnName("amount_tolerance");
+
+                    b.Property<bool>("AmountVariable")
+                        .HasColumnType("bit")
+                        .HasColumnName("amount_variable");
 
                     b.Property<string>("CounterpartyKey")
                         .HasMaxLength(128)
@@ -13737,10 +13751,23 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("day_of_month");
 
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .HasColumnName("direction")
+                        .IsFixedLength();
+
                     b.Property<decimal>("ExpectedAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("expected_amount");
+
+                    b.Property<decimal>("ForecastAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("forecast_amount");
 
                     b.Property<DateTimeOffset?>("LastSeenAt")
                         .HasColumnType("datetimeoffset")
@@ -13760,9 +13787,22 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("next_expected_date");
 
+                    b.Property<int>("Occurrences")
+                        .HasColumnType("int")
+                        .HasColumnName("occurrences");
+
                     b.Property<int>("PeriodDays")
                         .HasColumnType("int")
                         .HasColumnName("period_days");
+
+                    b.Property<decimal?>("PreviousAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("previous_amount");
+
+                    b.Property<bool>("PriceIncrease")
+                        .HasColumnType("bit")
+                        .HasColumnName("price_increase");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -13792,10 +13832,24 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.HasIndex("MerchantId")
                         .HasDatabaseName("ix_recurring_items_merchant_id");
 
+                    b.HasIndex("UserId", "CounterpartyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recurring_items_user_id_counterparty_key")
+                        .HasFilter("counterparty_key IS NOT NULL");
+
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("ix_recurring_items_user_id_status");
 
-                    b.ToTable("recurring_items");
+                    b.ToTable("recurring_items", t =>
+                        {
+                            t.HasCheckConstraint("ck_recurring_items_activity", "activity IN ('active','overdue','inactive')");
+
+                            t.HasCheckConstraint("ck_recurring_items_direction", "direction IN ('A','B')");
+
+                            t.HasCheckConstraint("ck_recurring_items_status", "status IN ('suggested','confirmed','rejected','manual')");
+
+                            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','transfer_in','transfer_out','other')");
+                        });
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Enrichment.UserCategoryRule", b =>

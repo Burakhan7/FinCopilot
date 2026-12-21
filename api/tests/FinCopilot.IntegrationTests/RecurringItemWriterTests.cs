@@ -1,0 +1,177 @@
+using FinCopilot.Application.Recurring;
+using FinCopilot.Domain.BankData;
+using FinCopilot.Domain.Consents;
+using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FinCopilot.IntegrationTests;
+
+/// <summary>İP4-5: düzenli kalemlerin yazımı, hareket bağlantısı, kullanıcı kararının korunması, dışlananlar.</summary>
+[Collection(ApiCollection.Name)]
+public class RecurringItemWriterTests(ApiFactory factory)
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly int Kira = CategoryCatalog.IdOf("kira");
+
+    private sealed record Seeded(Guid UserId, Guid Account, Guid Card);
+
+    private async Task<Seeded> SeedUserAsync()
+    {
+        var user = new User { Id = Guid.NewGuid(), Phone = "5" + Random.Shared.NextInt64(100_000_000, 999_999_999), CreatedAt = Now };
+        var consent = new Consent
+        {
+            Id = Guid.NewGuid(), UserId = user.Id, HhsKod = ApiFactory.TestBankCode, RizaDrm = RizaDurumu.YetkiKullanildi,
+            IzinTurleri = ["01"], CreatedAt = Now, UpdatedAt = Now,
+        };
+        var account = new Account
+        {
+            Id = Guid.NewGuid(), UserId = user.Id, ConsentId = consent.Id, HhsKod = ApiFactory.TestBankCode, HspRef = "H1",
+            ParaBirimi = "TRY", HspShb = "DENIZ ARSLAN",
+        };
+        var card = new Card { Id = Guid.NewGuid(), UserId = user.Id, ConsentId = consent.Id, HhsKod = ApiFactory.TestBankCode, KartRef = "K1", KartTipi = "K" };
+        await using var db = factory.CreateDbContext();
+        db.AddRange(user, consent, account, card);
+        await db.SaveChangesAsync();
+        return new(user.Id, account.Id, card.Id);
+    }
+
+    /// <summary>Bugünden <paramref name="monthsAgo"/> ay önce başlayan, <paramref name="count"/> aylık hesap hareketi.</summary>
+    private static List<Transaction> Monthly(Guid account, string prefix, int monthsAgo, int count, decimal amount, string dir = "B",
+        string? islTur = "FAST", string? islAmc = "01", int? category = null, string? counterparty = "SELIM DEMIR", string desc = "kira") =>
+        Enumerable.Range(0, count).Select(i => new Transaction
+        {
+            Id = Guid.NewGuid(), AccountId = account, IslNo = $"{prefix}{i}", Amount = amount, Currency = "TRY", Direction = dir,
+            IslTur = islTur, IslAmc = islAmc, DescriptionRaw = desc, CounterpartyName = counterparty,
+            OccurredAt = Now.AddMonths(-monthsAgo + i), CategoryId = category,
+        }).ToList();
+
+    private async Task<RecurringResult> RunAsync(Guid userId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<RecurringItemWriter>().RunAsync(userId, CancellationToken.None);
+    }
+
+    private async Task AddAsync(params IEnumerable<object>[] rows)
+    {
+        await using var db = factory.CreateDbContext();
+        foreach (var r in rows) db.AddRange(r);
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Rent_is_written_linked_and_a_second_run_changes_nothing()
+    {
+        var u = await SeedUserAsync();
+        var rent = Monthly(u.Account, "R", 6, 6, 32000, category: Kira);
+        await AddAsync(rent);
+
+        var first = await RunAsync(u.UserId);
+        Assert.Equal((1, 1, 6), (first.Detected, first.Created, first.Linked));
+        await using var db = factory.CreateDbContext();
+        var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+        Assert.Equal((RecurringTypes.Rent, RecurringStatus.Suggested, "islAmc", RecurringActivity.Active, "B"),
+            (item.Type, item.Status, item.Source, item.Activity, item.Direction));
+        Assert.Equal((32000m, 30, 6), (item.ExpectedAmount, item.PeriodDays, item.Occurrences));
+        Assert.Equal(6, await db.Transactions.CountAsync(t => t.RecurringItemId == item.Id));
+
+        Assert.Equal((1, 0, 6), (await RunAsync(u.UserId)) is var again ? (again.Detected, again.Created, again.Linked) : default);
+        Assert.Equal(1, await db.RecurringItems.CountAsync(r => r.UserId == u.UserId));
+    }
+
+    [Fact]
+    public async Task Card_payments_own_transfers_refunds_and_installments_never_become_recurring()
+    {
+        var u = await SeedUserAsync();
+        var ccPayment = Monthly(u.Account, "KK", 6, 6, 5000, islTur: "KK_ODEMESI", islAmc: "99",
+            category: CategoryCatalog.IdOf("kredi-karti-odemesi"), counterparty: null, desc: "KREDI KARTI ODEMESI");
+        var ccByFast = Monthly(u.Account, "KF", 6, 6, 4000, islAmc: "99", category: CategoryCatalog.IdOf("kredi-karti-odemesi"),
+            counterparty: "EGE BANK A.S.", desc: "KART ODEME");
+        var own = Monthly(u.Account, "OW", 6, 6, 1500, islAmc: "99", category: CategoryCatalog.IdOf("kendi-hesaplari-arasi"),
+            counterparty: "DENIZ ARSLAN", desc: "HESAPLARIM ARASI");
+        var installments = Enumerable.Range(0, 6).Select(i => new CardTransaction
+        {
+            Id = Guid.NewGuid(), CardId = u.Card, IslemNo = $"T{i}", Amount = 1500, Currency = "TRY", Direction = "B",
+            DescriptionRaw = "TEKNOSA KARSIYAKA", OccurredAt = Now.AddMonths(-6 + i), InstallmentCount = 6, InstallmentPeriod = i + 1,
+        }).ToList();
+        var refunds = Enumerable.Range(0, 6).Select(i => new CardTransaction
+        {
+            Id = Guid.NewGuid(), CardId = u.Card, IslemNo = $"I{i}", Amount = 99, Currency = "TRY", Direction = "A",
+            DescriptionRaw = "ZQX IADE", OccurredAt = Now.AddMonths(-6 + i), CategoryId = CategoryCatalog.IdOf("iade"),
+        }).ToList();
+        await AddAsync(ccPayment, ccByFast, own, installments, refunds);
+
+        Assert.Equal(0, (await RunAsync(u.UserId)).Detected);
+    }
+
+    [Fact]
+    public async Task Uncategorized_card_rows_take_part_and_a_fixed_monthly_charge_is_a_subscription()
+    {
+        var u = await SeedUserAsync();
+        var gym = Enumerable.Range(0, 5).Select(i => new CardTransaction
+        {
+            Id = Guid.NewGuid(), CardId = u.Card, IslemNo = $"G{i}", Amount = 750, Currency = "TRY", Direction = "B",
+            DescriptionRaw = "ZQX SPOR SALONU", OccurredAt = Now.AddMonths(-5 + i),
+        }).ToList();
+        await AddAsync(gym);
+        await RunAsync(u.UserId);
+        await using var db = factory.CreateDbContext();
+        var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+        Assert.Equal((RecurringTypes.Subscription, "d:ZQX SPOR SALONU:B"), (item.Type, item.CounterpartyKey));
+        Assert.Equal(5, await db.CardTransactions.CountAsync(m => m.RecurringItemId == item.Id));
+    }
+
+    [Fact]
+    public async Task Confirmed_item_goes_inactive_keeps_its_status_and_comes_back()
+    {
+        var u = await SeedUserAsync();
+        await AddAsync(Monthly(u.Account, "R", 9, 5, 32000, category: Kira)); // son ödeme 5 ay önce
+        await RunAsync(u.UserId);
+        await using (var db = factory.CreateDbContext())
+        {
+            var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+            Assert.Equal(RecurringActivity.Inactive, item.Activity);
+            item.Status = RecurringStatus.Confirmed;
+            await db.SaveChangesAsync();
+        }
+        await AddAsync(Monthly(u.Account, "N", 2, 2, 32000, category: Kira)); // yeniden ödenmeye başladı
+        await RunAsync(u.UserId);
+        await using (var db = factory.CreateDbContext())
+        {
+            var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+            Assert.Equal((RecurringStatus.Confirmed, RecurringActivity.Active, 7), (item.Status, item.Activity, item.Occurrences));
+        }
+    }
+
+    [Fact]
+    public async Task Rejected_item_is_not_updated_or_linked_and_manual_item_is_never_inactive()
+    {
+        var u = await SeedUserAsync();
+        var rent = Monthly(u.Account, "R", 6, 6, 32000, category: Kira);
+        await AddAsync(rent);
+        await RunAsync(u.UserId);
+        await using (var db = factory.CreateDbContext())
+        {
+            var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+            item.Status = RecurringStatus.Rejected;
+            item.ExpectedAmount = 1m;
+            db.RecurringItems.Add(new RecurringItem
+            {
+                Id = Guid.NewGuid(), UserId = u.UserId, Type = RecurringTypes.Other, Name = "Elle girilen", Status = RecurringStatus.Manual,
+                Source = "manual", PeriodDays = 30, ExpectedAmount = 900, NextExpectedDate = DateOnly.FromDateTime(Now.AddMonths(-6).UtcDateTime),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, (await RunAsync(u.UserId)).Linked);
+        await using (var db = factory.CreateDbContext())
+        {
+            var rejected = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId && r.Status == RecurringStatus.Rejected);
+            Assert.Equal(1m, rejected.ExpectedAmount);
+            Assert.Equal(0, await db.Transactions.CountAsync(t => t.RecurringItemId != null && rent.Select(r => r.Id).Contains(t.Id)));
+            var manual = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId && r.Status == RecurringStatus.Manual);
+            Assert.Equal(RecurringActivity.Overdue, manual.Activity);
+        }
+    }
+}
