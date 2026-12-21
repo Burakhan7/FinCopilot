@@ -1,6 +1,6 @@
 # İP4 kategorizasyon sonuçları
 
-`python -m eval.evaluate` üretir, elle düzenlenmez. Tarih: 20.12.2026. Eğitim verisi 9248 satır, karma `a6d29a4a7ea9`, model anahtarı `1f462f92c3ca`.
+`python -m eval.evaluate` üretir, elle düzenlenmez. Tarih: 21.12.2026. Eğitim verisi 9248 satır, karma `a6d29a4a7ea9`, model anahtarı `1f462f92c3ca`.
 
 Sistem önce kesin .NET kurallarını ve işyeri listesini uygular, kalanı yerel model tahmin eder. Parantez içindeki aralık, farklı tohumlarla yapılan üç eğitimin en düşük ve en yüksek skorudur.
 
@@ -10,19 +10,41 @@ Sistem önce kesin .NET kurallarını ve işyeri listesini uygular, kalanı yere
 
 Bağımsız set: işyeri listesi dondurulduktan sonra toplandı, etiketleri Burakhan verdi. Başarı kararı bu sete göredir.
 
-234 satır, 13 kategori. Kurallar 70 satıra karar verdi, 17 tanesi doğru; kalan 164 satır modele gitti.
+234 satır, 13 kategori. Kurallar 102 satıra karar verdi, 61 tanesi doğru; kalan 132 satır modele gitti.
 
-### (a) Bütün satırlar
+### (a) Bütün satırlar (katı)
 
 | Sistem | Doğruluk | Macro-F1 |
 |---|---|---|
-| Yalnız kurallar (kalanı diğer) | 0,073 | 0,137 |
-| Kurallar + BERTurk uncased (varsayılan) | 0,470 (0,462–0,483) | 0,318 (0,289–0,351) |
-| Kurallar + BERTurk uncased (varsayılan), önceki model | 0,480 (0,470–0,487) | 0,346 (0,320–0,371) |
-| Kurallar + TF-IDF + LogisticRegression | 0,321 | 0,319 |
-| Kurallar + TF-IDF + LogisticRegression, önceki model | 0,376 | 0,319 |
+| Yalnız kurallar (kalanı diğer) | 0,261 | 0,202 |
+| Kurallar + BERTurk uncased (varsayılan) | 0,521 (0,513–0,534) | 0,326 (0,297–0,359) |
+| Kurallar + BERTurk uncased (varsayılan), önceki model | 0,531 (0,521–0,538) | 0,354 (0,328–0,379) |
+| Kurallar + TF-IDF + LogisticRegression | 0,440 | 0,351 |
+| Kurallar + TF-IDF + LogisticRegression, önceki model | 0,427 | 0,331 |
 
-BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,351, %95 güven aralığı 0,299–0,420. Hedef (macro-F1 ≥ 0,900) **tutmadı**.
+### (a) D10 skoru
+
+Kişi transferi tipindeki 42 satırda (kural motorunun hareket tipi) etiket ve tahmin yöne göre transfer-gelen/giden'e toplanır (D10: kişi transferinin amacı sorulmaz; kendi-hesaplari-arasi toplanmaz). 35 satırın etiketi değişti.
+
+| Sistem | Doğruluk | Macro-F1 |
+|---|---|---|
+| Yalnız kurallar (kalanı diğer) | 0,406 | 0,364 |
+| Kurallar + BERTurk uncased (varsayılan) | 0,667 (0,658–0,679) | 0,498 (0,467–0,534) |
+| Kurallar + BERTurk uncased (varsayılan), önceki model | 0,677 (0,667–0,684) | 0,529 (0,501–0,556) |
+| Kurallar + TF-IDF + LogisticRegression | 0,585 | 0,526 |
+| Kurallar + TF-IDF + LogisticRegression, önceki model | 0,573 | 0,497 |
+
+**D10'un bedeli** (D10 skoru − katı skor, tohum ortalaması):
+
+| Sistem | Doğruluk farkı | Macro-F1 farkı |
+|---|---|---|
+| Yalnız kurallar (kalanı diğer) | +0,145 | +0,162 |
+| Kurallar + BERTurk uncased (varsayılan) | +0,145 | +0,172 |
+| Kurallar + BERTurk uncased (varsayılan), önceki model | +0,145 | +0,174 |
+| Kurallar + TF-IDF + LogisticRegression | +0,145 | +0,175 |
+| Kurallar + TF-IDF + LogisticRegression, önceki model | +0,145 | +0,167 |
+
+BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,359, %95 güven aralığı 0,308–0,429. Hedef (macro-F1 ≥ 0,900) **tutmadı**.
 
 ### (b) İşyeri listede olmayan harcamalar (81 satır)
 
@@ -37,18 +59,17 @@ BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,351, %95 güven aralığı 
 
 | Güven ≥ | Satır payı | Bu satırlarda doğruluk |
 |---|---|---|
-| 0,50 | %90 | 0,653 |
-| 0,60 | %83 | 0,691 |
-| 0,70 | %68 | 0,829 |
-| 0,80 | %66 | 0,844 |
-| 0,90 | %65 | 0,840 |
-| 0,95 | %62 | 0,873 |
+| 0,50 | %87 | 0,557 |
+| 0,60 | %79 | 0,596 |
+| 0,70 | %60 | 0,759 |
+| 0,80 | %58 | 0,779 |
+| 0,90 | %56 | 0,770 |
+| 0,95 | %53 | 0,814 |
 
 ### En sık hatalar (gerçek → tahmin)
 
 - kredi-karti-odemesi → banka-masrafi: 28
 - burs-harclik → transfer-gelen: 18
-- banka-masrafi → transfer-giden: 13
 - diger → transfer-giden: 11
 - yeme-icme → nakit-cekim: 10
 - kendi-hesaplari-arasi → transfer-gelen: 6
@@ -58,6 +79,7 @@ BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,351, %95 güven aralığı 
 - market → nakit-cekim: 3
 - market → yeme-icme: 3
 - eglence → transfer-giden: 2
+- yeme-icme → market: 2
 
 5'ten az örneği olan kategoriler macro-F1'i çok oynatır: aidat, eglence, saglik-kozmetik.
 
@@ -68,7 +90,7 @@ BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,351, %95 güven aralığı 
 
              abonelik       1.00      0.71      0.83         7
                 aidat       0.00      0.00      0.00         2
-        banka-masrafi       0.63      0.79      0.70        61
+        banka-masrafi       0.68      0.98      0.81        61
          burs-harclik       1.00      0.05      0.10        19
                 diger       0.00      0.00      0.00        11
               eglence       0.00      0.00      0.00         3
@@ -80,9 +102,9 @@ kendi-hesaplari-arasi       1.00      0.29      0.45        17
                ulasim       0.47      0.90      0.62        10
             yeme-icme       0.85      0.47      0.61        36
 
-            micro avg       0.66      0.48      0.56       234
-            macro avg       0.47      0.38      0.35       234
-         weighted avg       0.63      0.48      0.49       234
+            micro avg       0.68      0.53      0.60       234
+            macro avg       0.48      0.39      0.36       234
+         weighted avg       0.64      0.53      0.51       234
 ```
 
 </details>
@@ -93,7 +115,7 @@ Elle yazılmış açıklamalar. Hataları incelenip sistem iyileştirildiği iç
 
 279 satır, 28 kategori. Kurallar 112 satıra karar verdi, 109 tanesi doğru; kalan 167 satır modele gitti.
 
-### (a) Bütün satırlar
+### (a) Bütün satırlar (katı)
 
 | Sistem | Doğruluk | Macro-F1 |
 |---|---|---|
@@ -102,6 +124,28 @@ Elle yazılmış açıklamalar. Hataları incelenip sistem iyileştirildiği iç
 | Kurallar + BERTurk uncased (varsayılan), önceki model | 0,910 (0,896–0,921) | 0,943 (0,937–0,955) |
 | Kurallar + TF-IDF + LogisticRegression | 0,896 | 0,937 |
 | Kurallar + TF-IDF + LogisticRegression, önceki model | 0,896 | 0,937 |
+
+### (a) D10 skoru
+
+Kişi transferi tipindeki 12 satırda (kural motorunun hareket tipi) etiket ve tahmin yöne göre transfer-gelen/giden'e toplanır (D10: kişi transferinin amacı sorulmaz; kendi-hesaplari-arasi toplanmaz). 2 satırın etiketi değişti.
+
+| Sistem | Doğruluk | Macro-F1 |
+|---|---|---|
+| Yalnız kurallar (kalanı diğer) | 0,434 | 0,587 |
+| Kurallar + BERTurk uncased (varsayılan) | 0,900 (0,896–0,903) | 0,928 (0,925–0,930) |
+| Kurallar + BERTurk uncased (varsayılan), önceki model | 0,910 (0,896–0,921) | 0,939 (0,932–0,952) |
+| Kurallar + TF-IDF + LogisticRegression | 0,896 | 0,932 |
+| Kurallar + TF-IDF + LogisticRegression, önceki model | 0,896 | 0,932 |
+
+**D10'un bedeli** (D10 skoru − katı skor, tohum ortalaması):
+
+| Sistem | Doğruluk farkı | Macro-F1 farkı |
+|---|---|---|
+| Yalnız kurallar (kalanı diğer) | +0,000 | −0,029 |
+| Kurallar + BERTurk uncased (varsayılan) | +0,000 | −0,005 |
+| Kurallar + BERTurk uncased (varsayılan), önceki model | +0,000 | −0,004 |
+| Kurallar + TF-IDF + LogisticRegression | +0,000 | −0,005 |
+| Kurallar + TF-IDF + LogisticRegression, önceki model | +0,000 | −0,005 |
 
 BERTurk uncased (varsayılan), ilk tohum: macro-F1 0,935, %95 güven aralığı 0,894–0,951.
 

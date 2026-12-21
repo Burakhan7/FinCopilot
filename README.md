@@ -79,6 +79,11 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
   yazıldığı (kısaltma, şube eki) ve bir işyerinin MCC'sinin zamanla değişip değişmediği doğrulanmalı (değişirse
   `conflict` yakalar, anahtar kullanılmaz). Baraj kalibrasyonu yalnız sentetik veriyle yapıldı
   (`docs/degerlendirme/ip4-3d-9b-kalibrasyon.md`); gerçek veriyle yeniden yapılmalı.
+- **Transfer masrafı satırının islTur'u (21.12.2026):** gerçek ekstrede transferin masrafı ayrı satırlarda, karşı tarafsız
+  ve "… REFERANSLI HAVALE KOMİSYONU TAHSİLATI" / "… HAVALE - BSMV TAHSİLATI" biçiminde geliyor. ÖHVPS'te bu satırların
+  `islTur`'u transferin türü mü (HAVALE) yoksa `UCRET_KOMISYON_FAIZ` mı, doğrulanmalı. Kural ikisini de banka masrafı
+  sayar: borç + karşı taraf boş + masraf sözcüğü (BSMV, KKDF, KOMİSYON, MASRAF, FAİZ; ÜCRET yalnız TAHSİLAT ile; maskede
+  yalnız kısmi maske, tam "****" hesapta kart numarasıdır). Mock: Deniz'in kişiye havalesi.
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not
