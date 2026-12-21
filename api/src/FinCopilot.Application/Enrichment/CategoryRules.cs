@@ -144,6 +144,10 @@ public static class CategoryRules
             case MovementType.BankFee when tx.Kind == "card":
                 yield return Precise("banka-masrafi", CategorySource.Rule, "kart tipi: banka masrafı");
                 yield break;
+            case MovementType.BankFee when tx.Kind == "account" && tx.IslTur != "UCRET_KOMISYON_FAIZ":
+                // Transferin türüyle gelen masraf satırı (MovementTypeClassifier.IsAccountFee).
+                yield return Precise("banka-masrafi", CategorySource.Rule, "masraf satırı: karşı tarafsız, açıklamada masraf");
+                yield break;
             case MovementType.Atm when tx.Kind == "card":
                 yield return Precise("nakit-cekim", CategorySource.Rule, $"MCC {tx.Mcc}: nakit çekim");
                 yield break;

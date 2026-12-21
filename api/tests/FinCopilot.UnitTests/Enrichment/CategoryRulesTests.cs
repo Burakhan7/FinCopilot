@@ -177,6 +177,20 @@ public class CategoryRulesTests
         AssertCategory(CategoryRules.Decide(Account("B", islTur, desc, counterparty), Context()), slug, CategorySource.IslTur);
     }
 
+    [Theory]
+    [InlineData("HAVALE", "4821HQKB00012345 REFERANSLI HAVALE KOMİSYONU TAHSİLATI")]
+    [InlineData("HAVALE", "4821HQKB00012345 REFERANSLI HAVALE - BSMV TAHSİLATI")]
+    [InlineData("EFT", "EFT ÜCRETİ TAHSİLATI")]
+    public void Transfer_fee_line_is_bank_fee_not_person_transfer(string islTur, string desc)
+    {
+        var d = CategoryRules.Decide(Account("B", islTur, desc), Context());
+        AssertCategory(d, "banka-masrafi", CategorySource.Rule);
+        Assert.Equal("masraf satırı: karşı tarafsız, açıklamada masraf", d.Reason);
+        // Karşı taraf varsa kişi transferi (açıklamadaki "komisyon" kişinin notu olabilir).
+        Assert.Equal(CategoryCatalog.IdOf("transfer-giden"),
+            CategoryRules.Decide(Account("B", islTur, desc, "AYSE DEMIR"), Context()).CategoryId);
+    }
+
     [Fact]
     public void Account_islTur_does_not_apply_to_incoming()
     {

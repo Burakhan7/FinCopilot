@@ -24,7 +24,8 @@ public class MovementTypeTests
         MovementTypeClassifier.Classify(new CategorizationInput
         {
             Id = Guid.NewGuid(), Kind = "account", Direction = direction, IslTur = islTur, IslAmc = islAmc,
-            Description = DescriptionNormalizer.Normalize(description), Counterparty = DescriptionNormalizer.Normalize(counterparty),
+            Description = DescriptionNormalizer.Normalize(description), RawDescription = description,
+            Counterparty = DescriptionNormalizer.Normalize(counterparty),
         }, Ctx);
 
     // ---------------------------------------------------------------- kart
@@ -120,6 +121,26 @@ public class MovementTypeTests
     [InlineData("UCRET_KOMISYON_FAIZ", "HESAP ISLETIM UCRETI")]
     [InlineData("UCRET_KOMISYON_FAIZ", "EFT UCRETI")]
     public void Account_bank_fee(string islTur, string d) => Assert.Equal(BankFee, AccountType("B", islTur, d));
+
+    // Transferin masrafı transferin türüyle ve karşı tarafsız gelir (teşhis setinde 12 satır, kişi transferi sanılıyordu).
+    [Theory]
+    [InlineData("HAVALE", "4821HQKB00012345 REFERANSLI HAVALE KOMİSYONU TAHSİLATI")]
+    [InlineData("HAVALE", "4821HQKB00012345 REFERANSLI HAVALE - BSMV TAHSİLATI")]
+    [InlineData("EFT", "EFT ÜCRETİ TAHSİLATI")]
+    [InlineData("FAST", "FAST *******N TAHSILATI")]
+    [InlineData(null, "HESAP MASRAFI")]
+    public void Transfer_fee_line_without_counterparty(string? islTur, string d) => Assert.Equal(BankFee, AccountType("B", islTur, d));
+
+    [Fact]
+    public void Fee_words_do_not_turn_person_transfers_into_fees()
+    {
+        Assert.Equal(TransferPerson, AccountType("B", "HAVALE", "HAVALE - AYSE DEMIR - KOMISYON PAYI", "AYSE DEMIR")); // karşı taraf var
+        Assert.Equal(TransferPerson, AccountType("B", "FAST", "OKUL UCRETI")); // ücret, tahsilat yok
+        Assert.NotEqual(BankFee, AccountType("A", "HAVALE", "REFERANSLI HAVALE KOMISYONU IADESI")); // alacak
+        // Hesapta tam maske kart numarasıdır (KK ödemesi), maskeli "faiz" sayılmaz.
+        Assert.NotEqual(BankFee, AccountType("B", null, "KREDI KARTI 5400 **** **** 1234 BORC TAHSILAT"));
+        Assert.NotEqual(BankFee, AccountType("B", null, "KART **** TAHSILAT"));
+    }
 
     [Theory]
     [InlineData("PARA_CEKME", "B", "ATM PARA CEKME")]

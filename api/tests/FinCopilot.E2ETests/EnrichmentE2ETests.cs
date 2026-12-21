@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using FinCopilot.Application.BankData;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Consents;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,22 @@ public class EnrichmentE2ETests(E2EEnvironment env, ITestOutputHelper output)
         Assert.True(share >= 0.95, $"kategorili oran %{share * 100:0.0} < %95");
         Assert.True(byModel > 0, "model adımı hiç karar vermedi");
         Assert.StartsWith("tfidf-ci-", version);
+
+        // 2b (İP4-3d-9): banka kartı 09 satırlarının (0 ve -1) çoğu hesaptaki harcamaya bağlanır, kalan banka kartı
+        // harcamaları Marmara'nın banka metninden ayrıştırılır; 09 satırı toplamlarda yok (çift sayım yok).
+        await using (var db = env.CreateDbContext())
+        {
+            var debitCard = await db.Cards.Where(c => c.ConsentId == started.ConsentId && c.KartTipi == "B").Select(c => c.Id).SingleAsync();
+            var debitSpent = await db.CardTransactions.Where(m => m.CardId == debitCard && m.Direction == "B").ToListAsync();
+            Assert.NotEmpty(debitSpent);
+            var matched = debitSpent.Count(m => m.MatchedTransactionId != null);
+            Assert.True(matched >= 0.9 * debitSpent.Count - 2, $"eşleşen {matched} / 09 {debitSpent.Count}");
+            var sources = await db.Transactions.Where(t => t.IslTur == "UYE_ISYERI_ISLEMLERI" && t.Direction == "B"
+                && db.Accounts.Any(a => a.Id == t.AccountId && a.ConsentId == started.ConsentId)).Select(t => t.MatchSource).ToListAsync();
+            Assert.Equal(matched, sources.Count(s => s == TransactionMatchSource.Card09));
+            Assert.All(sources, s => Assert.Contains(s, new[] { TransactionMatchSource.Card09, TransactionMatchSource.Parser }));
+            Assert.False(await SpendingScope.CardRows(db, userId).AnyAsync(m => m.CardId == debitCard));
+        }
     }
 
     private async Task<(double Share, int Total, int ByModel, string? Version)> ShareAsync(Guid userId)

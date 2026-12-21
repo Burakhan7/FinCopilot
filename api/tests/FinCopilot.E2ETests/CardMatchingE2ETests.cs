@@ -66,10 +66,20 @@ public class CardMatchingE2ETests(E2EEnvironment env)
 
         // Harcama: ödemeler yok (transfer), eşleşen iadeler alışverişin döneminden düşer, çift sayım yok.
         var expenses = await SpendingScope.Expenses(db, userId).ToListAsync();
+        var cardExpenses = expenses.Where(e => e.Source == "card").ToList();
         var matchedRefunds = refunds.Where(r => r.RefundOfCardTransactionId is not null).ToList();
-        Assert.Equal(rows.Where(m => m.Direction == "B").Sum(m => m.Amount) - matchedRefunds.Sum(r => r.Amount), expenses.Sum(e => e.Amount));
-        Assert.DoesNotContain(expenses, e => e.Source == "account");
-        decimal Net(string merchant) => expenses.Where(e => rows.Single(m => m.Id == e.Id).DescriptionRaw == merchant).Sum(e => e.Amount);
+        Assert.Equal(rows.Where(m => m.Direction == "B").Sum(m => m.Amount) - matchedRefunds.Sum(r => r.Amount), cardExpenses.Sum(e => e.Amount));
+        decimal Net(string merchant) => cardExpenses.Where(e => rows.Single(m => m.Id == e.Id).DescriptionRaw == merchant).Sum(e => e.Amount);
+
+        // Kişiye havale transfer (harcama değil); masrafı transferin türüyle ve karşı tarafsız ayrı satırlarda gelir
+        // ("… REFERANSLI HAVALE KOMISYONU TAHSILATI"): banka masrafı, kişi transferi değil. Hesaptaki tek harcama bunlar.
+        var accountRows = await db.Transactions.AsNoTracking()
+            .Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId) && t.IslTur == "HAVALE").ToListAsync();
+        var feeLines = accountRows.Where(t => t.DescriptionRaw?.Contains(" REFERANSLI HAVALE") == true).ToList();
+        Assert.NotEmpty(feeLines);
+        Assert.All(feeLines, t => Assert.Equal(CategoryCatalog.IdOf("banka-masrafi"), t.CategoryId));
+        Assert.All(accountRows.Except(feeLines), t => Assert.Equal(CategoryCatalog.IdOf("transfer-giden"), t.CategoryId));
+        Assert.Equal(feeLines.Select(t => t.Id).Order(), expenses.Where(e => e.Source == "account").Select(e => e.Id).Order());
         Assert.Equal(0m, Net("LC WAIKIKI ALSANCAK"));
         Assert.Equal(1000m, Net("BOYNER KONAK"));
         Assert.Equal(0m, Net("KOCTAS BORNOVA"));
