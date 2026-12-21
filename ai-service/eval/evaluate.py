@@ -7,7 +7,9 @@ Setler:
 - Geliştirme (data/dev_manual.csv): eğitime girmez ama hataları incelendi; iyileştirmeleri izlemek için.
 - Test (data/test_real.csv): gerçek ekstrelerden bağımsız set. Başarı kararı yalnızca buna göre verilir.
 
-Skorlar: (a) bütün satırlar (gerçek dağılım, zincirler dahil), hedef macro-F1 ≥ 0,90;
+Skorlar: (a) bütün satırlar (gerçek dağılım, zincirler dahil), hedef macro-F1 ≥ 0,90; katı (etiket = satırın gerçekte
+             ne olduğu) ve D10 skoru (kişi transferinde etiket ve tahmin yöne göre transfer-gelen/giden'e toplanır);
+             aradaki fark "D10'un bedeli";
          (b) yalnızca işyeri listede olmayan harcamalar (modelin kendi başarısı).
 
     cd ai-service
@@ -48,6 +50,8 @@ CACHE = HERE / "cache"
 TARGET = 0.90
 LOW_CONFIDENCE = 0.60
 THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+PERSON_TRANSFER = "transfer_person"  # RuleEval hareket tipi (MovementTypeClassifier)
+D10_KEEP = {"kendi-hesaplari-arasi"}  # D10 kişi transferi içindir; kendi hesapları arası ayrı kalır
 MODELS = {"berturk": "BERTurk uncased (varsayılan)", "tfidf": "TF-IDF + LogisticRegression",
           "bilge": "Bilge-embedding-1B + LoRA"}
 Prediction = tuple[str, float]
@@ -105,8 +109,8 @@ def predictions(name: str, training: list[dict] | None, sets: dict[str, list[dic
 
 
 # ---------------------------------------------------------------- kurallar
-def run_rules(rows: list[dict]) -> tuple[list[str | None], list[bool]]:
-    """Satır başına (kuralın kategorisi ya da None, işyeri listede mi)."""
+def run_rules(rows: list[dict]) -> tuple[list[str | None], list[bool], list[str]]:
+    """Satır başına (kuralın kategorisi ya da None, işyeri listede mi, hareket tipi)."""
     if shutil.which("dotnet") is None:
         raise SystemExit("Değerlendirme gerçek .NET kurallarını çalıştırır: .NET SDK gerekli.")
     with tempfile.TemporaryDirectory() as tmp:
@@ -124,7 +128,15 @@ def run_rules(rows: list[dict]) -> tuple[list[str | None], list[bool]]:
         with dst.open(encoding="utf-8", newline="") as f:
             out = {int(r["id"]): r for r in csv.DictReader(f)}
     return ([out[i]["rule_category"] or None for i in range(len(rows))],
-            [bool(out[i]["merchant"]) for i in range(len(rows))])
+            [bool(out[i]["merchant"]) for i in range(len(rows))],
+            [out[i]["type"] for i in range(len(rows))])
+
+
+def d10(categories: list[str], rows: list[dict], types: list[str]) -> list[str]:
+    """D10 skoru için: kişi transferi tipindeki satırda kategori (etiket ya da tahmin) yöne göre transfer-gelen/giden.
+    Kişi transferinin amacı (burs-harçlık, kira, diğer…) sorulmaz; kendi hesapları arası toplanmaz."""
+    return [("transfer-gelen" if r["direction"] == "A" else "transfer-giden")
+            if t == PERSON_TRANSFER and c not in D10_KEEP else c for c, r, t in zip(categories, rows, types)]
 
 
 def cascade(rules: list[str | None], preds: list[Prediction]) -> list[str]:
@@ -159,6 +171,10 @@ def num(x: float) -> str:
     return f"{x:.3f}".replace(".", ",")
 
 
+def signed(x: float) -> str:
+    return ("+" if x >= 0 else "−") + num(abs(x))
+
+
 def spread(values: list[float]) -> str:
     mean = num(float(np.mean(values)))
     return mean if len(values) == 1 else f"{mean} ({num(min(values))}–{num(max(values))})"
@@ -177,7 +193,7 @@ def score_table(y: list[str], systems: list[tuple[str, list[list[str]]]], index:
 def section(title: str, intro: str, rows: list[dict], preds: dict[str, list[list[Prediction]]], is_test: bool,
             baseline: dict[str, list[list[Prediction]]] | None = None) -> list[str]:
     y = dataset.labels(rows)
-    rules, listed = run_rules(rows)
+    rules, listed, types = run_rules(rows)
     everything = list(range(len(rows)))
     unlisted = [i for i in everything if is_purchase(rows[i]) and not listed[i]]
     systems = [("Yalnız kurallar (kalanı diğer)",
@@ -192,7 +208,22 @@ def section(title: str, intro: str, rows: list[dict], preds: dict[str, list[list
     lines = [f"## {title}", "", intro, "",
              f"{len(rows)} satır, {len(set(y))} kategori. Kurallar {len(decided)} satıra karar verdi, "
              f"{correct} tanesi doğru; kalan {len(rows) - len(decided)} satır modele gitti.", "",
-             "### (a) Bütün satırlar", "", *score_table(y, systems, everything), ""]
+             "### (a) Bütün satırlar (katı)", "", *score_table(y, systems, everything), ""]
+    y10 = d10(y, rows, types)
+    systems10 = [(name, [d10(run, rows, types) for run in runs]) for name, runs in systems]
+    changed = sum(a != b for a, b in zip(y, y10))
+    persons = sum(t == PERSON_TRANSFER for t in types)
+    lines += ["### (a) D10 skoru", "",
+              f"Kişi transferi tipindeki {persons} satırda (kural motorunun hareket tipi) etiket ve tahmin yöne göre "
+              f"transfer-gelen/giden'e toplanır (D10: kişi transferinin amacı sorulmaz; kendi-hesaplari-arasi toplanmaz). "
+              f"{changed} satırın etiketi değişti.", "", *score_table(y10, systems10, everything), "",
+              "**D10'un bedeli** (D10 skoru − katı skor, tohum ortalaması):", "",
+              "| Sistem | Doğruluk farkı | Macro-F1 farkı |", "|---|---|---|"]
+    for (name, runs), (_, runs10) in zip(systems, systems10):
+        acc = [accuracy_score(y10, b) - accuracy_score(y, a) for a, b in zip(runs, runs10)]
+        f1 = [macro_f1(y10, b) - macro_f1(y, a) for a, b in zip(runs, runs10)]
+        lines.append(f"| {name} | {signed(float(np.mean(acc)))} | {signed(float(np.mean(f1)))} |")
+    lines.append("")
     default = next(iter(preds))
     final = cascade(rules, preds[default][0])
     f1, (low, high) = macro_f1(y, final), interval(y, final)

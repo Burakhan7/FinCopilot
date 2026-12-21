@@ -6,6 +6,13 @@ from train import dataset
 TEMPLATE = dataset.ROOT / "data" / "test_real.template.csv"
 
 
+def test_d10_collapses_person_transfers_by_direction_but_not_own_accounts():
+    rows = [{"direction": "A"}, {"direction": "B"}, {"direction": "A"}, {"direction": "B"}]
+    types = ["transfer_person", "transfer_person", "transfer_person", "debit_purchase"]
+    assert evaluate.d10(["burs-harclik", "kira", "kendi-hesaplari-arasi", "diger"], rows, types) == \
+        ["transfer-gelen", "transfer-giden", "kendi-hesaplari-arasi", "diger"]
+
+
 def test_rules_win_and_model_fills_the_rest():
     assert evaluate.cascade(["kira", None], [("market", 0.9), ("giyim", 0.1)]) == ["kira", "giyim"]
 

@@ -169,6 +169,17 @@ kart/IBAN/uzun numaraları ve "GÖND: …", "BANKA/…-AD SOYAD/…" kalıpları
 Dosya kişisel harcama verisidir, git'e girmez (`.gitignore`). Test setinin hatalarına bakıp kural ya da liste
 değiştirilirse set bağımsızlığını yitirir; yenisi gerekir.
 
+**Bugünkü 234 satır teşhis setidir** (İP4-3d kararı): hataları incelendi, başarı kararı yeni test setiyle verilir.
+Rapor (a)'yı iki kez verir: **katı** (etiket = satırın gerçekte ne olduğu) ve **D10 skoru** (kural motorunun kişi
+transferi dediği satırlarda etiket ve tahmin yöne göre `transfer-gelen/giden`'e toplanır, `kendi-hesaplari-arasi`
+hariç); fark "D10'un bedeli". Teşhis setinin sınırları (21.12.2026):
+
+- Kendi hesapları arası etiketli 7 satırda karşı taraf adı hesap sahibinin adıyla hiçbir sözcükte eşleşmiyor (diğer
+  bankadaki hesap ve sahibi görünmüyor; kural kişi transferi der). Bu satırların Excel etiketi `transfer-gelen/giden`;
+  dönüştürücü yukarıdaki kuralla `kendi-hesaplari-arasi`'na çevirdi.
+- Banka masrafı satırları (transferin türüyle, karşı tarafsız "… REFERANSLI HAVALE KOMİSYONU/BSMV TAHSİLATI") bu setten
+  bulunup kurala eklendi (`MovementTypeClassifier.IsAccountFee`); bu satırlarda set bağımsız değildir.
+
 ## Doğrulanması gerekenler
 
 - Gerçek banka ekstrelerinde kurum adlarının yazımı (.NET `OrganizationRules` belirteçleri: SITESI YONETIMI, VERGI
