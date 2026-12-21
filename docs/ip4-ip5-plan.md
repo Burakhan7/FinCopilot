@@ -290,7 +290,16 @@ Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Ev
   eski model ve yeni (99'lu) model sonuçları yan yana yazılır.
 - Commit: `api: senkron sonrası kategorizasyon işi ve ai-service istemcisi`
 
-### İP4-5 · Tekrarlayan kalem tespiti (.NET, K5)
+### İP4-5 · Tekrarlayan kalem tespiti (.NET, K5) ✅ (21.12.2026)
+
+**Uygulanan (kararlar 21.12.2026, CLAUDE.md "İP4-5"):** `RecurringDetector` (saf) + `RecurringItemWriter`, senkron
+sonrası işte kategorizasyondan sonra (`EnrichmentPipeline`). Plandan farklar: seviye değişimi (ardışık 2 işlem), katlı
+ödeme (tolerans < 1/3 iken ~2/~3 kat), değişken tutar (son 6 işlemde ardışık göreli değişimlerin medyanı > %10),
+`activity` (active/overdue/inactive; `status`'tan ayrı), kişi transferi `transfer_in/out` (tutar tespitte değil), kredi
+`loan` (`KREDI_ODEMESI`, %2). Tutar tutarlılığı yalnız desenden tanınan tiplerde (abonelik, diğer) tespit ölçütü.
+Ayarlar `Recurring:*`. Altın senaryolar: Ayşe, Zeynep (E2E), Deniz kredisi (E2E), Mehmet kira artışı (birim testi).
+
+**İlk plan:**
 - `RecurringDetector` (Application, saf fonksiyon + yazıcı):
   - Gruplama anahtarı (`counterparty_key`): `merchant_id` varsa o; yoksa normalize karşı taraf adı + yön. Kart ve hesap işlemleri birlikte.
   - Aday: aynı anahtarda en az 3 işlem. Maaş, kira ve aidat (islAmc 05/01/11) için en az 2.

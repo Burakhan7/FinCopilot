@@ -84,6 +84,9 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
   `islTur`'u transferin türü mü (HAVALE) yoksa `UCRET_KOMISYON_FAIZ` mı, doğrulanmalı. Kural ikisini de banka masrafı
   sayar: borç + karşı taraf boş + masraf sözcüğü (BSMV, KKDF, KOMİSYON, MASRAF, FAİZ; ÜCRET yalnız TAHSİLAT ile; maskede
   yalnız kısmi maske, tam "****" hesapta kart numarasıdır). Mock: Deniz'in kişiye havalesi.
+- **Kredi taksiti (İP4-5):** düzenli kalemde `loan` yalnız `islTur=KREDI_ODEMESI` ile tanınır. Banka kredisi ödemesinin
+  `islAmc` karşılığı yok (14 = borç verme/ödeme kişiler arası olabilir); bankaların taksit satırında hangi `islAmc`'yi
+  gönderdiği doğrulanmalı. K1'de kredi kategorisi yok: taksit satırı kategoride diğer/model kararıyla kalır (açık konu).
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not
