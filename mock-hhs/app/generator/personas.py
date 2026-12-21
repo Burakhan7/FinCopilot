@@ -227,7 +227,11 @@ PERSONAS = {
             {"account": "A9001-DA-01", "amount": D("50000"), "day": 1, "jitter": 0, "islTur": "EFT", "islAmc": "05",
              "label": "maas", "from": "KORFEZ DAGITIM AS", "desc": "MAAS ODEMESI"},
         ],
-        "fixed": [],
+        # Kişiye aylık havale; masrafı transferin türüyle ve karşı tarafsız ayrı satırlarda (İP4-4 sonrası düzeltme).
+        "fixed": [
+            {"account": "A9001-DA-01", "amount": D("2000"), "day": 10, "islTur": "HAVALE", "islAmc": None,
+             "label": "transfer-giden", "to": "SELIN ARSLAN", "desc": "aylik", "fee_by_reference": (D("3.99"), D("0.20"))},
+        ],
         "subscriptions": [],
         "spending": {
             "market": (10, D("1.3"), 0.20, {"K9002-DA-01": 1}),

@@ -8,7 +8,7 @@ from app import config
 from app.config import TR_TZ
 from app.generator.engine import Simulator
 from app.generator.personas import PERSONAS
-from app.generator.store import PURCHASE_KINDS, _provisional_view, card_period, dataset, map_card_tx, mask
+from app.generator.store import PURCHASE_KINDS, _provisional_view, card_period, dataset, map_card_tx, mask, simulate
 
 from .test_consent_flow import client  # noqa: F401
 from .test_data_endpoints import AMOUNT, connect, hdr
@@ -93,9 +93,17 @@ def collect(card, now):
     return seen
 
 
+def mid_month():
+    """Ayın 15'inde biten veri: Mehmet'in 12 taksitli planı penceresinin 3. ayında başlar, son taksit ayın 21'inde
+    (ekstre 20'si) düşer; ayın 21'inden sonra plan biter. Ayın ortasında plan her zaman sürer."""
+    today = datetime.now(TR_TZ).date()
+    end = today.replace(day=15)
+    return simulate(MEHMET, end), datetime(end.year, end.month, end.day, 12, tzinfo=TR_TZ)
+
+
 def test_installments_one_line_per_period_until_last():
-    now = datetime.now(TR_TZ)
-    card = dataset(MEHMET).cards["K9003-MK-01"]  # 12 taksit, hâlâ süren plan
+    s, now = mid_month()
+    card = s.cards["K9003-MK-01"]  # 12 taksit, hâlâ süren plan
     lines = [(d, m) for d, m in collect(card, now) if m["toplamTaksitSayisi"] == 12]
     assert sorted(m["taksitDonemi"] for _, m in lines) == list(range(1, 13))
     assert all(m["islemTutari"] == D("3000.00") and m["toplamTaksitTutari"] == D("36000") for _, m in lines)
@@ -233,3 +241,17 @@ def test_card_paid_by_fast_from_another_bank():
     card = dataset(DENIZ).cards["K9002-DA-01"]
     lines = {m["islemTutari"] for m in card.movements if m["_kind"] == "ODEME"}
     assert {t["islTtr"] for t in pays} == lines
+
+
+def test_transfer_fee_collected_by_reference_without_counterparty():
+    """Kişiye havalenin masrafı transferin türüyle (HAVALE), karşı tarafsız, transferin referansıyla iki satır."""
+    txs = dataset(DENIZ).accounts["A9001-DA-01"].txs
+    transfers = [t for t in txs if t["islTur"] == "HAVALE" and t["karsiUnvan"] == "SELIN ARSLAN"]
+    assert len(transfers) >= 11
+    for t in transfers:
+        fees = [f for f in txs if f["islAcklm"].startswith(f"{t['refNo']} REFERANSLI HAVALE")]
+        assert [f["islAcklm"].split(" REFERANSLI ")[1] for f in fees] == ["HAVALE KOMISYONU TAHSILATI", "HAVALE - BSMV TAHSILATI"]
+        assert all(f["islTur"] == "HAVALE" and f["karsiUnvan"] is None and f["brcAlc"] == "B"
+                   and f["_label"] == "banka-masrafi" for f in fees)
+        assert [f["islTtr"] for f in fees] == [D("3.99"), D("0.20")]
+    assert all(t["_label"] == "transfer-giden" for t in transfers)

@@ -9,6 +9,7 @@ from app.generator.personas import PERSONAS
 from app.generator.store import card_period, dataset, map_card_detail
 
 from .test_consent_flow import client  # noqa: F401
+from .test_card_movements import mid_month
 from .test_data_endpoints import AMOUNT, connect, hdr
 
 FIELDS = {"rizaNo", "kartRef", "ekstreTuru", "toplamLimit", "kullanilabilirLimit", "donemIciHareketToplami",
@@ -69,7 +70,8 @@ def test_consistent_with_card_movements(tckn, ref):
 
 
 def test_installment_card_lists_future_periods():
-    det = map_card_detail(dataset("10000000214").cards["K9003-MK-01"], datetime.now(TR_TZ), "R")
+    s, now = mid_month()  # ayın 21'inden sonra Mehmet'in planı biter (test_card_movements.mid_month)
+    det = map_card_detail(s.cards["K9003-MK-01"], now, "R")
     future = det["donemTaksitTutarBilgisi"]
     assert future and all(money(f["donemTaksitTutari"]) == D("-3000.00") for f in future)
     assert [f["donemDegeri"] for f in future] == list(range(1, len(future) + 1))

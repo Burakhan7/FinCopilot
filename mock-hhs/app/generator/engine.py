@@ -410,6 +410,15 @@ class Simulator:
             if ok and f.get("fee"):
                 self.acc_tx(f["account"], when + timedelta(seconds=1), f["fee"], "B", "UCRET_KOMISYON_FAIZ",
                             "EFT UCRETI", kanal="D", force=True, label="banka-masrafi")
+            if ok and f.get("fee_by_reference"):
+                # Bazı bankalar masrafı transferin türüyle, karşı tarafsız ve transferin referansıyla ayrı satırlarda
+                # tahsil eder (gerçek ekstrede görülen kalıp): komisyon + BSMV.
+                ref, (fee, bsmv) = self.accounts[f["account"]].txs[-1]["refNo"], f["fee_by_reference"]
+                tur = f["islTur"]
+                self.acc_tx(f["account"], when + timedelta(seconds=1), fee, "B", tur,
+                            f"{ref} REFERANSLI {tur} KOMISYONU TAHSILATI", kanal="D", force=True, label="banka-masrafi")
+                self.acc_tx(f["account"], when + timedelta(seconds=2), bsmv, "B", tur,
+                            f"{ref} REFERANSLI {tur} - BSMV TAHSILATI", kanal="D", force=True, label="banka-masrafi")
 
     def purpose_code(self, f: dict, d: date) -> str | None:
         """islAmc ÖHVPS'te zorunlu; bazı bankalar amaç kodu yerine 99 (diğer) gönderir, amaç yalnız açıklamada kalır.

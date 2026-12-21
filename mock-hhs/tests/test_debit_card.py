@@ -71,8 +71,9 @@ def test_periods_are_calendar_months():
 
 
 def test_api_movements_and_periods(client):
-    tok = connect(client, hhs="9003")
-    url = f"/kartlar/{REF}/kart-hareketleri"
+    # Mehmet banka kartını seyrek kullanır, son iki takvim ayı boş olabilir; Ece (yoğun banka kartı) her ay kullanır.
+    tok = connect(client, tckn="10000000696", hhs="9003")
+    url = "/kartlar/K9003-EK-02/kart-hareketleri"
     assert client.get(url, headers=hdr(tok, hhs="9003"), params={"donemDegeri": -1}).status_code == 200
     rows = []
     for d in (0, -1):  # ayın başında dönem içi boş olabilir: iki dönem birlikte denetlenir
