@@ -39,6 +39,11 @@ public sealed class RecurringOptions
 
     public int VariableMinChanges { get; set; } = 2;
 
+    /// <summary>Elle kalem ↔ tespit birleşmesi: tutar farkı (kesir) ve gün farkı sınırı.</summary>
+    public decimal ManualMatchAmount { get; set; } = 0.15m;
+
+    public int ManualMatchDays { get; set; } = 5;
+
     public int VariableWindow { get; set; } = 6;
 
     /// <summary>Periyot (gün) → bant [min, max] gün. Ardışık aralıkların medyanı bantlardan birine düşmeli.</summary>

@@ -72,7 +72,14 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
             // periyodunu günceller; yalnız farklı periyotla reddedilmiş kalem varsa yeni öneri.
             var sameKey = byKey.TryGetValue(s.Key, out var list) ? list : byKey[s.Key] = [];
             var item = sameKey.FirstOrDefault(r => r.PeriodDays == s.PeriodDays)
-                       ?? sameKey.FirstOrDefault(r => r.Status != RecurringStatus.Rejected);
+                       ?? sameKey.FirstOrDefault(r => r.Status != RecurringStatus.Rejected)
+                       ?? AdoptManual(items, s, o);
+            if (item is not null && item.CounterpartyKey is null)
+            {
+                // Elle eklenen kalem bu seriyle eşleşti: yeni öneri yok, hareketler ona bağlanır, artık gözlenir.
+                item.CounterpartyKey = s.Key;
+                sameKey.Add(item);
+            }
             if (item is null)
             {
                 item = new RecurringItem
@@ -114,6 +121,30 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
 
         await db.SaveChangesAsync(ct);
         return new RecurringResult(series.Count, created, linked);
+    }
+
+    /// <summary>
+    /// Tespit edilen seriye uyan, henüz hareketle eşleşmemiş elle kalem (İP4-6 ek, 22.12.2026): aynı tip, yön ve periyot,
+    /// tutar <see cref="RecurringOptions.ManualMatchAmount"/> içinde, gün ±<see cref="RecurringOptions.ManualMatchDays"/>
+    /// (periyot içinde döngüsel). Birden çok aday varsa tutarı en yakın olan.
+    /// </summary>
+    private static RecurringItem? AdoptManual(List<RecurringItem> items, RecurringSeries s, RecurringOptions o) =>
+        items.Where(r => r.Status == RecurringStatus.Manual && r.CounterpartyKey is null && r.Type == s.Type
+                         && r.Direction == s.Direction && r.PeriodDays == s.PeriodDays && r.ExpectedAmount > 0
+                         && Math.Abs(s.ExpectedAmount - r.ExpectedAmount) <= o.ManualMatchAmount * r.ExpectedAmount
+                         && r.NextExpectedDate is { } next && DayGap(next, s.NextExpectedDate, s.PeriodDays) <= o.ManualMatchDays)
+            .OrderBy(r => Math.Abs(s.ExpectedAmount - r.ExpectedAmount)).FirstOrDefault();
+
+    /// <summary>İki tarihin periyoda göre döngüsel gün farkı (aylıkta ayın günü; ör. 30 ile 2 → 2 gün).</summary>
+    private static int DayGap(DateOnly a, DateOnly b, int period)
+    {
+        if (period == 30)
+        {
+            var d = Math.Abs(a.Day - b.Day);
+            return Math.Min(d, 31 - d);
+        }
+        var gap = Math.Abs(a.DayNumber - b.DayNumber) % period;
+        return Math.Min(gap, period - gap);
     }
 
     /// <summary>Bugünden önceki beklenen tarihi periyotla ileri taşır (aylıkta ayın günü korunur, ay sonu kırpılır).</summary>

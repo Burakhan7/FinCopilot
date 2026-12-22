@@ -80,6 +80,60 @@ public class RecurringItemWriterTests(ApiFactory factory)
         Assert.Equal(1, await db.RecurringItems.CountAsync(r => r.UserId == u.UserId));
     }
 
+    private static RecurringItem Manual(Guid userId, decimal amount, DateOnly next, string type = RecurringTypes.Rent) => new()
+    {
+        Id = Guid.NewGuid(), UserId = userId, Type = type, Name = "Ev kirası", Status = RecurringStatus.Manual, Source = "manual",
+        Direction = "B", ExpectedAmount = amount, ForecastAmount = amount, PeriodDays = 30, DayOfMonth = next.Day,
+        NextExpectedDate = next, AmountUserSet = true, NameUserSet = true, TypeUserSet = true,
+    };
+
+    [Fact]
+    public async Task Detected_rent_joins_the_matching_manual_item_and_is_forecast_once()
+    {
+        var u = await SeedUserAsync();
+        var rent = Monthly(u.Account, "R", 6, 6, 32000, category: Kira);
+        var today = DateOnly.FromDateTime(Now.ToOffset(TimeSpan.FromHours(3)).DateTime);
+        // Kullanıcı kirayı elle girmiş: tutar %15 içinde (30.000), gün ±5 içinde (3 gün sonra).
+        var manual = Manual(u.UserId, 30000, today.AddDays(3));
+        await AddAsync(rent, [manual]);
+
+        var r = await RunAsync(u.UserId);
+
+        Assert.Equal((0, 6), (r.Created, r.Linked));
+        await using var db = factory.CreateDbContext();
+        var item = await db.RecurringItems.SingleAsync(x => x.UserId == u.UserId);
+        Assert.Equal((manual.Id, RecurringStatus.Manual, "Ev kirası", 30000m), (item.Id, item.Status, item.Name, item.ExpectedAmount));
+        Assert.NotNull(item.CounterpartyKey); // artık gözlenen kalem
+        Assert.Equal((6, RecurringActivity.Active), (item.Occurrences, item.Activity));
+        Assert.Equal(6, await db.Transactions.CountAsync(t => t.RecurringItemId == manual.Id));
+        Assert.Single(await db.RecurringItems.Where(x => x.UserId == u.UserId && x.Type == RecurringTypes.Rent).ToListAsync(),
+            RecurringForecast.Includes); // tahminde kira bir kez
+        Assert.Equal((0, 6), (await RunAsync(u.UserId)) is var again ? (again.Created, again.Linked) : default);
+    }
+
+    [Fact]
+    public async Task Manual_item_with_a_different_amount_or_day_stays_separate_and_observed_manual_can_be_overdue()
+    {
+        var u = await SeedUserAsync();
+        var today = DateOnly.FromDateTime(Now.ToOffset(TimeSpan.FromHours(3)).DateTime);
+        var farAmount = Manual(u.UserId, 20000, today);         // %37 fark
+        var farDay = Manual(u.UserId, 32000, today.AddDays(12)); // 12 gün
+        await AddAsync(Monthly(u.Account, "R", 6, 6, 32000, category: Kira), [farAmount, farDay]);
+
+        Assert.Equal(1, (await RunAsync(u.UserId)).Created); // ayrı öneri
+        await using (var db = factory.CreateDbContext())
+            Assert.Equal(2, await db.RecurringItems.CountAsync(x => x.UserId == u.UserId && x.Status == RecurringStatus.Manual && x.CounterpartyKey == null));
+
+        // Eşleşmiş elle kalemin ödemesi gelmezse overdue gösterilir ama inactive olmaz.
+        var v = await SeedUserAsync();
+        var old = Monthly(v.Account, "O", 9, 6, 32000, category: Kira); // son ödeme 4 ay önce
+        var lastDay = DateOnly.FromDateTime(old[^1].OccurredAt.ToOffset(TimeSpan.FromHours(3)).DateTime);
+        await AddAsync(old, [Manual(v.UserId, 32000, lastDay.AddMonths(1))]);
+        Assert.Equal(0, (await RunAsync(v.UserId)).Created);
+        await using (var db = factory.CreateDbContext())
+            Assert.Equal(RecurringActivity.Overdue, (await db.RecurringItems.SingleAsync(x => x.UserId == v.UserId)).Activity);
+    }
+
     [Fact]
     public async Task Rejection_blocks_the_same_key_and_period_only()
     {
