@@ -312,7 +312,14 @@ Ayarlar `Recurring:*`. Altın senaryolar: Ayşe, Zeynep (E2E), Deniz kredisi (E2
 - Test: personalar üzerinden altın senaryolar. Örneğin Ayşe'de Spotify ve Netflix (subscription), yurt ücreti (rent ya da egitim, K1'e göre), maaş; Mehmet'te kira 32.000 → 41.600 artışı, aidat, elektrik/doğalgaz/su; Zeynep'te Bağ-Kur, kira. Kendi hesapları arası transferler **düzenli kalem olmamalı.**
 - Commit: `api: tekrarlayan kalem tespiti`
 
-### İP4-6 · API uçları (mobil ve ileride LLM araçları için)
+### İP4-6 · API uçları (mobil ve ileride LLM araçları için) ✅ (22.12.2026)
+
+**Uygulanan (kararlar 22.12.2026, CLAUDE.md "İP4-6"):** uçlar `api/README.md`'de. Plandan farklar: imleçli sayfalama
+(sayfa no değil), `GET/DELETE /category-rules`, `POST/DELETE /recurring`, kural anahtarı yön dahil ve 9b işyeri anahtarı/maskeli
+IBAN'lı, `category_rule_id` (kural silinince geri alma), düzenli kalemde kullanıcı alanları ve (anahtar + periyot) tekilliği.
+Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım toplamı.
+
+**İlk plan:**
 
 | Uç | Açıklama |
 |---|---|
