@@ -79,15 +79,18 @@ def test_installment_card_lists_future_periods():
 
 @pytest.mark.parametrize("tckn,ref", CARDS)
 def test_available_limit_holds_every_provision_once(tckn, ref):
-    """İP5-3: `kullanilabilirLimit` = limit − kullanılan − her provizyon bir kez (olağan provizyon `used`'da; ön provizyon
-    ve 99'da görünen iptal adayı ayrıca). .NET bekleyen provizyonları bu değerden bir daha düşmez."""
-    from app.generator.store import voided_provisions
+    """İP5-3: toplamLimit − kullanilabilirLimit = kalanEkstreBorcu + dönem içi hareket (kalan borcu ve ekstre ödemesini
+    içermez) + 99'daki her provizyon bir kez + ileriki dönem taksitleri. .NET bekleyen provizyonu ayrıca düşmez."""
     now = datetime.now(TR_TZ)
     card = dataset(tckn).cards[ref]
     det = map_card_detail(card, now, "R")
-    pending = card_period(card, 99, now)["items"]
-    held = sum((m["islemTutari"] for m in pending if m.get("_preauth") or m.get("_voided")), D("0"))
-    settled_preauth = sum((m["islemTutari"] for m in card_period(card, 0, now)["items"] if m.get("_preauth")), D("0"))
-    assert held == sum((m["islemTutari"] for m in pending if m.get("_preauth")), D("0")) + sum(
-        (m["islemTutari"] for m in voided_provisions(card, now)), D("0"))
-    assert money(det["kullanilabilirLimit"]) == card.limit - card.used - held - settled_preauth
+    pending = sum((m["islemTutari"] for m in card_period(card, 99, now)["items"]), D("0"))
+    current = card_period(card, 0, now)["items"]
+    current_inst = sum((m["islemTutari"] for m in current if m["toplamTaksitSayisi"]), D("0"))
+    future_inst = -money(det["kalanToplamTaksitTutari"]) - current_inst
+    period = -money(det["donemIciHareketToplami"])
+    assert period == sum((m["islemTutari"] if m["borcAlacak"] == "B" else -m["islemTutari"]
+                          for m in current if m["_kind"] != "ODEME"), D("0"))
+    used = money(det["toplamLimit"]) - money(det["kullanilabilirLimit"])
+    assert used == -money(det["kalanEkstreBorcu"]) + period + pending + future_inst
+    assert -money(det["kalanEkstreBorcu"]) <= -money(det["ekstreBorcu"])  # dönem içi ayrı: kalan borç ekstreyi aşmaz

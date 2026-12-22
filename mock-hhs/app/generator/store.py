@@ -205,9 +205,11 @@ def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY"
     st = sts[-1] if sts else None
     current = card_period(card_state, 0, now)
     nxt = date.fromisoformat(current["env"]["donemBitisTarihi"][:10])
-    # İptal edilecek ön provizyonlar dönem içi toplama girmez (sentetik sadeleştirme).
-    moves = current["items"] + [m for m in card_period(card_state, 99, now)["items"] if not m.get("_voided")]
-    net = sum(((m["islemTutari"] if m["borcAlacak"] == "A" else -m["islemTutari"]) for m in moves), D("0"))
+    pending = card_period(card_state, 99, now)["items"]
+    signed = lambda m: m["islemTutari"] if m["borcAlacak"] == "A" else -m["islemTutari"]  # noqa: E731
+    # `donemIciHareketToplami` yalnız son kesimden sonraki görünen (kesin) hareketler: `kalanEkstreBorcu`'nu içermez; ekstre
+    # ödemeleri kalan ekstre borcunu düşürdüğü için dönem içi toplama girmez (iki kez sayılmasın; anlamı doğrulanmalı).
+    net = sum((signed(m) for m in current["items"] if m["_kind"] != "ODEME"), D("0"))
     remaining = (st["donemBorcu"] - st["odenen"]) if st else D("0")
     remaining_min = max(D("0"), st["asgariOdeme"] - st["odenen"]) if st else D("0")
     future = []
@@ -218,19 +220,19 @@ def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY"
     current_inst = sum((m["islemTutari"] for m in current["items"] if m["toplamTaksitSayisi"]), D("0"))
     all_inst = current_inst + sum((-D(f["donemTaksitTutari"]["tutar"]) for f in future), D("0"))
     cash = q2(card_state.limit * D(str(config.CASH_ADVANCE_LIMIT_RATIO)))
-    # `kullanilabilirLimit` her provizyonu bir kez içerir (bankanın değeri; .NET ayrıca düşmez, İP5-3): olağan provizyonlar
-    # zaten `used`'da (dönem içi hareket); ön provizyonlar (bekleyen + kesinleşen) ve 99'da hâlâ görünen, iptal edilecek
-    # provizyonlar ana bakiyede yok, burada düşülür (banka bloke tutarı serbest bırakana kadar limitten düşer).
-    preauth = sum((m["islemTutari"] for m in moves if m.get("_preauth")), D("0"))
-    voided = sum((m["islemTutari"] for m in voided_provisions(card_state, now)), D("0"))
-    available = card_state.limit - card_state.used - preauth - voided
+    # `kullanilabilirLimit` görünen verilerle tutarlı (İP5-3): toplamLimit − kullanilabilirLimit = kalanEkstreBorcu
+    # + dönem içi hareket + 99'daki her provizyon bir kez (olağan, bekleyen ön provizyon, iptal adayı; .NET ayrıca düşmez)
+    # + ileriki dönem taksitleri. Üretecin iç `used` değeri kullanılmaz: bugünün `now`'dan sonraki hareketlerini de içerir.
+    held = -sum((signed(m) for m in pending), D("0"))
+    future_inst = sum((-D(f["donemTaksitTutari"]["tutar"]) for f in future), D("0"))
+    available = card_state.limit - remaining + net - held - future_inst
     out = {
         "rizaNo": riza_no,
         "kartRef": card_state.meta["ref"],
         "ekstreTuru": ekstre,
         "toplamLimit": tutar(card_state.limit, ekstre),
         "kullanilabilirLimit": tutar(available, ekstre),
-        "donemIciHareketToplami": tutar_signed(net - remaining, ekstre),
+        "donemIciHareketToplami": tutar_signed(net, ekstre),
         "kalanEkstreBorcu": tutar(remaining, ekstre, negative=True),
         "asgariOdemeTutari": tutar(st["asgariOdeme"] if st else D("0"), ekstre, negative=True),
         "kalanAsgariOdemeTutari": tutar(remaining_min, ekstre, negative=True),
