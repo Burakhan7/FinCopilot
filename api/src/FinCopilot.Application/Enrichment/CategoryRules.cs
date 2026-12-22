@@ -317,6 +317,7 @@ public static class CategoryRules
             "SGK_ODEMESI" or "VERGI_ODEMESI" => CategoryCatalog.IdOf("vergi-sgk"),
             "UCRET_KOMISYON_FAIZ" => CategoryCatalog.IdOf("banka-masrafi"),
             "KK_ODEMESI" => CategoryCatalog.IdOf("kredi-karti-odemesi"),
+            "KREDI_ODEMESI" => CategoryCatalog.IdOf("kredi-odemesi"),
             "PARA_CEKME" => CategoryCatalog.IdOf("nakit-cekim"),
             _ => null,
         };

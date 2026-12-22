@@ -168,6 +168,7 @@ public class CategoryRulesTests
     [InlineData("VERGI_ODEMESI", "GELIR IDARESI GECICI VERGI", "GELIR IDARESI BASKANLIGI", "vergi-sgk")]
     [InlineData("UCRET_KOMISYON_FAIZ", "KMH FAIZ TAHAKKUKU", null, "banka-masrafi")]
     [InlineData("KK_ODEMESI", "KREDI KARTI ODEMESI GOLD KART ****3307", null, "kredi-karti-odemesi")]
+    [InlineData("KREDI_ODEMESI", "KREDI TAKSIT ODEMESI 4/12", null, "kredi-odemesi")]
     [InlineData("PARA_CEKME", "ATM PARA CEKME", null, "nakit-cekim")]
     [InlineData("KURUM_FATURA_ODEMESI", "GEDIZ ELEKTRIK ELEKTRIK FATURASI", "GEDIZ ELEKTRIK", "elektrik")]
     [InlineData("KURUM_FATURA_ODEMESI", "IGDAS DOGALGAZ FATURASI", "IGDAS", "dogalgaz")]

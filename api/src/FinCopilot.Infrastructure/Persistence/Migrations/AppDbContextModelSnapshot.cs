@@ -1172,7 +1172,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Market",
                             Slug = "market",
-                            SortOrder = 1
+                            SortOrder = 10
                         },
                         new
                         {
@@ -1182,7 +1182,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Yeme-İçme",
                             Slug = "yeme-icme",
-                            SortOrder = 2
+                            SortOrder = 20
                         },
                         new
                         {
@@ -1192,7 +1192,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Akaryakıt",
                             Slug = "akaryakit",
-                            SortOrder = 3
+                            SortOrder = 30
                         },
                         new
                         {
@@ -1202,7 +1202,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Ulaşım",
                             Slug = "ulasim",
-                            SortOrder = 4
+                            SortOrder = 40
                         },
                         new
                         {
@@ -1212,7 +1212,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Giyim",
                             Slug = "giyim",
-                            SortOrder = 5
+                            SortOrder = 50
                         },
                         new
                         {
@@ -1222,7 +1222,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Elektronik",
                             Slug = "elektronik",
-                            SortOrder = 6
+                            SortOrder = 60
                         },
                         new
                         {
@@ -1232,7 +1232,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Sağlık ve Kozmetik",
                             Slug = "saglik-kozmetik",
-                            SortOrder = 7
+                            SortOrder = 70
                         },
                         new
                         {
@@ -1242,7 +1242,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Eğlence",
                             Slug = "eglence",
-                            SortOrder = 8
+                            SortOrder = 80
                         },
                         new
                         {
@@ -1252,7 +1252,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Ev ve Yaşam",
                             Slug = "ev-yasam",
-                            SortOrder = 9
+                            SortOrder = 90
                         },
                         new
                         {
@@ -1262,7 +1262,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Seyahat",
                             Slug = "seyahat",
-                            SortOrder = 10
+                            SortOrder = 100
                         },
                         new
                         {
@@ -1272,7 +1272,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Abonelik",
                             Slug = "abonelik",
-                            SortOrder = 11
+                            SortOrder = 110
                         },
                         new
                         {
@@ -1282,7 +1282,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Fatura",
                             Slug = "fatura",
-                            SortOrder = 12
+                            SortOrder = 120
                         },
                         new
                         {
@@ -1292,7 +1292,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Kira",
                             Slug = "kira",
-                            SortOrder = 13
+                            SortOrder = 130
                         },
                         new
                         {
@@ -1302,7 +1302,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Aidat",
                             Slug = "aidat",
-                            SortOrder = 14
+                            SortOrder = 140
                         },
                         new
                         {
@@ -1312,7 +1312,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Eğitim",
                             Slug = "egitim",
-                            SortOrder = 15
+                            SortOrder = 150
                         },
                         new
                         {
@@ -1322,7 +1322,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Vergi ve SGK",
                             Slug = "vergi-sgk",
-                            SortOrder = 16
+                            SortOrder = 160
                         },
                         new
                         {
@@ -1332,7 +1332,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Banka Masrafı",
                             Slug = "banka-masrafi",
-                            SortOrder = 17
+                            SortOrder = 170
                         },
                         new
                         {
@@ -1342,7 +1342,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = true,
                             NameTr = "Kredi Kartı Ödemesi",
                             Slug = "kredi-karti-odemesi",
-                            SortOrder = 18
+                            SortOrder = 180
                         },
                         new
                         {
@@ -1352,7 +1352,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Nakit Çekim",
                             Slug = "nakit-cekim",
-                            SortOrder = 19
+                            SortOrder = 190
                         },
                         new
                         {
@@ -1362,7 +1362,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = true,
                             NameTr = "Giden Transfer",
                             Slug = "transfer-giden",
-                            SortOrder = 20
+                            SortOrder = 200
                         },
                         new
                         {
@@ -1372,7 +1372,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Diğer",
                             Slug = "diger",
-                            SortOrder = 21
+                            SortOrder = 210
                         },
                         new
                         {
@@ -1383,7 +1383,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             NameTr = "Elektrik",
                             ParentId = 12,
                             Slug = "elektrik",
-                            SortOrder = 22
+                            SortOrder = 220
                         },
                         new
                         {
@@ -1394,7 +1394,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             NameTr = "Doğalgaz",
                             ParentId = 12,
                             Slug = "dogalgaz",
-                            SortOrder = 23
+                            SortOrder = 230
                         },
                         new
                         {
@@ -1405,7 +1405,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             NameTr = "Su",
                             ParentId = 12,
                             Slug = "su",
-                            SortOrder = 24
+                            SortOrder = 240
                         },
                         new
                         {
@@ -1416,7 +1416,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             NameTr = "Telefon ve İnternet",
                             ParentId = 12,
                             Slug = "telefon-internet",
-                            SortOrder = 25
+                            SortOrder = 250
                         },
                         new
                         {
@@ -1426,7 +1426,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Maaş",
                             Slug = "maas",
-                            SortOrder = 26
+                            SortOrder = 260
                         },
                         new
                         {
@@ -1436,7 +1436,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Burs ve Harçlık",
                             Slug = "burs-harclik",
-                            SortOrder = 27
+                            SortOrder = 270
                         },
                         new
                         {
@@ -1446,7 +1446,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Serbest Gelir",
                             Slug = "serbest-gelir",
-                            SortOrder = 28
+                            SortOrder = 280
                         },
                         new
                         {
@@ -1456,7 +1456,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = true,
                             NameTr = "Gelen Transfer",
                             Slug = "transfer-gelen",
-                            SortOrder = 29
+                            SortOrder = 290
                         },
                         new
                         {
@@ -1466,7 +1466,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "İade",
                             Slug = "iade",
-                            SortOrder = 30
+                            SortOrder = 300
                         },
                         new
                         {
@@ -1476,7 +1476,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = false,
                             NameTr = "Diğer Gelir",
                             Slug = "diger-gelir",
-                            SortOrder = 31
+                            SortOrder = 310
                         },
                         new
                         {
@@ -1486,7 +1486,17 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                             IsTransfer = true,
                             NameTr = "Hesaplarım Arası",
                             Slug = "kendi-hesaplari-arasi",
-                            SortOrder = 32
+                            SortOrder = 320
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Icon = "account_balance_wallet",
+                            IsIncome = false,
+                            IsTransfer = false,
+                            NameTr = "Kredi Ödemesi",
+                            Slug = "kredi-odemesi",
+                            SortOrder = 175
                         });
                 });
 

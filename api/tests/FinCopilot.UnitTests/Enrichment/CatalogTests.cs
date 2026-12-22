@@ -12,7 +12,8 @@ public class CatalogTests
     {
         var all = CategoryCatalog.All;
 
-        Assert.Equal(32, all.Count);
+        Assert.Equal(33, all.Count);
+        Assert.Equal(all.Count, all.Select(c => c.SortOrder).Distinct().Count());
         Assert.Equal(all.Count, all.Select(c => c.Id).Distinct().Count());
         Assert.Equal(all.Count, all.Select(c => c.Slug).Distinct().Count());
         Assert.All(all.Where(c => c.ParentId is not null), c =>

@@ -49,10 +49,13 @@ public static class CategoryCatalog
 
         // Nötr
         C(32, "kendi-hesaplari-arasi", "Hesaplarım Arası", "swap_horiz", transfer: true),
+
+        // Sonradan eklenen gider (22.12.2026): kimlikler değişmez, sıra SortOrder'la
+        C(33, "kredi-odemesi", "Kredi Ödemesi", "account_balance_wallet", sort: 175),
     ];
 
     private static Category C(int id, string slug, string name, string icon,
-        int? parent = null, bool income = false, bool transfer = false) => new()
+        int? parent = null, bool income = false, bool transfer = false, int? sort = null) => new()
     {
         Id = id,
         Slug = slug,
@@ -61,7 +64,7 @@ public static class CategoryCatalog
         ParentId = parent,
         IsIncome = income,
         IsTransfer = transfer,
-        SortOrder = id,
+        SortOrder = sort ?? id * 10,
     };
 
     public static int IdOf(string slug) =>

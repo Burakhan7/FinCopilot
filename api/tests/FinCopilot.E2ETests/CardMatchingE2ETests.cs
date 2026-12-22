@@ -88,6 +88,12 @@ public class CardMatchingE2ETests(E2EEnvironment env)
         var loan = Assert.Single(items, r => r.Type == RecurringTypes.Loan);
         Assert.Equal((RecurringActivity.Inactive, 4250m, 0.02m), (loan.Activity, loan.ExpectedAmount, loan.AmountTolerance));
         Assert.Equal(RecurringTypes.TransferOut, Assert.Single(items, r => r.Name.Contains("SELIN ARSLAN")).Type);
+        // Kredi taksiti kesin kaynaktan kredi-odemesi (gider, transfer değil) ve hepsi loan kalemine bağlı.
+        var installments = await db.Transactions.AsNoTracking().Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId)
+            && t.IslTur == "KREDI_ODEMESI").ToListAsync();
+        Assert.NotEmpty(installments);
+        Assert.All(installments, t => Assert.Equal((CategoryCatalog.IdOf("kredi-odemesi"), CategorySource.IslTur, loan.Id),
+            (t.CategoryId!.Value, t.CategorySource, t.RecurringItemId!.Value)));
         var ccPayments = await db.Transactions.AsNoTracking().Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId)
             && t.CategoryId == CategoryCatalog.IdOf("kredi-karti-odemesi")).ToListAsync();
         Assert.NotEmpty(ccPayments);
