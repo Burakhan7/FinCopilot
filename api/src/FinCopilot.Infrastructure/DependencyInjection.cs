@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddOptions<ProvisionOptions>().Bind(configuration.GetSection(ProvisionOptions.SectionName));
         services.AddOptions<MatchingOptions>().Bind(configuration.GetSection(MatchingOptions.SectionName));
         services.AddOptions<EnrichmentOptions>().Bind(configuration.GetSection(EnrichmentOptions.SectionName));
+        services.AddOptions<Application.Kmh.KmhOptions>().Bind(configuration.GetSection(Application.Kmh.KmhOptions.SectionName));
         services.AddOptions<Application.Cards.CardsOptions>().Bind(configuration.GetSection(Application.Cards.CardsOptions.SectionName));
         services.AddOptions<Application.Recurring.RecurringOptions>().Bind(configuration.GetSection(Application.Recurring.RecurringOptions.SectionName));
         services.AddHttpClient<IHhsClient, MockHhsClient>(MockHhsClient.HttpClientName)

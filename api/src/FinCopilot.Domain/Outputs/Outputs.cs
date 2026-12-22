@@ -33,6 +33,34 @@ public class SavingsEvent
     public DateTimeOffset DetectedAt { get; set; }
 }
 
+/// <summary>
+/// Gösterilen KMH kurtarma önerisi (İP5-4): kazanç yalnız öneriye uyan kapanışta yazılır (öneriden sonraki 3 gün içinde KMH'deki
+/// hesaba kullanıcının kendi hesabından gelen ve borcu azaltan aktarım). Öneri başına bir kez.
+/// </summary>
+public class KmhRecommendation
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public Guid AccountId { get; set; }
+    public DateTimeOffset ShownAt { get; set; }
+    public decimal KmhDebt { get; set; }
+    public decimal TransferAmount { get; set; }
+    public DateOnly HorizonDate { get; set; }
+    public int Days { get; set; }
+    public decimal ExpectedGain { get; set; }
+    /// <summary><see cref="KmhRecommendationStatus"/></summary>
+    public string Status { get; set; } = KmhRecommendationStatus.Open;
+    public Guid? SavingsEventId { get; set; }
+    /// <summary>İP5-7 uyarısıyla gösterildiyse.</summary>
+    public Guid? AlertId { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+}
+
+public static class KmhRecommendationStatus
+{
+    public const string Open = "open", Realized = "realized", Expired = "expired";
+}
+
 public class Goal
 {
     public Guid Id { get; set; }

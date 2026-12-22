@@ -1,6 +1,7 @@
 using FinCopilot.Api.Infrastructure;
 using FinCopilot.Application.BankData;
 using FinCopilot.Application.Cards;
+using FinCopilot.Application.Kmh;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,10 @@ public sealed class BankDataController(ISender mediator) : ControllerBase
     [HttpGet("cards/cycles")]
     public Task<IReadOnlyList<CardCycleDto>> CardCycles(CancellationToken ct) =>
         mediator.Send(new GetCardCyclesQuery(User.GetUserId()), ct);
+
+    /// <summary>KMH kullanımı, tahmini faiz (bankanın tahakkukuyla yan yana) ve kurtarma önerisi (İP5-4).</summary>
+    [HttpGet("kmh")]
+    public Task<KmhOverviewDto> Kmh(CancellationToken ct) => mediator.Send(new GetKmhQuery(User.GetUserId()), ct);
 
     public sealed record RecommendCardRequest(decimal Amount, DateOnly? Date, int? Installments);
 

@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<CardPaymentMatcher>();
         services.AddScoped<MatchingPipeline>();
         services.AddScoped<Recurring.RecurringItemWriter>();
+        services.AddScoped<Kmh.KmhSavingsEvaluator>();
         services.AddScoped<EnrichmentPipeline>();
 
         return services;

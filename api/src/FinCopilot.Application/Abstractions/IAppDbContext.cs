@@ -43,6 +43,7 @@ public interface IAppDbContext
 
     DbSet<Alert> Alerts { get; }
     DbSet<SavingsEvent> SavingsEvents { get; }
+    DbSet<KmhRecommendation> KmhRecommendations { get; }
     DbSet<Goal> Goals { get; }
 
     DbSet<FinancialParameter> FinancialParameters { get; }

@@ -14346,6 +14346,81 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.ToTable("goals");
                 });
 
+            modelBuilder.Entity("FinCopilot.Domain.Outputs.KmhRecommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid?>("AlertId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("alert_id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("closed_at");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("int")
+                        .HasColumnName("days");
+
+                    b.Property<decimal>("ExpectedGain")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("expected_gain");
+
+                    b.Property<DateOnly>("HorizonDate")
+                        .HasColumnType("date")
+                        .HasColumnName("horizon_date");
+
+                    b.Property<decimal>("KmhDebt")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("kmh_debt");
+
+                    b.Property<Guid?>("SavingsEventId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("savings_event_id");
+
+                    b.Property<DateTimeOffset>("ShownAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("shown_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("TransferAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("transfer_amount");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kmh_recommendations");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_kmh_recommendations_account_id");
+
+                    b.HasIndex("UserId", "AccountId", "Status")
+                        .HasDatabaseName("ix_kmh_recommendations_user_id_account_id_status");
+
+                    b.ToTable("kmh_recommendations", t =>
+                        {
+                            t.HasCheckConstraint("ck_kmh_recommendations_status", "[status] IN ('open','realized','expired')");
+                        });
+                });
+
             modelBuilder.Entity("FinCopilot.Domain.Outputs.SavingsEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14980,6 +15055,16 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_goals_users_user_id");
+                });
+
+            modelBuilder.Entity("FinCopilot.Domain.Outputs.KmhRecommendation", b =>
+                {
+                    b.HasOne("FinCopilot.Domain.BankData.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kmh_recommendations_accounts_account_id");
                 });
 
             modelBuilder.Entity("FinCopilot.Domain.Outputs.SavingsEvent", b =>

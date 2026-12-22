@@ -47,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<SavingsEvent> SavingsEvents => Set<SavingsEvent>();
     public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<KmhRecommendation> KmhRecommendations => Set<KmhRecommendation>();
 
     public DbSet<FinancialParameter> FinancialParameters => Set<FinancialParameter>();
 

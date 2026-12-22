@@ -32,6 +32,18 @@ internal sealed class SavingsEventConfiguration : IEntityTypeConfiguration<Savin
     }
 }
 
+internal sealed class KmhRecommendationConfiguration : IEntityTypeConfiguration<KmhRecommendation>
+{
+    public void Configure(EntityTypeBuilder<KmhRecommendation> b)
+    {
+        b.ToTable(t => t.HasCheckConstraint("ck_kmh_recommendations_status", "[status] IN ('open','realized','expired')"));
+        b.Property(x => x.Status).HasMaxLength(16);
+        // Kullanıcı silinince hesapla birlikte gider (kullanıcıya ayrı FK birden çok cascade yolu olurdu).
+        b.HasOne<FinCopilot.Domain.BankData.Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.UserId, x.AccountId, x.Status });
+    }
+}
+
 internal sealed class GoalConfiguration : IEntityTypeConfiguration<Goal>
 {
     public void Configure(EntityTypeBuilder<Goal> b)

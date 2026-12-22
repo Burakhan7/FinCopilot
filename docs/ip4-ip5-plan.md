@@ -402,7 +402,7 @@ Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım to
 - Test: 2 kart, farklı kesim günleri. Kesimden 1 gün önce ve kesim günü yapılan harcama; limit yetersiz; eşitlikte limit kuralı; kaynak hesap seçimi (KMH'li hesap tercih edilmemeli).
 - Commit: `api: kart önerisi ve kart ödeme planı`
 
-### İP5-4 · KMH kurtarma
+### İP5-4 · KMH kurtarma ✅
 - `detect_kmh_usage`:
   - Bakiyesi negatif ya da `KulKrdTtr > 0` olan hesaplar.
   - Bakiye geçmişinden ve işlemlerden eksi bakiyede geçen gün sayısı ve ortalama eksi bakiye.
