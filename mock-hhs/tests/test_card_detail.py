@@ -75,3 +75,19 @@ def test_installment_card_lists_future_periods():
     future = det["donemTaksitTutarBilgisi"]
     assert future and all(money(f["donemTaksitTutari"]) == D("-3000.00") for f in future)
     assert [f["donemDegeri"] for f in future] == list(range(1, len(future) + 1))
+
+
+@pytest.mark.parametrize("tckn,ref", CARDS)
+def test_available_limit_holds_every_provision_once(tckn, ref):
+    """İP5-3: `kullanilabilirLimit` = limit − kullanılan − her provizyon bir kez (olağan provizyon `used`'da; ön provizyon
+    ve 99'da görünen iptal adayı ayrıca). .NET bekleyen provizyonları bu değerden bir daha düşmez."""
+    from app.generator.store import voided_provisions
+    now = datetime.now(TR_TZ)
+    card = dataset(tckn).cards[ref]
+    det = map_card_detail(card, now, "R")
+    pending = card_period(card, 99, now)["items"]
+    held = sum((m["islemTutari"] for m in pending if m.get("_preauth") or m.get("_voided")), D("0"))
+    settled_preauth = sum((m["islemTutari"] for m in card_period(card, 0, now)["items"] if m.get("_preauth")), D("0"))
+    assert held == sum((m["islemTutari"] for m in pending if m.get("_preauth")), D("0")) + sum(
+        (m["islemTutari"] for m in voided_provisions(card, now)), D("0"))
+    assert money(det["kullanilabilirLimit"]) == card.limit - card.used - held - settled_preauth

@@ -218,9 +218,12 @@ def map_card_detail(card_state, now: datetime, riza_no: str, ekstre: str = "TRY"
     current_inst = sum((m["islemTutari"] for m in current["items"] if m["toplamTaksitSayisi"]), D("0"))
     all_inst = current_inst + sum((-D(f["donemTaksitTutari"]["tutar"]) for f in future), D("0"))
     cash = q2(card_state.limit * D(str(config.CASH_ADVANCE_LIMIT_RATIO)))
-    # Ön provizyonlar (bekleyen + kesinleşen) ana bakiyede yok: limitten burada düşülür.
+    # `kullanilabilirLimit` her provizyonu bir kez içerir (bankanın değeri; .NET ayrıca düşmez, İP5-3): olağan provizyonlar
+    # zaten `used`'da (dönem içi hareket); ön provizyonlar (bekleyen + kesinleşen) ve 99'da hâlâ görünen, iptal edilecek
+    # provizyonlar ana bakiyede yok, burada düşülür (banka bloke tutarı serbest bırakana kadar limitten düşer).
     preauth = sum((m["islemTutari"] for m in moves if m.get("_preauth")), D("0"))
-    available = card_state.limit - card_state.used - preauth
+    voided = sum((m["islemTutari"] for m in voided_provisions(card_state, now)), D("0"))
+    available = card_state.limit - card_state.used - preauth - voided
     out = {
         "rizaNo": riza_no,
         "kartRef": card_state.meta["ref"],
