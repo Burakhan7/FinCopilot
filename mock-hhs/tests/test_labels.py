@@ -10,7 +10,7 @@ END = date(2026, 12, 1)
 # Backend CategoryCatalog slug'ları (api/src/FinCopilot.Domain/Enrichment/CategoryCatalog.cs)
 K1 = {
     "market", "yeme-icme", "akaryakit", "ulasim", "giyim", "elektronik", "saglik-kozmetik", "eglence", "ev-yasam",
-    "seyahat", "abonelik", "fatura", "kira", "aidat", "egitim", "vergi-sgk", "banka-masrafi", "kredi-karti-odemesi",
+    "seyahat", "abonelik", "fatura", "kira", "aidat", "egitim", "vergi-sgk", "banka-masrafi", "kredi-odemesi", "kredi-karti-odemesi",
     "nakit-cekim", "transfer-giden", "diger", "elektrik", "dogalgaz", "su", "telefon-internet", "maas",
     "burs-harclik", "serbest-gelir", "transfer-gelen", "iade", "diger-gelir", "kendi-hesaplari-arasi",
 }

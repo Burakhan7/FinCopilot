@@ -34,6 +34,7 @@ CATEGORIES: tuple[Category, ...] = (
     Category("egitim", "Eğitim"),
     Category("vergi-sgk", "Vergi ve SGK"),
     Category("banka-masrafi", "Banka Masrafı"),
+    Category("kredi-odemesi", "Kredi Ödemesi"),
     Category("kredi-karti-odemesi", "Kredi Kartı Ödemesi", transfer=True),
     Category("nakit-cekim", "Nakit Çekim"),
     Category("transfer-giden", "Giden Transfer", transfer=True),

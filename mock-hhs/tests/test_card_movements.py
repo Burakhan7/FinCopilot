@@ -263,4 +263,4 @@ def test_personal_loan_installments_fixed_and_ended():
     nos = [int(t["islAcklm"].rsplit(" ", 1)[1].split("/")[0]) for t in txs]
     assert len(txs) >= 8 and nos == list(range(nos[0], 13)) and nos[-1] == 12
     assert {t["islTtr"] for t in txs} == {D("4250.00")} and len({t["islGrckZaman"].day for t in txs}) == 1
-    assert all(t["brcAlc"] == "B" and t["karsiUnvan"] is None for t in txs)
+    assert all(t["brcAlc"] == "B" and t["karsiUnvan"] is None and t["_label"] == "kredi-odemesi" for t in txs)

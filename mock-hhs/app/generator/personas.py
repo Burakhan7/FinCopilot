@@ -258,9 +258,9 @@ PERSONAS = {
             {"type": "refund_only", "card": "K9002-DA-01", "month": 11, "day": 8, "merchant": "AMAZON.COM.TR",
              "amount": D("450"), "mcc": "5999"},
             # 12 taksitli ihtiyaç kredisi (İP4-5 loan): pencereden 3 ay önce başlar, 8. ayda biter → bugün inactive.
-            # K1'de kredi kategorisi yok: etiket "diger" (Deniz eğitim dosyasına girmez).
+            # Etiket kredi-odemesi (22.12.2026); Deniz eğitim dosyasına girmez.
             {"type": "loan", "account": "A9001-DA-01", "first_month": -3, "n": 12, "day": 7, "amount": D("4250"),
-             "label": "diger"},
+             "label": "kredi-odemesi"},
         ],
     },
     # ------------------------------------------------------------------ Ece (yoğun banka kartı senaryosu)
