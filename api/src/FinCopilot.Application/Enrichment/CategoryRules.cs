@@ -20,6 +20,10 @@ public sealed record CategorizationInput
     public string? RawDescription { get; init; }
     /// <summary>Normalize karşı taraf adı (sadece hesap).</summary>
     public string? Counterparty { get; init; }
+    /// <summary>Karşı tarafın maskeli IBAN'ı (sadece hesap; kullanıcı kuralı anahtarı).</summary>
+    public string? CounterpartyIban { get; init; }
+    /// <summary>Banka kartı harcamasında 09'dan ya da ayrıştırıcıdan gelen işyeri adının normalize hâli (9b anahtarı).</summary>
+    public string? MerchantKey { get; init; }
     /// <summary>Satıcı kategori kodu (kartta 09 <c>saticiKategoriKodu</c>, hesapta 2b ile gelen).</summary>
     public string? Mcc { get; init; }
     /// <summary>Kartta <c>toplamTaksitSayisi</c> (1 = peşin).</summary>
@@ -242,13 +246,30 @@ public static class CategoryRules
         ctx.PaymentFacilitators.Count == 0 ? null
         : TokenSplit.Split(description).FirstOrDefault(t => t.Length > 0 && ctx.PaymentFacilitators.Contains(t));
 
-    /// <summary>Kullanıcı kuralının anahtarları: önce işyeri, sonra karşı taraf (yoksa açıklama) metni.</summary>
-    public static string MerchantKey(Guid merchantId) => $"m:{merchantId}";
+    /// <summary>
+    /// Kullanıcı kuralının (K6, İP4-6) anahtarları, öncelik sırasıyla; hepsi yön dahil: işyeri kimliği
+    /// (<c>m:</c>) → banka kartı harcamasının işyeri anahtarı (<c>k:</c>, 9b) → maskeli IBAN (<c>iban:</c>) → karşı taraf adı
+    /// (<c>cp:</c>) → normalize açıklama (<c>d:</c>). Kural düzeltilen satırın ilk anahtarıyla kaydedilir; bir satıra,
+    /// anahtarlarından kuralı olan ilki uygulanır.
+    /// </summary>
+    public static IEnumerable<string> UserRuleKeys(CategorizationInput tx, Guid? merchantId)
+    {
+        var dir = tx.Direction;
+        if (merchantId is { } m) yield return Key($"m:{m}:{dir}");
+        if (tx.MerchantKey is { Length: > 0 } k) yield return Key($"k:{k}:{dir}");
+        if (tx.CounterpartyIban is { Length: > 0 } iban) yield return Key($"iban:{iban}:{dir}");
+        if (tx.Counterparty is { Length: > 0 } cp) yield return Key($"cp:{cp}:{dir}");
+        if (tx.Description.Length > 0) yield return Key($"d:{tx.Description}:{dir}");
+    }
 
-    public static string? TextKey(CategorizationInput tx) =>
-        !string.IsNullOrEmpty(tx.Counterparty) ? tx.Counterparty
-        : tx.Description.Length > 0 ? tx.Description
-        : null;
+    /// <summary><c>user_category_rules.match_key</c> uzunluğu.</summary>
+    public const int UserRuleKeyLength = 256;
+
+    private static string Key(string s) => s.Length <= UserRuleKeyLength ? s : s[..UserRuleKeyLength];
+
+    /// <summary>Satıra uygulanan kullanıcı kuralının anahtarı (yoksa null).</summary>
+    public static string? MatchedUserRuleKey(CategorizationInput tx, Guid? merchantId, IReadOnlyDictionary<string, int> rules) =>
+        rules.Count == 0 ? null : UserRuleKeys(tx, merchantId).FirstOrDefault(rules.ContainsKey);
 
     private static MerchantMatch? MatchMerchant(CategorizationInput tx, MerchantMatcher matcher)
     {
@@ -272,9 +293,7 @@ public static class CategoryRules
 
     private static int? FromUserRule(CategorizationInput tx, MerchantMatch? match, CategorizationContext ctx)
     {
-        if (match is not null && ctx.UserRules.TryGetValue(MerchantKey(match.MerchantId), out var byMerchant))
-            return byMerchant;
-        return TextKey(tx) is { } key && ctx.UserRules.TryGetValue(key, out var byText) ? byText : null;
+        return MatchedUserRuleKey(tx, match?.MerchantId, ctx.UserRules) is { } key ? ctx.UserRules[key] : null;
     }
 
     /// <summary>

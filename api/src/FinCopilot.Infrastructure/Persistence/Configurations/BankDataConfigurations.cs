@@ -71,6 +71,8 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<RecurringItem>().WithMany().HasForeignKey(x => x.RecurringItemId).OnDelete(DeleteBehavior.NoAction);
+        // Kural silinmeden önce uygulama bağı temizler (çoklu cascade yolu olmasın diye NoAction).
+        b.HasOne<UserCategoryRule>().WithMany().HasForeignKey(x => x.CategoryRuleId).OnDelete(DeleteBehavior.NoAction);
 
         b.HasIndex(x => new { x.AccountId, x.IslNo }).IsUnique();
         b.HasIndex(x => new { x.AccountId, x.OccurredAt })
@@ -151,6 +153,8 @@ internal sealed class CardTransactionConfiguration : IEntityTypeConfiguration<Ca
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<RecurringItem>().WithMany().HasForeignKey(x => x.RecurringItemId).OnDelete(DeleteBehavior.NoAction);
+        // Kural silinmeden önce uygulama bağı temizler (çoklu cascade yolu olmasın diye NoAction).
+        b.HasOne<UserCategoryRule>().WithMany().HasForeignKey(x => x.CategoryRuleId).OnDelete(DeleteBehavior.NoAction);
 
         b.HasIndex(x => new { x.CardId, x.IslemNo }).IsUnique();
         b.HasIndex(x => new { x.CardId, x.OccurredAt }).IsDescending(false, true);

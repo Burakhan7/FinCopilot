@@ -81,6 +81,28 @@ public class RecurringItemWriterTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Rejection_blocks_the_same_key_and_period_only()
+    {
+        var u = await SeedUserAsync();
+        await AddAsync(Monthly(u.Account, "R", 6, 6, 32000, category: Kira));
+        await RunAsync(u.UserId);
+        await using (var db = factory.CreateDbContext())
+        {
+            var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+            (item.Status, item.PeriodDays) = (RecurringStatus.Rejected, 7); // aynı anahtar, haftalık olarak reddedilmiş
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(1, (await RunAsync(u.UserId)).Created); // aylık seri: farklı periyot → yeni öneri
+        Assert.Equal(0, (await RunAsync(u.UserId)).Created);
+        await using (var db = factory.CreateDbContext())
+        {
+            var items = await db.RecurringItems.Where(r => r.UserId == u.UserId).OrderBy(r => r.PeriodDays).ToListAsync();
+            Assert.Equal([(7, RecurringStatus.Rejected), (30, RecurringStatus.Suggested)], items.Select(r => (r.PeriodDays, r.Status)));
+        }
+    }
+
+    [Fact]
     public async Task Card_payments_own_transfers_refunds_and_installments_never_become_recurring()
     {
         var u = await SeedUserAsync();
@@ -145,7 +167,7 @@ public class RecurringItemWriterTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Rejected_item_is_not_updated_or_linked_and_manual_item_is_never_inactive()
+    public async Task Rejected_item_is_not_updated_or_linked_and_manual_item_rolls_forward_and_is_never_inactive()
     {
         var u = await SeedUserAsync();
         var rent = Monthly(u.Account, "R", 6, 6, 32000, category: Kira);
@@ -171,7 +193,9 @@ public class RecurringItemWriterTests(ApiFactory factory)
             Assert.Equal(1m, rejected.ExpectedAmount);
             Assert.Equal(0, await db.Transactions.CountAsync(t => t.RecurringItemId != null && rent.Select(r => r.Id).Contains(t.Id)));
             var manual = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId && r.Status == RecurringStatus.Manual);
-            Assert.Equal(RecurringActivity.Overdue, manual.Activity);
+            // Hareketle eşleşmeyen elle kalem: ödeme gözlenemez, tarih sonraki döneme kayar; inactive olmaz (İP4-6).
+            Assert.Equal(RecurringActivity.Active, manual.Activity);
+            Assert.True(manual.NextExpectedDate >= DateOnly.FromDateTime(Now.ToOffset(TimeSpan.FromHours(3)).DateTime));
         }
     }
 }

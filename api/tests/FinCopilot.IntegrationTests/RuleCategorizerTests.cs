@@ -147,12 +147,13 @@ public class RuleCategorizerTests(ApiFactory factory)
     {
         var u = await SeedUserAsync();
         var rent = Tx(u.Account1, "1", "B", 22_000m, "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY");
+        var ruleId = Guid.NewGuid();
         await using (var db = factory.CreateDbContext())
         {
             db.Add(rent);
             db.Add(new UserCategoryRule
             {
-                Id = Guid.NewGuid(), UserId = u.UserId, MatchKey = "SELIN AKSOY", CategoryId = CategoryCatalog.IdOf("kira"),
+                Id = ruleId, UserId = u.UserId, MatchKey = "cp:SELIN AKSOY:B", CategoryId = CategoryCatalog.IdOf("kira"),
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             });
             await db.SaveChangesAsync();
@@ -166,6 +167,7 @@ public class RuleCategorizerTests(ApiFactory factory)
             var t = await db.Transactions.SingleAsync(x => x.Id == rent.Id);
             Assert.Equal(CategoryCatalog.IdOf("kira"), t.CategoryId);
             Assert.Equal(CategorySource.User, t.CategorySource);
+            Assert.Equal(ruleId, t.CategoryRuleId); // kural silinince bu satır yeniden kategorize edilir
         }
     }
 

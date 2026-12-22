@@ -26,6 +26,29 @@ public sealed record RuleCategorizationResult(int Categorized, int Remaining, in
 public sealed class RuleCategorizer(
     IAppDbContext db, IOptions<EnrichmentOptions> options, IAiCategorizer ai, ILogger<RuleCategorizer> logger)
 {
+    /// <summary>Hesap hareketinin kural girdisi (kategori düzeltmesi ve kullanıcı kuralı da aynısını kullanır).</summary>
+    public static CategorizationInput InputOf(Transaction t) => new()
+    {
+        Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
+        // Banka kartı harcamasında işyeri adı 09'dan ya da ayrıştırıcıdan (DebitCardMatcher, İP4-3d-9).
+        Description = DescriptionNormalizer.Normalize(t.MerchantNameClean ?? t.DescriptionRaw),
+        Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
+        RawDescription = t.DescriptionRaw, CounterpartyIban = t.CounterpartyIbanMasked,
+        MerchantKey = t.MerchantNameClean is { Length: > 0 } clean ? DescriptionNormalizer.Normalize(clean) : null,
+    };
+
+    public static CategorizationInput InputOf(CardTransaction t) => new()
+    {
+        Id = t.Id, Kind = "card", Direction = t.Direction,
+        Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), RawDescription = t.DescriptionRaw, Mcc = t.Mcc,
+        InstallmentCount = t.InstallmentCount,
+    };
+
+    /// <summary>Karar kullanıcı kuralından geldiyse kuralın kimliği (kural silinince satır yeniden kategorize edilir).</summary>
+    private static Guid? RuleIdOf(CategoryDecision d, CategorizationInput input, Dictionary<string, Guid> ruleIds, CategorizationContext ctx) =>
+        d.Source == CategorySource.User && CategoryRules.MatchedUserRuleKey(input, d.MerchantId, ctx.UserRules) is { } key
+            ? ruleIds[key] : null;
+
     public async Task<RuleCategorizationResult> CategorizeAsync(Guid userId, CancellationToken ct)
     {
         var accounts = await db.Accounts.Where(a => a.UserId == userId)
@@ -56,11 +79,12 @@ public sealed class RuleCategorizer(
             .ToListAsync(ct);
         if (accountTxs.Count == 0 && cardTxs.Count == 0 && linked.Count == 0 && linkedAccount.Count == 0) return new(0, 0);
 
+        var rules = await db.UserCategoryRules.AsNoTracking().Where(r => r.UserId == userId).ToListAsync(ct);
+        var ruleIds = rules.ToDictionary(r => r.MatchKey, r => r.Id, StringComparer.Ordinal);
         var context = new CategorizationContext
         {
             Merchants = await LoadMatcherAsync(ct),
-            UserRules = await db.UserCategoryRules.Where(r => r.UserId == userId)
-                .ToDictionaryAsync(r => r.MatchKey, r => r.CategoryId, ct),
+            UserRules = rules.ToDictionary(r => r.MatchKey, r => r.CategoryId, StringComparer.Ordinal),
             OwnNames = accounts.Select(a => DescriptionNormalizer.Normalize(a.HspShb))
                 .Where(n => n.Length > 0).ToHashSet(),
             PairedOwnTransfers = await FindOwnTransferPairsAsync(accountIds, accountTxs, ct),
@@ -76,14 +100,7 @@ public sealed class RuleCategorizer(
         var forModel = new List<ModelCandidate>();
         foreach (var t in accountTxs)
         {
-            var input = new CategorizationInput
-            {
-                Id = t.Id, Kind = "account", Direction = t.Direction, IslTur = t.IslTur, IslAmc = t.IslAmc,
-                // Banka kartı harcamasında işyeri adı 09'dan ya da ayrıştırıcıdan (DebitCardMatcher, İP4-3d-9).
-                Description = DescriptionNormalizer.Normalize(t.MerchantNameClean ?? t.DescriptionRaw),
-                Counterparty = DescriptionNormalizer.Normalize(t.CounterpartyName), Mcc = t.Mcc,
-                RawDescription = t.DescriptionRaw,
-            };
+            var input = InputOf(t);
             var d = CategoryRules.Decide(input, context);
             if (t.CategoryId is not null)
             {
@@ -92,6 +109,7 @@ public sealed class RuleCategorizer(
                 (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
                 t.MerchantId = d.MerchantId ?? t.MerchantId;
                 t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400);
+                t.CategoryRuleId = RuleIdOf(d, input, ruleIds, context);
                 continue;
             }
             t.MerchantId = d.MerchantId ?? t.MerchantId;
@@ -106,16 +124,12 @@ public sealed class RuleCategorizer(
             }
             (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
             t.CategoryModelVersion = null;
+            t.CategoryRuleId = RuleIdOf(d, input, ruleIds, context);
             categorized++;
         }
         foreach (var t in cardTxs)
         {
-            var input = new CategorizationInput
-            {
-                Id = t.Id, Kind = "card", Direction = t.Direction,
-                Description = DescriptionNormalizer.Normalize(t.DescriptionRaw), RawDescription = t.DescriptionRaw, Mcc = t.Mcc,
-                InstallmentCount = t.InstallmentCount,
-            };
+            var input = InputOf(t);
             var d = CategoryRules.Decide(input, context);
             t.MerchantId = d.MerchantId ?? t.MerchantId;
             t.CategoryReason = d.Reason is null ? null : Masking.Truncate(d.Reason, 400); // Kategorisiz satırda da neden (D12)
@@ -129,6 +143,7 @@ public sealed class RuleCategorizer(
             }
             (t.CategoryId, t.CategorySource, t.CategoryConfidence, t.CategoryLowConfidence) = (d.CategoryId, d.Source, d.Confidence, d.LowConfidence);
             t.CategoryModelVersion = null;
+            t.CategoryRuleId = RuleIdOf(d, input, ruleIds, context);
             categorized++;
         }
         // Kural sonuçları önce yazılır: model adımı başarısız olsa da kaybolmaz.

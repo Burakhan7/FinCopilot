@@ -107,7 +107,8 @@ internal sealed class RecurringItemConfiguration : IEntityTypeConfiguration<Recu
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Merchant>().WithMany().HasForeignKey(x => x.MerchantId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => new { x.UserId, x.Status });
-        b.HasIndex(x => new { x.UserId, x.CounterpartyKey }).IsUnique().HasFilter("counterparty_key IS NOT NULL");
+        // Reddedilen kalem aynı anahtar + periyotla bir daha önerilmez; farklı periyotla yeni öneri olabilir (İP4-6).
+        b.HasIndex(x => new { x.UserId, x.CounterpartyKey, x.PeriodDays }).IsUnique().HasFilter("counterparty_key IS NOT NULL");
     }
 }
 

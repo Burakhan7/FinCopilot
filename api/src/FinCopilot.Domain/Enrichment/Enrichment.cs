@@ -150,6 +150,11 @@ public class RecurringItem
     public string Activity { get; set; } = RecurringActivity.Active;
     /// <summary>islAmc / pattern / manual</summary>
     public required string Source { get; set; }
+
+    // Kullanıcının düzelttiği alanlar (İP4-6): tespit ezmez; tutar düzeltilmişse seviye değişimi çalışmaz.
+    public bool AmountUserSet { get; set; }
+    public bool NameUserSet { get; set; }
+    public bool TypeUserSet { get; set; }
 }
 
 public static class RecurringTypes

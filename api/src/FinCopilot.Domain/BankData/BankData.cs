@@ -78,6 +78,9 @@ public class Transaction
     /// <summary>K3: kullanıcıdan onay istenir (güven &lt; 0,60 ya da liste–MCC çelişkisi; İP4-3d-8).</summary>
     public bool CategoryLowConfidence { get; set; }
     public Guid? RecurringItemId { get; set; }
+    /// <summary>Kategoriyi koyan kullanıcı kuralı (İP4-6): kural silinince bu satırlar yeniden kategorize edilir. Kaynak
+    /// <c>user</c> iken null ise kullanıcı bu satırı tek tek düzeltmiştir.</summary>
+    public Guid? CategoryRuleId { get; set; }
 }
 
 public static class TransactionMatchSource
@@ -207,6 +210,9 @@ public class CardTransaction
     /// <summary>K3: kullanıcıdan onay istenir (güven &lt; 0,60 ya da liste–MCC çelişkisi; İP4-3d-8).</summary>
     public bool CategoryLowConfidence { get; set; }
     public Guid? RecurringItemId { get; set; }
+    /// <summary>Kategoriyi koyan kullanıcı kuralı (İP4-6): kural silinince bu satırlar yeniden kategorize edilir. Kaynak
+    /// <c>user</c> iken null ise kullanıcı bu satırı tek tek düzeltmiştir.</summary>
+    public Guid? CategoryRuleId { get; set; }
 }
 
 /// <summary>Kart hareketi durumu (D1). Normal hareket posted; provizyon pending → settled (başka satırla) / cancelled.</summary>

@@ -82,7 +82,7 @@ public class CategoryRulesTests
     [Fact]
     public void User_rule_by_merchant_beats_alias()
     {
-        var rules = new Dictionary<string, int> { [CategoryRules.MerchantKey(Migros)] = CategoryCatalog.IdOf("ev-yasam") };
+        var rules = new Dictionary<string, int> { [$"m:{Migros}:B"] = CategoryCatalog.IdOf("ev-yasam") };
 
         var d = CategoryRules.Decide(Card("B", "ALISVERIS", "MIGROS 4521 KADIKOY TR"), Context(rules));
 
@@ -93,16 +93,33 @@ public class CategoryRulesTests
     [Fact]
     public void User_rule_by_counterparty_text()
     {
-        var rules = new Dictionary<string, int> { ["SELIN AKSOY"] = CategoryCatalog.IdOf("kira") };
+        var rules = new Dictionary<string, int> { ["cp:SELIN AKSOY:B"] = CategoryCatalog.IdOf("kira") };
 
         AssertCategory(CategoryRules.Decide(Account("B", "FAST", "FAST GIDEN - SELIN AKSOY - kira", "SELIN AKSOY"), Context(rules)),
             "kira", CategorySource.User);
+        // Yön anahtarın parçası: aynı kişiden gelen para kuralı almaz.
+        Assert.NotEqual(CategorySource.User, CategoryRules.Decide(Account("A", "FAST", "FAST GELEN - SELIN AKSOY", "SELIN AKSOY"), Context(rules)).Source);
+    }
+
+    [Fact]
+    public void User_rule_keys_in_priority_order_with_direction()
+    {
+        var m = Guid.NewGuid();
+        var tx = new CategorizationInput
+        {
+            Id = Guid.NewGuid(), Kind = "account", Direction = "B", Description = "KAFE LATTE", MerchantKey = "KAFE LATTE",
+            CounterpartyIban = "TR12***5678", Counterparty = "AHMET KAYA",
+        };
+        Assert.Equal([$"m:{m}:B", "k:KAFE LATTE:B", "iban:TR12***5678:B", "cp:AHMET KAYA:B", "d:KAFE LATTE:B"],
+            CategoryRules.UserRuleKeys(tx, m));
+        var rules = new Dictionary<string, int> { ["cp:AHMET KAYA:B"] = 1, ["d:KAFE LATTE:B"] = 2 };
+        Assert.Equal("cp:AHMET KAYA:B", CategoryRules.MatchedUserRuleKey(tx, null, rules));
     }
 
     [Fact]
     public void User_rule_by_description_when_no_counterparty()
     {
-        var rules = new Dictionary<string, int> { ["LOKANTA"] = CategoryCatalog.IdOf("yeme-icme") };
+        var rules = new Dictionary<string, int> { ["d:LOKANTA:B"] = CategoryCatalog.IdOf("yeme-icme") };
 
         AssertCategory(CategoryRules.Decide(Card("B", "ALISVERIS", "LOKANTA BORNOVA 8301"), Context(rules)),
             "yeme-icme", CategorySource.User);

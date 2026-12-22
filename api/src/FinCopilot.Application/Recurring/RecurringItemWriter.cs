@@ -60,22 +60,28 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
         var series = RecurringDetector.Detect(inputs, today, o);
 
         var items = await db.RecurringItems.Where(r => r.UserId == userId).ToListAsync(ct);
-        var byKey = items.Where(r => r.CounterpartyKey is not null).ToDictionary(r => r.CounterpartyKey!, StringComparer.Ordinal);
+        var byKey = items.Where(r => r.CounterpartyKey is not null)
+            .GroupBy(r => r.CounterpartyKey!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var links = new Dictionary<Guid, Guid>(); // hareket → kalem
         var touched = new HashSet<Guid>();
         var created = 0;
 
         foreach (var s in series)
         {
-            if (!byKey.TryGetValue(s.Key, out var item))
+            // Aynı anahtar + periyot önce (reddedildiyse bir daha önerilmez, seviye değişse de); yoksa reddedilmemiş kalem
+            // periyodunu günceller; yalnız farklı periyotla reddedilmiş kalem varsa yeni öneri.
+            var sameKey = byKey.TryGetValue(s.Key, out var list) ? list : byKey[s.Key] = [];
+            var item = sameKey.FirstOrDefault(r => r.PeriodDays == s.PeriodDays)
+                       ?? sameKey.FirstOrDefault(r => r.Status != RecurringStatus.Rejected);
+            if (item is null)
             {
                 item = new RecurringItem
                 {
                     Id = Guid.NewGuid(), UserId = userId, Type = s.Type, Name = s.Name, CounterpartyKey = s.Key,
-                    Status = RecurringStatus.Suggested, Source = s.Source,
+                    Status = RecurringStatus.Suggested, Source = s.Source, PeriodDays = s.PeriodDays,
                 };
                 db.RecurringItems.Add(item);
-                byKey[s.Key] = item;
+                sameKey.Add(item);
                 created++;
             }
             if (item.Status == RecurringStatus.Rejected) continue;
@@ -87,8 +93,13 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
         // Artık tespit edilmeyen kalem: durumu saklı beklenen tarihten (seri eşiğin altına düştü ya da hareket gelmedi).
         foreach (var item in items.Where(r => !touched.Contains(r.Id) && r.Status != RecurringStatus.Rejected
                      && r.NextExpectedDate is not null && r.PeriodDays > 0))
+        {
+            // Elle eklenen ve hareketle eşleşmeyen kalem: ödeme gözlenemez, tarih geçince sonraki döneme kayar (tahminde kalır).
+            if (item.Status == RecurringStatus.Manual && item.CounterpartyKey is null)
+                item.NextExpectedDate = RollForward(item.NextExpectedDate!.Value, item.PeriodDays, item.DayOfMonth, today);
             item.Activity = RecurringDetector.ActivityOf(item.NextExpectedDate!.Value, item.PeriodDays, today, o,
                 item.Status == RecurringStatus.Manual);
+        }
 
         var linked = 0;
         var linkedAccounts = await SpendingScope.AccountRows(db, userId).Where(t => t.RecurringItemId != null).ToListAsync(ct);
@@ -103,6 +114,21 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
 
         await db.SaveChangesAsync(ct);
         return new RecurringResult(series.Count, created, linked);
+    }
+
+    /// <summary>Bugünden önceki beklenen tarihi periyotla ileri taşır (aylıkta ayın günü korunur, ay sonu kırpılır).</summary>
+    public static DateOnly RollForward(DateOnly next, int period, int? dayOfMonth, DateOnly today)
+    {
+        while (next < today)
+        {
+            if (period == 30 && dayOfMonth is { } d)
+            {
+                var m = new DateOnly(next.Year, next.Month, 1).AddMonths(1);
+                next = m.AddDays(Math.Min(d, DateTime.DaysInMonth(m.Year, m.Month)) - 1);
+            }
+            else next = next.AddDays(period);
+        }
+        return next;
     }
 
     private static int Link(Dictionary<Guid, Guid> links, Guid id, Guid? current, Action<Guid?> set)
@@ -125,13 +151,16 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
                 today, o, manual: true);
             return;
         }
-        item.Type = s.Type;
-        item.Name = s.Name;
+        // Kullanıcının düzelttiği alanlar korunur (İP4-6).
+        if (!item.TypeUserSet) item.Type = s.Type;
+        if (!item.NameUserSet) item.Name = s.Name;
         item.MerchantId = s.MerchantId;
         item.Direction = s.Direction;
         item.Source = s.Source;
         item.PeriodDays = s.PeriodDays;
         item.DayOfMonth = s.DayOfMonth;
+        item.Activity = s.Activity;
+        if (item.AmountUserSet) return; // kullanıcının tutarı: seviye değişimi, değişkenlik ve fiyat artışı çalışmaz
         item.ExpectedAmount = s.ExpectedAmount;
         item.ForecastAmount = s.ForecastAmount;
         item.AmountTolerance = s.Tolerance;
@@ -139,7 +168,6 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
         item.PreviousAmount = s.PreviousAmount;
         item.AmountChangedAt = s.AmountChangedAt;
         item.PriceIncrease = s.PriceIncrease;
-        item.Activity = s.Activity;
     }
 
     private static RecurringTx? FromAccount(Transaction t, Dictionary<Guid, string> merchants)

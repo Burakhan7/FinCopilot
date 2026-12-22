@@ -445,6 +445,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(400)")
                         .HasColumnName("category_reason");
 
+                    b.Property<Guid?>("CategoryRuleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("category_rule_id");
+
                     b.Property<string>("CategorySource")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
@@ -560,6 +564,9 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_card_transactions_category_id");
+
+                    b.HasIndex("CategoryRuleId")
+                        .HasDatabaseName("ix_card_transactions_category_rule_id");
 
                     b.HasIndex("InstallmentOfCardTransactionId")
                         .HasDatabaseName("ix_card_transactions_installment_of_card_transaction_id")
@@ -690,6 +697,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(400)")
                         .HasColumnName("category_reason");
 
+                    b.Property<Guid?>("CategoryRuleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("category_rule_id");
+
                     b.Property<string>("CategorySource")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
@@ -796,6 +807,9 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_transactions");
+
+                    b.HasIndex("CategoryRuleId")
+                        .HasDatabaseName("ix_transactions_category_rule_id");
 
                     b.HasIndex("MerchantId")
                         .HasDatabaseName("ix_transactions_merchant_id");
@@ -13748,6 +13762,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(5,4)")
                         .HasColumnName("amount_tolerance");
 
+                    b.Property<bool>("AmountUserSet")
+                        .HasColumnType("bit")
+                        .HasColumnName("amount_user_set");
+
                     b.Property<bool>("AmountVariable")
                         .HasColumnType("bit")
                         .HasColumnName("amount_variable");
@@ -13793,6 +13811,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(128)")
                         .HasColumnName("name");
 
+                    b.Property<bool>("NameUserSet")
+                        .HasColumnType("bit")
+                        .HasColumnName("name_user_set");
+
                     b.Property<DateOnly?>("NextExpectedDate")
                         .HasColumnType("date")
                         .HasColumnName("next_expected_date");
@@ -13832,6 +13854,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(16)")
                         .HasColumnName("type");
 
+                    b.Property<bool>("TypeUserSet")
+                        .HasColumnType("bit")
+                        .HasColumnName("type_user_set");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
@@ -13842,13 +13868,13 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.HasIndex("MerchantId")
                         .HasDatabaseName("ix_recurring_items_merchant_id");
 
-                    b.HasIndex("UserId", "CounterpartyKey")
-                        .IsUnique()
-                        .HasDatabaseName("ix_recurring_items_user_id_counterparty_key")
-                        .HasFilter("counterparty_key IS NOT NULL");
-
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("ix_recurring_items_user_id_status");
+
+                    b.HasIndex("UserId", "CounterpartyKey", "PeriodDays")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recurring_items_user_id_counterparty_key_period_days")
+                        .HasFilter("counterparty_key IS NOT NULL");
 
                     b.ToTable("recurring_items", t =>
                         {
@@ -14625,6 +14651,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_card_transactions_categories_category_id");
 
+                    b.HasOne("FinCopilot.Domain.Enrichment.UserCategoryRule", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryRuleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_card_transactions_user_category_rules_category_rule_id");
+
                     b.HasOne("FinCopilot.Domain.BankData.CardTransaction", null)
                         .WithMany()
                         .HasForeignKey("InstallmentOfCardTransactionId")
@@ -14693,6 +14725,12 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_transactions_categories_category_id");
+
+                    b.HasOne("FinCopilot.Domain.Enrichment.UserCategoryRule", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryRuleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_transactions_user_category_rules_category_rule_id");
 
                     b.HasOne("FinCopilot.Domain.Enrichment.Merchant", null)
                         .WithMany()

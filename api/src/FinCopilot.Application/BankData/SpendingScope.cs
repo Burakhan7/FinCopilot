@@ -48,6 +48,9 @@ public static class SpendingScope
          {
              Id = t.Id, Source = "account", CategoryId = t.CategoryId, Amount = t.Direction == "B" ? t.Amount : -t.Amount,
              Currency = t.Currency, At = t.SpendingAt ?? t.OccurredAt, IsRefund = t.Direction == "A",
+             MerchantId = t.MerchantId, MerchantName = t.MerchantNameClean ?? t.CounterpartyName ?? t.DescriptionRaw,
+             HhsKod = db.Accounts.Where(a => a.Id == t.AccountId).Select(a => a.HhsKod).First(),
+             IsPending = false, LowConfidence = t.CategoryLowConfidence,
          })
         .Concat(
             from m in CardRows(db, userId)
@@ -57,7 +60,21 @@ public static class SpendingScope
             {
                 Id = m.Id, Source = "card", CategoryId = m.CategoryId, Amount = m.Direction == "B" ? m.Amount : -m.Amount,
                 Currency = m.Currency, At = m.SpendingAt ?? m.OccurredAt, IsRefund = m.Direction == "A",
+                MerchantId = m.MerchantId, MerchantName = m.DescriptionRaw,
+                HhsKod = db.Cards.Where(c => c.Id == m.CardId).Select(c => c.HhsKod).First(),
+                IsPending = m.Status == CardTransactionStatus.Pending, LowConfidence = m.CategoryLowConfidence,
             });
+
+    /// <summary>
+    /// <see cref="Expenses"/>'in satır bazındaki karşılığı (işlem listesinde "harcamaya giren tutar"): giden ya da
+    /// orijinaline bağlı iade, transfer kategorisi değil. İki tanım aynı kalmalı (test: liste toplamı = dağılım toplamı).
+    /// </summary>
+    public static decimal? SpendingAmountOf(string direction, bool linkedRefund, int? categoryId, decimal amount) =>
+        (direction == "B" || linkedRefund) && (categoryId is null || !TransferCategoryIds.Contains(categoryId.Value))
+            ? (direction == "B" ? amount : -amount)
+            : null;
+
+    public static bool IsTransferCategory(int? categoryId) => categoryId is { } c && TransferCategoryIds.Contains(c);
 
     /// <summary>
     /// Gelir özetinin satırları: gelen (A) hesap hareketleri, transfer kategorileri ve "iade" hariç. Kart alacakları
@@ -108,4 +125,11 @@ public sealed record SpendingEntry
     /// <summary>Dağılımda sayıldığı an (iadede orijinalin tarihi).</summary>
     public DateTimeOffset At { get; init; }
     public bool IsRefund { get; init; }
+    public Guid? MerchantId { get; init; }
+    /// <summary>İşyeri listesinde yoksa gruplama adı: temiz işyeri adı, karşı taraf ya da banka metni.</summary>
+    public string? MerchantName { get; init; }
+    public string HhsKod { get; init; } = "";
+    /// <summary>Kesinleşmemiş provizyon (D1).</summary>
+    public bool IsPending { get; init; }
+    public bool LowConfidence { get; init; }
 }
