@@ -294,7 +294,7 @@ Bütün hareketler için **tek çözücü** (`EvidenceResolver`). Her aşama `Ev
 
 **Uygulanan (kararlar 21.12.2026, CLAUDE.md "İP4-5"):** `RecurringDetector` (saf) + `RecurringItemWriter`, senkron
 sonrası işte kategorizasyondan sonra (`EnrichmentPipeline`). Plandan farklar: seviye değişimi (ardışık 2 işlem), katlı
-ödeme (tolerans < 1/3 iken ~2/~3 kat), değişken tutar (son 6 işlemde ardışık göreli değişimlerin medyanı > %10),
+ödeme (tolerans < 1/3 iken ~2/~3 kat), değişken tutar (son 6 işlemde ≥ 2 ardışık değişim > %10, geri dönen tek aykırı değer bir değişim ve beklenen tutara girmez; 22.12.2026),
 `activity` (active/overdue/inactive; `status`'tan ayrı), kişi transferi `transfer_in/out` (tutar tespitte değil), kredi
 `loan` (`KREDI_ODEMESI`, %2). Tutar tutarlılığı yalnız desenden tanınan tiplerde (abonelik, diğer) tespit ölçütü.
 Ayarlar `Recurring:*`. Altın senaryolar: Ayşe, Zeynep (E2E), Deniz kredisi (E2E), Mehmet kira artışı (birim testi).

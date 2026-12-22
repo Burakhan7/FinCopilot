@@ -86,7 +86,7 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
   yalnız kısmi maske, tam "****" hesapta kart numarasıdır). Mock: Deniz'in kişiye havalesi.
 - **Kredi taksiti (İP4-5):** düzenli kalemde `loan` yalnız `islTur=KREDI_ODEMESI` ile tanınır. Banka kredisi ödemesinin
   `islAmc` karşılığı yok (14 = borç verme/ödeme kişiler arası olabilir); bankaların taksit satırında hangi `islAmc`'yi
-  gönderdiği doğrulanmalı. K1'de kredi kategorisi yok: taksit satırı kategoride diğer/model kararıyla kalır (açık konu).
+  gönderdiği doğrulanmalı. Kategori: `kredi-odemesi` (22.12.2026, K1'e eklendi; `KREDI_ODEMESI` → kesin kaynak).
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not
