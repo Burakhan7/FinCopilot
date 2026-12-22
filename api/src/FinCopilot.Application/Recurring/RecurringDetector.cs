@@ -71,6 +71,7 @@ public static class RecurringDetector
     private static readonly int Kira = CategoryCatalog.IdOf("kira");
     private static readonly int Aidat = CategoryCatalog.IdOf("aidat");
     private static readonly int Abonelik = CategoryCatalog.IdOf("abonelik");
+    private static readonly int KrediOdemesi = CategoryCatalog.IdOf("kredi-odemesi");
     private static readonly HashSet<int> Bills = CategoryCatalog.All
         .Where(c => c.Slug == "fatura" || c.ParentId == CategoryCatalog.IdOf("fatura")).Select(c => c.Id).ToHashSet();
 
@@ -103,7 +104,7 @@ public static class RecurringDetector
         var amounts = txs.Select(t => t.Amount).ToList();
         var provisionalType = hint ?? (person ? Transfer(last.Direction) : RecurringTypes.Other);
         var tol = o.ToleranceOf(provisionalType);
-        var (level, variable) = Analyze(txs, tol, o);
+        var (level, variable, outliers) = Analyze(txs, tol, o);
 
         // Periyot: katlı ödemeden sonraki aralık kat sayısına bölünür.
         var intervals = new List<double>();
@@ -121,14 +122,15 @@ public static class RecurringDetector
         if (type != provisionalType)
         {
             tol = o.ToleranceOf(type);
-            (level, variable) = Analyze(txs, tol, o);
+            (level, variable, outliers) = Analyze(txs, tol, o);
         }
         // Yalnız desenden tanınan tiplerde tutar tutarlılığı tespit ölçütü (rastgele alışveriş düzenli kalem olmasın).
         if ((type == RecurringTypes.Other || (type == RecurringTypes.Subscription && hint is null))
             && (variable || level!.OneOffs > (1 - o.BandShare) * txs.Count))
             return null;
 
-        var last3 = amounts.TakeLast(3).ToList();
+        // Değişkende beklenen/tahmin son 3 tutardan; geri dönen tek aykırı değer bu hesaba girmez.
+        var last3 = amounts.Where((_, i) => !outliers.Contains(i)).TakeLast(3).ToList();
         var expected = variable ? MedianDecimal(last3) : level!.Expected;
         var forecast = !variable ? expected : last.Direction == "A" ? last3.Min() : last3.Max();
         var priceIncrease = type == RecurringTypes.Subscription && !variable && level!.PriceIncreased(o.PriceIncrease);
@@ -170,7 +172,7 @@ public static class RecurringDetector
         for (var i = txs.Count - 1; i >= 0; i--)
         {
             var t = txs[i];
-            if (t.IslTur == "KREDI_ODEMESI") return RecurringTypes.Loan;
+            if (t.IslTur == "KREDI_ODEMESI" || t.CategoryId == KrediOdemesi) return RecurringTypes.Loan;
             if ((t.Direction == "A" && t.IslAmc == "05") || t.CategoryId == Maas) return RecurringTypes.Salary;
             if (t.CategoryId == Kira || (t.IslAmc is { } a && RentCodes.Contains(a))) return RecurringTypes.Rent;
             if (t.CategoryId == Aidat || t.IslAmc == "11") return RecurringTypes.Dues;
@@ -181,27 +183,41 @@ public static class RecurringDetector
     }
 
     /// <summary>
-    /// Seviye analizi ve değişken tutar: değişim katsayısı dönem başına tutarla (katlı ödeme kat sayısına bölünür)
-    /// hesaplanır; değişkense seviye kullanılmaz (null).
+    /// Seviye analizi ve değişken tutar: değişimler dönem başına tutarla (katlı ödeme kat sayısına bölünür, değişim
+    /// sayılmaz) hesaplanır; değişkense seviye kullanılmaz (null). Aykırı değerler tüm listedeki sıra numaralarıdır.
     /// </summary>
-    private static (LevelResult? Level, bool Variable) Analyze(List<RecurringTx> txs, decimal tol, RecurringOptions o)
+    private static (LevelResult? Level, bool Variable, HashSet<int> Outliers) Analyze(List<RecurringTx> txs, decimal tol, RecurringOptions o)
     {
         var level = Levels(txs, tol);
         var perPeriod = txs.Select((t, i) => t.Amount / level.Multiples[i]).ToList();
-        return IsVariable(perPeriod, o) ? (null, true) : (level, false);
+        var (changes, outliers) = BigChanges(perPeriod, o);
+        return changes >= o.VariableMinChanges ? (null, true, outliers) : (level, false, outliers);
     }
 
     /// <summary>
-    /// Değişken tutar (karar 21.12.2026): son N işlemde ardışık göreli değişimlerin (|aᵢ − aᵢ₋₁| / aᵢ₋₁) medyanı eşiği
-    /// aşıyor mu. Tek basamak (kira artışı, zam) medyanı etkilemez; sürekli oynayan tutar (harçlık, mevsimsel fatura) etkiler.
+    /// Değişken tutar (karar 22.12.2026): son <c>VariableWindow</c> işlemde ardışık göreli değişimlerden
+    /// (|aᵢ − aᵢ₋₁| / aᵢ₋₁) en az <c>VariableMinChanges</c> tanesi eşiği aşıyorsa değişken. Geri dönen sapma: aᵢ önceki
+    /// tutardan eşikten fazla farklı ve aᵢ₊₁ önceki tutara eşik içinde dönüyorsa aᵢ tek aykırı değerdir, iki değişim
+    /// yerine bir sayılır. Tek basamak (kira artışı) ve tek seferlik ödeme değişken yapmaz; sürekli oynayan tutar yapar.
     /// </summary>
-    private static bool IsVariable(List<decimal> amounts, RecurringOptions o)
+    private static (int Changes, HashSet<int> Outliers) BigChanges(List<decimal> amounts, RecurringOptions o)
     {
-        var w = amounts.TakeLast(o.VariableWindow).Select(a => (double)a).ToList();
-        var changes = new List<double>();
-        for (var i = 1; i < w.Count; i++)
-            if (w[i - 1] > 0) changes.Add(Math.Abs(w[i] - w[i - 1]) / w[i - 1]);
-        return changes.Count > 0 && Median(changes) > o.VariableChange;
+        var t = (decimal)o.VariableChange;
+        bool Big(decimal from, decimal to) => from > 0 && Math.Abs(to - from) / from > t;
+        var start = Math.Max(0, amounts.Count - o.VariableWindow);
+        var outliers = new HashSet<int>();
+        var changes = 0;
+        for (var i = start + 1; i < amounts.Count; i++)
+        {
+            if (!Big(amounts[i - 1], amounts[i])) continue;
+            changes++;
+            if (i + 1 < amounts.Count && !Big(amounts[i - 1], amounts[i + 1]))
+            {
+                outliers.Add(i);
+                i++; // aᵢ → aᵢ₊₁ dönüşü aynı sapmanın parçası
+            }
+        }
+        return (changes, outliers);
     }
 
     private sealed class LevelResult

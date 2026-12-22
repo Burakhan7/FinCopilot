@@ -140,6 +140,36 @@ public class RecurringDetectorTests
         Assert.Equal(3900m, s.ForecastAmount);
     }
 
+    [Fact]
+    public void Allowance_with_two_equal_payments_in_the_window_is_still_variable()
+    {
+        // 22.12.2026 Mock penceresi: son 6'da ardışık değişim medyanı %7,4 (eski kural sabit derdi); 2 değişim > %10.
+        var s = Single(Monthly([5000, 5650, 5400, 4050, 3750, 6200, 6200], (d, a) => Tx(d, a, "iban:TR12***5678:A", "A",
+            islTur: "FAST", islAmc: "07", category: CategoryCatalog.IdOf("burs-harclik"), person: true)), Start.AddMonths(6));
+        Assert.Equal(RecurringTypes.TransferIn, s.Type);
+        Assert.True(s.AmountVariable);
+        Assert.Equal(3750m, s.ForecastAmount); // gelir: son 3'ün en düşüğü
+    }
+
+    [Fact]
+    public void Returning_one_off_is_one_change_not_variable_and_not_in_the_expected_amount()
+    {
+        var s = Single(Monthly([32000, 32000, 32000, 40000, 32000, 32000]), Start.AddMonths(5));
+        Assert.False(s.AmountVariable);
+        Assert.Equal(32000m, s.ExpectedAmount);
+        Assert.Null(s.PreviousAmount);
+    }
+
+    [Fact]
+    public void Returning_outlier_is_left_out_of_a_variable_items_expected_and_forecast()
+    {
+        // 2500 bir kez sapıp 1550 ile 1500'e döner: aykırı değer; kalem yine değişken (diğer değişimler).
+        var s = Single(Monthly([1000, 1300, 1700, 1500, 2500, 1550], (d, a) => Tx(d, a, "elektrik",
+            islTur: "KURUM_FATURA_ODEMESI", category: Elektrik)), Start.AddMonths(5));
+        Assert.True(s.AmountVariable);
+        Assert.Equal((1550m, 1700m), (s.ExpectedAmount, s.ForecastAmount)); // son 3 aykırısız: 1700, 1500, 1550
+    }
+
     // ---------------------------------------------------------------- kişi transferi
 
     [Fact]

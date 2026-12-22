@@ -33,8 +33,11 @@ public sealed class RecurringOptions
     /// <summary>Abonelikte fiyat artışı işareti: son tutar önceki seviyeden bu kadar yüksek.</summary>
     public decimal PriceIncrease { get; set; } = 0.05m;
 
-    /// <summary>Değişken tutar: son <see cref="VariableWindow"/> işlemde ardışık göreli değişimlerin medyanı bunu aşarsa.</summary>
+    /// <summary>Değişken tutar: son <see cref="VariableWindow"/> işlemde bu oranı aşan ardışık değişim sayısı
+    /// <see cref="VariableMinChanges"/>'e ulaşırsa (geri dönen tek aykırı değer bir değişim sayılır).</summary>
     public double VariableChange { get; set; } = 0.10;
+
+    public int VariableMinChanges { get; set; } = 2;
 
     public int VariableWindow { get; set; } = 6;
 
