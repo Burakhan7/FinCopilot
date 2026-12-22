@@ -114,6 +114,16 @@ public class Card
     /// -1'i yalnız bundan yeni bir kesim olunca, bir kez çeker.
     /// </summary>
     public DateOnly? LastClosedPeriodEnd { get; set; }
+
+    // Son kart detayının (08) güncel değerleri (İP5-3; ekstresi olmayan yeni kartta da): kart önerisi bunları kullanır.
+    public decimal? CreditLimit { get; set; }
+    /// <summary>08 <c>kullanilabilirLimit</c>: bankanın provizyonları düşmüş olması beklenir (doğrulanmalı).</summary>
+    public decimal? AvailableLimit { get; set; }
+    /// <summary>08 <c>donemIciHareketToplami</c>, ham işaretiyle (borç eksi).</summary>
+    public decimal? PeriodMovementTotal { get; set; }
+    public DateOnly? NextStatementDate { get; set; }
+    public DateOnly? NextDueDate { get; set; }
+    public DateTimeOffset? DetailFetchedAt { get; set; }
 }
 
 public class CardStatement

@@ -117,7 +117,7 @@ public static class CardCycleCalculator
         Interest(periodDebt - minPayment, periodDebt, statementDate, nextStatementDate, p);
 
     /// <summary>Taşınan tutara faiz; oran kademesi dönem borcuna göre.</summary>
-    private static InterestEstimate Interest(
+    public static InterestEstimate Interest(
         decimal carried, decimal periodDebt, DateOnly statementDate, DateOnly nextStatementDate, FinancialParameters p)
     {
         carried = Math.Max(0, carried);

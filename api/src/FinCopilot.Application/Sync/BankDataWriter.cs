@@ -140,6 +140,8 @@ public sealed class BankDataWriter(IAppDbContext db, ISecretProtector protector,
     public async Task UpsertStatementAsync(Card card, HhsCardDetail d, CancellationToken ct)
     {
         await ReplaceInstallmentScheduleAsync(card, d, ct); // ekstre kesilmemiş yeni kartta da taksit planı olabilir
+        (card.CreditLimit, card.AvailableLimit, card.PeriodMovementTotal, card.NextStatementDate, card.NextDueDate, card.DetailFetchedAt) =
+            (d.ToplamLimit, d.KullanilabilirLimit, d.DonemIciHareketToplami, d.SonrakiHesapKesimTarihi, d.SonrakiSonOdemeTarihi, clock.GetUtcNow());
         if (d.HesapKesimTarihi is not { } kesim || d.SonOdemeTarihi is not { } sonOdeme || d.EkstreBorcu is not { } borc)
         {
             await db.SaveChangesAsync(ct);

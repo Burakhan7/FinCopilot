@@ -1,5 +1,6 @@
 using FinCopilot.Api.Infrastructure;
 using FinCopilot.Application.BankData;
+using FinCopilot.Application.Cards;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,4 +28,16 @@ public sealed class BankDataController(ISender mediator) : ControllerBase
     [HttpGet("cards/cycles")]
     public Task<IReadOnlyList<CardCycleDto>> CardCycles(CancellationToken ct) =>
         mediator.Send(new GetCardCyclesQuery(User.GetUserId()), ct);
+
+    public sealed record RecommendCardRequest(decimal Amount, DateOnly? Date, int? Installments);
+
+    /// <summary>Harcama için en uzun faizsiz süreyi veren kredi kartı (İP5-3); taksitlide tutar toplamdır.</summary>
+    [HttpPost("cards/recommend")]
+    public Task<CardRecommendationDto> Recommend(RecommendCardRequest body, CancellationToken ct) =>
+        mediator.Send(new RecommendCardQuery(User.GetUserId(), body.Amount, body.Date, body.Installments), ct);
+
+    /// <summary>Kartın son ödemesi için kaynak hesap planı (İP5-3).</summary>
+    [HttpGet("cards/{id:guid}/payment-plan")]
+    public async Task<ActionResult<PaymentPlanDto>> PaymentPlan(Guid id, CancellationToken ct) =>
+        await mediator.Send(new GetCardPaymentPlanQuery(User.GetUserId(), id), ct) is { } plan ? plan : NotFound();
 }

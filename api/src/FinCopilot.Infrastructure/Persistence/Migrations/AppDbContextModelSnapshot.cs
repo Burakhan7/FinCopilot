@@ -188,9 +188,23 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4)")
                         .HasColumnName("alt_kart_tipi");
 
+                    b.Property<decimal?>("AvailableLimit")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("available_limit");
+
                     b.Property<Guid>("ConsentId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("consent_id");
+
+                    b.Property<decimal?>("CreditLimit")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("credit_limit");
+
+                    b.Property<DateTimeOffset?>("DetailFetchedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("detail_fetched_at");
 
                     b.Property<string>("HhsKod")
                         .IsRequired()
@@ -237,6 +251,19 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("LastClosedPeriodEnd")
                         .HasColumnType("date")
                         .HasColumnName("last_closed_period_end");
+
+                    b.Property<DateOnly?>("NextDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_due_date");
+
+                    b.Property<DateOnly?>("NextStatementDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_statement_date");
+
+                    b.Property<decimal?>("PeriodMovementTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("period_movement_total");
 
                     b.Property<string>("SonNo")
                         .HasMaxLength(4)

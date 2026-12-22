@@ -1,0 +1,329 @@
+using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.BankData;
+using FinCopilot.Application.Common;
+using FinCopilot.Application.Enrichment;
+using FinCopilot.Application.Recurring;
+using FinCopilot.Application.Rules;
+using FinCopilot.Application.Sync;
+using FinCopilot.Domain.BankData;
+using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Identity;
+using FinCopilot.Domain.Rules;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace FinCopilot.Application.Cards;
+
+/// <summary>Kart önerisi ve ödeme planı (İP5-3). Bölüm: <c>Cards</c>.</summary>
+public sealed class CardsOptions
+{
+    public const string SectionName = "Cards";
+
+    /// <summary>Kesim günü yapılan harcama bu döneme girer mi (22.12.2026: evet; bankaya göre değişebilir, doğrulanmalı).</summary>
+    public bool CutoffInclusive { get; set; } = true;
+
+    /// <summary>Banka koduna göre istisna (ör. <c>"9002": false</c>).</summary>
+    public Dictionary<string, bool> CutoffInclusiveByBank { get; set; } = [];
+
+    /// <summary>Harcamadan sonra bu kullanım oranını aşan kart elenmez, sona konur.</summary>
+    public decimal UtilizationThreshold { get; set; } = CardRecommender.DefaultUtilizationThreshold;
+
+    public bool CutoffInclusiveFor(string hhsKod) => CutoffInclusiveByBank.TryGetValue(hhsKod, out var v) ? v : CutoffInclusive;
+}
+
+/// <summary>Bir kredi kartının öneri ve plan için güncel durumu.</summary>
+internal sealed record CardState(
+    Card Card, string BankName, string Name, CardStatement? Statement, CardCycle? Cycle, decimal RemainingDebt, decimal RemainingMinPayment,
+    bool Overdue, DateOnly? NextStatementDate, DateOnly? NextDueDate, decimal? CreditLimit, decimal? AvailableLimit, string LimitSource);
+
+internal static class CardStates
+{
+    public static async Task<List<CardState>> LoadAsync(IAppDbContext db, Guid userId, DateOnly today, FinancialParameters p, CancellationToken ct)
+    {
+        var cards = await (
+            from c in db.Cards.AsNoTracking()
+            join b in db.Banks on c.HhsKod equals b.HhsKod
+            where c.UserId == userId && c.IsActive && c.KartTipi == "K"
+            select new { Card = c, BankName = b.Name })
+            .ToListAsync(ct);
+        if (cards.Count == 0) return [];
+        var ids = cards.Select(c => c.Card.Id).ToList();
+
+        var statements = (await db.CardStatements.AsNoTracking().Where(s => ids.Contains(s.CardId)).ToListAsync(ct))
+            .GroupBy(s => s.CardId).ToDictionary(g => g.Key, g => g.MaxBy(s => s.StatementDate)!);
+        var since = TurkeyTime.StartOfDay(new DateTimeOffset(today.AddDays(-62).ToDateTime(TimeOnly.MinValue), TurkeyTime.Offset));
+        var rows = await db.CardTransactions.AsNoTracking()
+            .Where(m => ids.Contains(m.CardId) && m.OccurredAt >= since && m.Status != CardTransactionStatus.Cancelled
+                        && m.Status != CardTransactionStatus.Settled)
+            .Select(m => new { m.CardId, m.OccurredAt, m.Amount, m.Direction, m.Mcc, m.DescriptionRaw, m.IsProvisional, m.Status, m.RefundOfCardTransactionId })
+            .ToListAsync(ct);
+
+        var result = new List<CardState>();
+        foreach (var x in cards)
+        {
+            var c = x.Card;
+            statements.TryGetValue(c.Id, out var s);
+            var mine = rows.Where(r => r.CardId == c.Id).ToList();
+            var pending = mine.Where(r => r.IsProvisional && r.Status == CardTransactionStatus.Pending && r.Direction == "B").Sum(r => r.Amount);
+
+            CardCycle? cycle = null;
+            decimal remainingDebt = 0, remainingMin = 0;
+            var overdue = false;
+            if (s is not null)
+            {
+                cycle = CardCycleCalculator.Calculate(new StatementInfo(s.StatementDate, s.DueDate, s.PeriodDebt, s.MinPayment, s.CreditLimit,
+                    s.UsedLimit, s.NextStatementDate, s.NextDueDate, s.RemainingDebt, s.RemainingMinPayment), p, today);
+                var statementEnd = new DateTimeOffset(s.StatementDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TurkeyTime.Offset);
+                // Bankanın kalan değerleri yoksa: ekstreden sonra karta gelen ödemeler (MCC'siz, iade olmayan A) düşülür.
+                var paid = mine.Where(r => r.OccurredAt >= statementEnd && r.RefundOfCardTransactionId is null
+                                           && CardPaymentRules.CardRowMayBePayment(r.Direction, r.Mcc, r.DescriptionRaw)).Sum(r => r.Amount);
+                var debt = Math.Max(0, s.PeriodDebt);
+                remainingDebt = s.RemainingDebt is { } rd ? Math.Clamp(rd, 0, debt) : Math.Max(0, debt - paid);
+                remainingMin = Math.Min(remainingDebt, s.RemainingMinPayment is { } rm ? Math.Max(0, rm) : Math.Max(0, cycle.MinPayment - paid));
+                overdue = s.DueDate < today && remainingMin > 0;
+            }
+
+            // Sıradaki kesim: kartın güncel 08 değeri tutarlıysa o, değilse son ekstreden hesaplanan.
+            var bankDates = c.NextStatementDate is { } ns && c.NextDueDate is { } nd && nd > ns && (s is null || ns > s.StatementDate);
+            var nextStatement = bankDates ? c.NextStatementDate : cycle?.NextStatementDate;
+            var nextDue = bankDates ? c.NextDueDate : cycle?.NextDueDate;
+
+            var limit = c.CreditLimit ?? s?.CreditLimit;
+            decimal? available;
+            string source;
+            if (c.AvailableLimit is { } bankAvailable)
+                (available, source) = (bankAvailable, "bank"); // provizyonlar dahil; ayrıca düşülmez (22.12.2026)
+            else if (limit is { } l)
+            {
+                // Yedek: toplam limit − (kalan ekstre borcu + dönem içi hareket + bekleyen provizyon). Dönem içi hareketin kalan borcu
+                // içerip içermediği spesifikasyonda yazmıyor (doğrulanmalı).
+                var statementEnd = s is null ? DateTimeOffset.MinValue
+                    : new DateTimeOffset(s.StatementDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TurkeyTime.Offset);
+                var movement = c.PeriodMovementTotal is { } pm ? Math.Max(0, -pm)
+                    : mine.Where(r => r.OccurredAt >= statementEnd && !r.IsProvisional && r.Status == CardTransactionStatus.Posted)
+                        .Sum(r => r.Direction == "B" ? r.Amount : -r.Amount);
+                (available, source) = (l - (remainingDebt + Math.Max(0, movement) + pending), "calculated");
+            }
+            else (available, source) = (null, "calculated");
+
+            result.Add(new CardState(c, x.BankName, c.UrunAdi ?? "Kredi kartı", s, cycle, remainingDebt, remainingMin, overdue,
+                nextStatement, nextDue, limit, available, source));
+        }
+        return result;
+    }
+}
+
+// ---------------------------------------------------------------- kart önerisi
+
+public sealed record CardChoiceDto(
+    Guid CardId, string BankName, string CardName, string? SonNo, DateOnly StatementDate, DateOnly DueDate, int InterestFreeDays,
+    decimal AvailableLimit, string LimitSource, decimal LimitAfter, decimal UtilizationAfter, bool HighUtilization,
+    string Reason, IReadOnlyList<string> Notes);
+
+public sealed record CardExclusionDto(Guid CardId, string BankName, string CardName, string? SonNo, string Reason);
+
+public sealed record CardRecommendationDto(
+    decimal Amount, DateOnly Date, int? Installments, CardChoiceDto? Recommended, IReadOnlyList<CardChoiceDto> Alternatives,
+    IReadOnlyList<CardExclusionDto> Excluded, string Explanation);
+
+/// <param name="Amount">Harcamanın toplam tutarı (taksitlide de; limitten toplam düşer).</param>
+public sealed record RecommendCardQuery(Guid UserId, decimal Amount, DateOnly? Date, int? Installments) : IRequest<CardRecommendationDto>;
+
+public sealed class RecommendCardValidator : AbstractValidator<RecommendCardQuery>
+{
+    public RecommendCardValidator()
+    {
+        RuleFor(x => x.Amount).GreaterThan(0).LessThanOrEqualTo(100_000_000);
+        RuleFor(x => x.Installments).InclusiveBetween(1, 36).When(x => x.Installments is not null);
+    }
+}
+
+public sealed class RecommendCardHandler(
+    IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock, IOptions<CardsOptions> options)
+    : IRequestHandler<RecommendCardQuery, CardRecommendationDto>
+{
+    public async Task<CardRecommendationDto> Handle(RecommendCardQuery request, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(TurkeyTime.StartOfDay(clock.GetUtcNow()).DateTime);
+        var date = request.Date ?? today;
+        if (date < today || date > today.AddDays(365))
+            throw AppProblemException.BadRequest("invalid_date", "Harcama tarihi bugün ile bir yıl sonrası arasında olmalı.");
+
+        var p = await parameters.GetForUserAsync(request.UserId, today, ct);
+        var states = (await CardStates.LoadAsync(db, request.UserId, today, p, ct))
+            .Where(s => s.Card.AltKartTipi != "S") // sanal kart aday değil
+            .ToList();
+        var o = options.Value;
+        var byId = states.ToDictionary(s => s.Card.Id);
+        var rec = CardRecommender.Recommend(
+            states.Select(s => new CardOption(s.Card.Id, s.Name, s.BankName, s.NextStatementDate, s.NextDueDate, s.CreditLimit,
+                s.AvailableLimit, s.LimitSource, s.Overdue, o.CutoffInclusiveFor(s.Card.HhsKod))).ToList(),
+            request.Amount, date, o.UtilizationThreshold);
+
+        CardChoiceDto Map(CardChoice c)
+        {
+            var s = byId[c.Card.CardId];
+            var notes = c.Notes.ToList();
+            if (request.Installments > 1) notes.Add($"{request.Installments} taksit: limitten toplam tutar düşer, taksitler her ay ekstreye yansır.");
+            return new CardChoiceDto(s.Card.Id, s.BankName, s.Name, s.Card.SonNo, c.StatementDate, c.DueDate, c.InterestFreeDays,
+                c.Card.AvailableLimit!.Value, c.Card.LimitSource, c.LimitAfter, c.UtilizationAfter, c.HighUtilization, c.Reason, notes);
+        }
+
+        return new CardRecommendationDto(request.Amount, date, request.Installments,
+            rec.Recommended is null ? null : Map(rec.Recommended), rec.Alternatives.Select(Map).ToList(),
+            rec.Excluded.Select(e => new CardExclusionDto(e.Card.CardId, e.Card.BankName, e.Card.Name, byId[e.Card.CardId].Card.SonNo, e.Reason)).ToList(),
+            rec.Explanation);
+    }
+}
+
+// ---------------------------------------------------------------- kart ödeme planı
+
+public sealed record PaymentStepDto(Guid AccountId, string AccountName, string BankName, decimal Amount, bool Transfer, string Text);
+
+/// <param name="Status"><see cref="PaymentPlanStatus"/></param>
+/// <param name="InterestIfMinPaid">Yalnız asgari ödenirse tahmini faiz.</param>
+/// <param name="Interest">Kısmi ödemede kalan borcun tahmini faizi.</param>
+public sealed record PaymentPlanDto(
+    Guid CardId, string BankName, string CardName, string? SonNo, DateOnly? StatementDate, DateOnly? DueDate, decimal PeriodDebt,
+    decimal RemainingDebt, decimal MinPayment, decimal RemainingMinPayment, bool Overdue,
+    string Status, string Severity, decimal PayAmount, decimal Shortfall, decimal RemainingAfter, DateOnly PayFrom,
+    IReadOnlyList<PaymentStepDto> Steps, InterestEstimateDto? InterestIfMinPaid, InterestEstimateDto? Interest, decimal? LateInterest,
+    decimal SafetyBuffer, IReadOnlyList<string> Notes, string Explanation);
+
+/// <summary>Kartın ödeme planı; kart kullanıcının değilse null (404).</summary>
+public sealed record GetCardPaymentPlanQuery(Guid UserId, Guid CardId) : IRequest<PaymentPlanDto?>;
+
+public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock)
+    : IRequestHandler<GetCardPaymentPlanQuery, PaymentPlanDto?>
+{
+    private static readonly string[] AccountTypes = ["VADESIZ", "KREDILI_MEVDUAT_HESABI"];
+
+    public async Task<PaymentPlanDto?> Handle(GetCardPaymentPlanQuery request, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(TurkeyTime.StartOfDay(clock.GetUtcNow()).DateTime);
+        var p = await parameters.GetForUserAsync(request.UserId, today, ct);
+        var states = await CardStates.LoadAsync(db, request.UserId, today, p, ct);
+        var card = states.FirstOrDefault(s => s.Card.Id == request.CardId);
+        if (card is null) return null;
+        var buffer = await db.UserSettings.AsNoTracking().Where(x => x.UserId == request.UserId).Select(x => (decimal?)x.SafetyBuffer)
+            .FirstOrDefaultAsync(ct) ?? UserSettings.DefaultSafetyBuffer;
+
+        if (card.Statement is not { } s || card.Cycle is not { } cycle)
+            return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, null, null, 0, 0, 0, 0, false,
+                PaymentPlanStatus.Paid, "info", 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
+
+        var notes = new List<string>();
+        var due = s.DueDate;
+        if (due < today && card.RemainingDebt > 0)
+        {
+            notes.Add($"Son ödeme günü ({s.DueDate:dd.MM.yyyy}) geçti; borç hemen ödenmeli.");
+            due = today;
+        }
+
+        var (accounts, unattributed) = await SourcesAsync(request.UserId, card, states, today, due, ct);
+        var plan = CardPaymentPlanner.Plan(new PaymentPlanInput(
+            card.Card.HhsKod, card.BankName, s.StatementDate, cycle.NextStatementDate, due, s.PeriodDebt, card.RemainingDebt,
+            card.RemainingMinPayment, buffer, unattributed, accounts, today), p);
+
+        var i = cycle.InterestIfMinPaid;
+        return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, s.StatementDate, s.DueDate, s.PeriodDebt,
+            card.RemainingDebt, cycle.MinPayment, card.RemainingMinPayment, card.Overdue,
+            plan.Status, plan.Severity, plan.PayAmount, plan.Shortfall, plan.RemainingAfter, plan.PayFrom,
+            plan.Steps.Select(x => new PaymentStepDto(x.AccountId, x.AccountName, x.BankName, x.Amount, x.Transfer, x.Text)).ToList(),
+            card.RemainingDebt > 0 ? Dto(i) : null, plan.Interest is { } pi ? Dto(pi) : null, plan.LateInterest, buffer,
+            notes.Concat(plan.Notes).ToList(), plan.Explanation);
+    }
+
+    private static InterestEstimateDto Dto(InterestEstimate i) =>
+        new(i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest, i.Taxes, i.Total, i.Explanation);
+
+    /// <summary>
+    /// TRY vadesiz hesaplar; her birine son ödemeye kadar o hesaptan çıkacak düzenli giderler ve o hesaptan ödenen diğer kartların
+    /// son ödemeleri, gelecek güvenilir gelirler. Hesabı bilinmeyen yükümlülük ayrıca toplanır.
+    /// </summary>
+    private async Task<(List<SourceAccount> Accounts, decimal Unattributed)> SourcesAsync(
+        Guid userId, CardState card, List<CardState> states, DateOnly today, DateOnly due, CancellationToken ct)
+    {
+        var accounts = await (
+            from a in db.Accounts.AsNoTracking()
+            join b in db.Banks on a.HhsKod equals b.HhsKod
+            where a.UserId == userId && a.IsActive && a.ParaBirimi == "TRY" && (a.HspTip == null || AccountTypes.Contains(a.HspTip))
+            let last = db.BalanceSnapshots.Where(x => x.AccountId == a.Id).OrderByDescending(x => x.BkyZmn).FirstOrDefault()
+            where last != null
+            select new { a.Id, a.HhsKod, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr, last.KulKrdTtr })
+            .ToListAsync(ct);
+
+        var items = (await db.RecurringItems.AsNoTracking().Where(r => r.UserId == userId && r.NextExpectedDate != null).ToListAsync(ct))
+            .Where(RecurringForecast.Includes).ToList();
+        var itemIds = items.Select(r => r.Id).ToList();
+        // Kalemin hesabı: bağlı en son hesap hareketi. Yalnız kart satırına bağlı kalem kartın ödemesine girer, hesaptan düşülmez.
+        var itemAccount = (await db.Transactions.AsNoTracking()
+                .Where(t => t.RecurringItemId != null && itemIds.Contains(t.RecurringItemId.Value))
+                .Select(t => new { Item = t.RecurringItemId!.Value, t.AccountId, t.OccurredAt }).ToListAsync(ct))
+            .GroupBy(t => t.Item).ToDictionary(g => g.Key, g => g.MaxBy(t => t.OccurredAt)!.AccountId);
+        var onCard = (await db.CardTransactions.AsNoTracking()
+                .Where(m => m.RecurringItemId != null && itemIds.Contains(m.RecurringItemId.Value))
+                .Select(m => m.RecurringItemId!.Value).Distinct().ToListAsync(ct)).ToHashSet();
+
+        var obligations = accounts.ToDictionary(a => a.Id, _ => 0m);
+        var incomes = accounts.ToDictionary(a => a.Id, _ => new List<ExpectedIncome>());
+        decimal unattributed = 0;
+        foreach (var r in items)
+        {
+            var known = itemAccount.TryGetValue(r.Id, out var accountId) && obligations.ContainsKey(accountId);
+            if (r.Direction == "B")
+            {
+                if (!known && onCard.Contains(r.Id)) continue;
+                // Tarihi geçmiş (overdue) gider henüz ödenmemiş sayılır, bir kez düşülür.
+                var count = Occurrences(r, today, due).Count() + (r.NextExpectedDate < today ? 1 : 0);
+                var total = count * RecurringForecast.AmountOf(r);
+                if (known) obligations[accountId] += total; else unattributed += total;
+            }
+            else if (known && r.Activity == RecurringActivity.Active && r.Type is RecurringTypes.Salary or RecurringTypes.TransferIn)
+                incomes[accountId].AddRange(Occurrences(r, today.AddDays(1), due.AddDays(-CardPaymentPlanner.IncomeLeadDays))
+                    .Select(d => new ExpectedIncome(d, RecurringForecast.AmountOf(r), IncomeName(r))));
+        }
+
+        // Diğer kartların bu son ödemeye kadarki ödemeleri: kartı en son ödeyen hesaptan.
+        var others = states.Where(o => o.Card.Id != card.Card.Id && o.Statement is { } os && o.RemainingDebt > 0 && os.DueDate <= due
+                                       && os.DueDate >= today).ToList();
+        if (others.Count > 0)
+        {
+            var otherIds = others.Select(o => o.Card.Id).ToList();
+            var payer = (await (
+                    from m in db.CardTransactions.AsNoTracking()
+                    join t in db.Transactions on m.MatchedTransactionId equals t.Id
+                    where otherIds.Contains(m.CardId) && m.Direction == "A" && t.Direction == "B"
+                    select new { m.CardId, t.AccountId, t.OccurredAt }).ToListAsync(ct))
+                .GroupBy(x => x.CardId).ToDictionary(g => g.Key, g => g.MaxBy(x => x.OccurredAt)!.AccountId);
+            foreach (var o in others)
+                if (payer.TryGetValue(o.Card.Id, out var acc) && obligations.ContainsKey(acc)) obligations[acc] += o.RemainingDebt;
+                else unattributed += o.RemainingDebt;
+        }
+
+        return (accounts.Select(a => new SourceAccount(a.Id, a.Name, a.BankName, a.HhsKod, a.BkyTtr, a.KulKrdTtr ?? 0,
+            obligations[a.Id], incomes[a.Id])).ToList(), unattributed);
+    }
+
+    private static string IncomeName(RecurringItem r) => r.Type == RecurringTypes.Salary ? "Maaş" : r.Name;
+
+    /// <summary>Kalemin [from, to] aralığındaki beklenen günleri (aylıkta ay sonu kırpmalı).</summary>
+    internal static IEnumerable<DateOnly> Occurrences(RecurringItem r, DateOnly from, DateOnly to)
+    {
+        if (r.NextExpectedDate is not { } next || r.PeriodDays <= 0) yield break;
+        for (var k = 0; k < 400; k++)
+        {
+            var d = r.PeriodDays switch
+            {
+                30 => next.AddMonths(k),
+                90 => next.AddMonths(3 * k),
+                365 => next.AddYears(k),
+                _ => next.AddDays(r.PeriodDays * k),
+            };
+            if (d > to) yield break;
+            if (d >= from) yield return d;
+        }
+    }
+}

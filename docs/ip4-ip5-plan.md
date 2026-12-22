@@ -386,7 +386,7 @@ Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım to
 - Endpoint: `GET /cards/cycles`
 - Commit: `api: kart döngüsü, asgari ödeme ve faiz hesabı`
 
-### İP5-3 · Kart önerisi ve kart ödeme planı
+### İP5-3 · Kart önerisi ve kart ödeme planı ✅
 - `recommend_card(amount, date)`:
   - Aday: aktif kredi kartı ve kalan limit ≥ tutar.
   - Faizsiz gün = harcamanın gireceği ekstrenin son ödeme tarihi − harcama tarihi. Harcama tarihi kesimden önceyse bu dönemin ekstresine, kesim günü ya da sonrasındaysa sonrakine girer. Kesim günü kuralı bankaya göre değişebilir → "Doğrulanması gerekenler".

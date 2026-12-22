@@ -87,6 +87,10 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **Kredi taksiti (İP4-5):** düzenli kalemde `loan` yalnız `islTur=KREDI_ODEMESI` ile tanınır. Banka kredisi ödemesinin
   `islAmc` karşılığı yok (14 = borç verme/ödeme kişiler arası olabilir); bankaların taksit satırında hangi `islAmc`'yi
   gönderdiği doğrulanmalı. Kategori: `kredi-odemesi` (22.12.2026, K1'e eklendi; `KREDI_ODEMESI` → kesin kaynak).
+- **Kesim günü harcaması (İP5-3):** kesim günü yapılan kart harcaması o dönemin ekstresine girer varsayıldı (`Cards:CutoffInclusive = true`, bankaya göre `Cards:CutoffInclusiveByBank`). Banka işlemi ertesi gün kaydederse sonraki ekstreye girer; bankalar bazında doğrulanmalı.
+- **Bekleyen provizyon ve kullanılabilir limit (İP5-3):** 08 `kullanilabilirLimit`'in bekleyen provizyonları zaten düşmüş olduğu varsayıldı; kart önerisi bu değerden provizyonu bir daha düşmez. Mock'ta öyle (olağan provizyon dönem içi harcamada, ön provizyon ve 99'da görünen iptal adayı ayrıca). Gerçek bankada doğrulanmalı.
+- **Kalan limit yedek hesabı (İP5-3):** 08'de `kullanilabilirLimit` yoksa toplam limit − (kalanEkstreBorcu + donemIciHareketToplami + bekleyen provizyon). Kredi kartında `donemIciHareketToplami`'nın kalan ekstre borcunu içerip içermediği spesifikasyonda yazmıyor; Mock'ta içeriyor gibi (kalan borç bu durumda iki kez düşer, limit olduğundan az görünür). Doğrulanmalı.
+- **Gecikme faizi tahmini (İP5-3):** asgarinin ödenmeyen kısmına gecikme faizi (`card_late_*` kademesi) son ödemeden sonraki kesime kadar + BSMV/KKDF varsayıldı. Bankanın hesap yöntemi doğrulanmalı.
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not
