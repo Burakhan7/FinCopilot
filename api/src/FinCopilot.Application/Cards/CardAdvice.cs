@@ -57,8 +57,12 @@ internal static class CardStates
         var rows = await db.CardTransactions.AsNoTracking()
             .Where(m => ids.Contains(m.CardId) && m.OccurredAt >= since && m.Status != CardTransactionStatus.Cancelled
                         && m.Status != CardTransactionStatus.Settled)
-            .Select(m => new { m.CardId, m.OccurredAt, m.Amount, m.Direction, m.Mcc, m.DescriptionRaw, m.IsProvisional, m.Status, m.RefundOfCardTransactionId })
+            .Select(m => new { m.CardId, m.OccurredAt, m.Amount, m.Direction, m.Mcc, m.DescriptionRaw, m.IsProvisional, m.Status, m.RefundOfCardTransactionId, m.InstallmentCount })
             .ToListAsync(ct);
+
+        var schedules = (await db.CardInstallmentSchedules.AsNoTracking().Where(x => ids.Contains(x.CardId) && x.DonemDegeri >= 1)
+                .Select(x => new { x.CardId, x.Amount }).ToListAsync(ct))
+            .GroupBy(x => x.CardId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
 
         var result = new List<CardState>();
         foreach (var x in cards)
@@ -97,14 +101,19 @@ internal static class CardStates
                 (available, source) = (bankAvailable, "bank"); // provizyonlar dahil; ayrıca düşülmez (22.12.2026)
             else if (limit is { } l)
             {
-                // Yedek: toplam limit − (kalan ekstre borcu + dönem içi hareket + bekleyen provizyon). Dönem içi hareketin kalan borcu
-                // içerip içermediği spesifikasyonda yazmıyor (doğrulanmalı).
+                // Yedek: toplam limit − (kalan ekstre borcu + dönem içi hareket + bekleyen provizyon + ileriki dönem taksitleri).
+                // Dönem içi hareketin kalan borcu, kalanToplamTaksitTutari'nın bu dönemin taksitini içerip içermediği
+                // spesifikasyonda yazmıyor (doğrulanmalı; Mock: dönem içi yalnız son kesimden sonraki, taksit toplamı bu dönem dahil).
                 var statementEnd = s is null ? DateTimeOffset.MinValue
                     : new DateTimeOffset(s.StatementDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TurkeyTime.Offset);
+                var periodRows = mine.Where(r => r.OccurredAt >= statementEnd && !r.IsProvisional && r.Status == CardTransactionStatus.Posted).ToList();
                 var movement = c.PeriodMovementTotal is { } pm ? Math.Max(0, -pm)
-                    : mine.Where(r => r.OccurredAt >= statementEnd && !r.IsProvisional && r.Status == CardTransactionStatus.Posted)
-                        .Sum(r => r.Direction == "B" ? r.Amount : -r.Amount);
-                (available, source) = (l - (remainingDebt + Math.Max(0, movement) + pending), "calculated");
+                    : periodRows.Sum(r => r.Direction == "B" ? r.Amount : -r.Amount);
+                var currentInstallments = periodRows.Where(r => r.InstallmentCount > 1 && r.Direction == "B").Sum(r => r.Amount);
+                var futureInstallments = s?.RemainingInstallments is { } ri
+                    ? Math.Max(0, ri - currentInstallments)
+                    : schedules.GetValueOrDefault(c.Id);
+                (available, source) = (l - (remainingDebt + Math.Max(0, movement) + pending + futureInstallments), "calculated");
             }
             else (available, source) = (null, "calculated");
 
@@ -198,8 +207,6 @@ public sealed record GetCardPaymentPlanQuery(Guid UserId, Guid CardId) : IReques
 public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock)
     : IRequestHandler<GetCardPaymentPlanQuery, PaymentPlanDto?>
 {
-    private static readonly string[] AccountTypes = ["VADESIZ", "KREDILI_MEVDUAT_HESABI"];
-
     public async Task<PaymentPlanDto?> Handle(GetCardPaymentPlanQuery request, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(TurkeyTime.StartOfDay(clock.GetUtcNow()).DateTime);
@@ -222,7 +229,8 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
             due = today;
         }
 
-        var (accounts, unattributed) = await SourcesAsync(request.UserId, card, states, today, due, ct);
+        var (accounts, unattributed) = await AccountSources.LoadAsync(db, request.UserId, states, card.Card.Id, today, due,
+            due.AddDays(-CardPaymentPlanner.IncomeLeadDays), ct);
         var plan = CardPaymentPlanner.Plan(new PaymentPlanInput(
             card.Card.HhsKod, card.BankName, s.StatementDate, cycle.NextStatementDate, due, s.PeriodDebt, card.RemainingDebt,
             card.RemainingMinPayment, buffer, unattributed, accounts, today), p);
@@ -238,13 +246,22 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
 
     private static InterestEstimateDto Dto(InterestEstimate i) =>
         new(i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest, i.Taxes, i.Total, i.Explanation);
+}
+
+/// <summary>Kaynak hesaplar (TRY vadesiz) ve yükümlülükleri; kart ödeme planı ve KMH kurtarma ortak kullanır.</summary>
+internal static class AccountSources
+{
+    public static readonly string[] AccountTypes = ["VADESIZ", "KREDILI_MEVDUAT_HESABI"];
 
     /// <summary>
-    /// TRY vadesiz hesaplar; her birine son ödemeye kadar o hesaptan çıkacak düzenli giderler ve o hesaptan ödenen diğer kartların
+    /// TRY vadesiz hesaplar; her birine verilen güne kadar o hesaptan çıkacak düzenli giderler ve o hesaptan ödenen diğer kartların
     /// son ödemeleri, gelecek güvenilir gelirler. Hesabı bilinmeyen yükümlülük ayrıca toplanır.
     /// </summary>
-    private async Task<(List<SourceAccount> Accounts, decimal Unattributed)> SourcesAsync(
-        Guid userId, CardState card, List<CardState> states, DateOnly today, DateOnly due, CancellationToken ct)
+    /// <param name="excludeCardId">Planı yapılan kart (kendi ödemesi yükümlülük sayılmaz).</param>
+    /// <param name="until">Yükümlülüklerin son günü.</param>
+    /// <param name="incomeUntil">Gelirlerin son günü.</param>
+    public static async Task<(List<SourceAccount> Accounts, decimal Unattributed)> LoadAsync(IAppDbContext db, Guid userId,
+        List<CardState> states, Guid? excludeCardId, DateOnly today, DateOnly until, DateOnly incomeUntil, CancellationToken ct)
     {
         var accounts = await (
             from a in db.Accounts.AsNoTracking()
@@ -277,17 +294,17 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
             {
                 if (!known && onCard.Contains(r.Id)) continue;
                 // Tarihi geçmiş (overdue) gider henüz ödenmemiş sayılır, bir kez düşülür.
-                var count = Occurrences(r, today, due).Count() + (r.NextExpectedDate < today ? 1 : 0);
+                var count = Occurrences(r, today, until).Count() + (r.NextExpectedDate < today ? 1 : 0);
                 var total = count * RecurringForecast.AmountOf(r);
                 if (known) obligations[accountId] += total; else unattributed += total;
             }
             else if (known && r.Activity == RecurringActivity.Active && r.Type is RecurringTypes.Salary or RecurringTypes.TransferIn)
-                incomes[accountId].AddRange(Occurrences(r, today.AddDays(1), due.AddDays(-CardPaymentPlanner.IncomeLeadDays))
+                incomes[accountId].AddRange(Occurrences(r, today.AddDays(1), incomeUntil)
                     .Select(d => new ExpectedIncome(d, RecurringForecast.AmountOf(r), IncomeName(r))));
         }
 
-        // Diğer kartların bu son ödemeye kadarki ödemeleri: kartı en son ödeyen hesaptan.
-        var others = states.Where(o => o.Card.Id != card.Card.Id && o.Statement is { } os && o.RemainingDebt > 0 && os.DueDate <= due
+        // Diğer kartların o güne kadarki ödemeleri: kartı en son ödeyen hesaptan.
+        var others = states.Where(o => o.Card.Id != excludeCardId && o.Statement is { } os && o.RemainingDebt > 0 && os.DueDate <= until
                                        && os.DueDate >= today).ToList();
         if (others.Count > 0)
         {

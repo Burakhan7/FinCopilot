@@ -22,7 +22,8 @@ public class CardAdviceTests(ApiFactory factory)
 {
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TurkeyTime.Offset).DateTime);
 
-    private async Task<(HttpClient Client, Guid UserId, Guid CardId)> ConnectedUserAsync(Func<HhsCardDetail, HhsCardDetail>? detail = null)
+    private async Task<(HttpClient Client, Guid UserId, Guid CardId)> ConnectedUserAsync(Func<HhsCardDetail, HhsCardDetail>? detail = null,
+        Action<FakeHhsClient.BankData>? edit = null)
     {
         var client = await factory.RegisteredClientWithTcknAsync();
         var created = await (await client.PostAsJsonAsync("/consents", new { hhsKod = ApiFactory.TestBankCode })).Content.ReadFromJsonAsync<CreateConsentResult>();
@@ -31,6 +32,7 @@ public class CardAdviceTests(ApiFactory factory)
         var data = SyncTests.SampleData(DateTimeOffset.UtcNow);
         data.CardDetails["K1"] = data.CardDetails["K1"] with { HesapKesimTarihi = Today.AddDays(-5), SonOdemeTarihi = Today.AddDays(5) };
         if (detail is not null) data.CardDetails["K1"] = detail(data.CardDetails["K1"]);
+        edit?.Invoke(data);
         factory.Hhs.Consents[rizaNo].Data = data;
         (await client.PostAsJsonAsync($"/consents/{created.ConsentId}/callback", new
         {
@@ -74,9 +76,52 @@ public class CardAdviceTests(ApiFactory factory)
         await using (var db = factory.CreateDbContext())
             await db.Cards.Where(c => c.Id == cardId).ExecuteUpdateAsync(u => u.SetProperty(c => c.AvailableLimit, (decimal?)null));
         var calc = (await RecommendAsync(client, 1_000m)).Recommended!;
-        // 60.000 − (27.182,54 kalan ekstre + 1.017,93 dönem içi + 5.000 bekleyen provizyon) = 26.799,53
-        Assert.Equal((26_799.53m, "calculated"), (calc.AvailableLimit, calc.LimitSource));
+        // 60.000 − (27.182,54 kalan ekstre + 1.017,93 dönem içi + 5.000 bekleyen provizyon + 6.000 ileriki taksit) = 20.799,53
+        // (08 kalanToplamTaksitTutari 6.000; bu dönemde taksit satırı yok)
+        Assert.Equal((20_799.53m, "calculated"), (calc.AvailableLimit, calc.LimitSource));
         Assert.Contains("hesaplandı", calc.Reason);
+    }
+
+    private async Task<decimal> FallbackLimitAsync(HttpClient client, Guid cardId)
+    {
+        await using (var db = factory.CreateDbContext())
+            await db.Cards.Where(c => c.Id == cardId).ExecuteUpdateAsync(u => u.SetProperty(c => c.AvailableLimit, (decimal?)null));
+        var r = (await RecommendAsync(client, 100m)).Recommended!;
+        Assert.Equal("calculated", r.LimitSource);
+        return r.AvailableLimit;
+    }
+
+    [Fact]
+    public async Task Installment_purchase_is_held_once_in_fallback_limit()
+    {
+        // 6 × 1.000 taksitli alışveriş, 2. dönem: bu dönemin 1.000'i dönem içinde, ileriki 4.000 ayrıca → toplam 5.000
+        var (client, _, cardId) = await ConnectedUserAsync(
+            d => d with { DonemIciHareketToplami = -1_000m, KalanToplamTaksitTutari = 5_000m, DonemTaksitleri = [new(1, 1_000m), new(2, 1_000m), new(3, 1_000m), new(4, 1_000m)] },
+            data => data.CardTransactions["K1"] =
+            [
+                new HhsCardTransaction("C-T2", DateTimeOffset.UtcNow.AddDays(-1), 1_000m, "TRY", "B", "TEKNOSA", "5732", 0,
+                    ToplamTaksitTutari: 6_000m, ToplamTaksitSayisi: 6, TaksitDonemi: 2),
+            ]);
+
+        // 60.000 − 27.182,54 − 1.000 − 4.000 = 27.817,46
+        Assert.Equal(27_817.46m, await FallbackLimitAsync(client, cardId));
+    }
+
+    [Fact]
+    public async Task Fully_refunded_installment_purchase_holds_no_future_limit()
+    {
+        // Tam iade: banka kalan taksitleri iptal eder (08 kalanToplamTaksitTutari 0, plan boş); iade dönem içini sıfırlar
+        var (client, _, cardId) = await ConnectedUserAsync(
+            d => d with { DonemIciHareketToplami = 0m, KalanToplamTaksitTutari = 0m, DonemTaksitleri = [] },
+            data => data.CardTransactions["K1"] =
+            [
+                new HhsCardTransaction("C-T2", DateTimeOffset.UtcNow.AddDays(-3), 1_000m, "TRY", "B", "TEKNOSA", "5732", 0,
+                    ToplamTaksitTutari: 6_000m, ToplamTaksitSayisi: 6, TaksitDonemi: 2),
+                new HhsCardTransaction("C-IADE-T", DateTimeOffset.UtcNow.AddDays(-1), 1_000m, "TRY", "A", "TEKNOSA", "5732", 0),
+            ]);
+
+        // 60.000 − 27.182,54 kalan ekstre; bu dönemin taksiti 08 toplamından düşülmez (toplam 0, eksiye inmez)
+        Assert.Equal(32_817.46m, await FallbackLimitAsync(client, cardId));
     }
 
     [Fact]
