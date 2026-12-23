@@ -69,18 +69,18 @@ internal sealed class CashflowContext
             if (r.Direction == "B")
             {
                 if (account is null && ItemsOnCard.Contains(r.Id)) continue;
-                if (r.NextExpectedDate < Today) events.Add(new CashEvent(Today, account, -amount, "expense", r.Name + " (gecikmiş)"));
-                events.AddRange(AccountSources.Occurrences(r, Today, until).Select(d => new CashEvent(d, account, -amount, "expense", r.Name)));
+                if (r.NextExpectedDate < Today) events.Add(new CashEvent(Today, account, -amount, "expense", r.Name + " (gecikmiş)", 0, r.Id, r.Type));
+                events.AddRange(AccountSources.Occurrences(r, Today, until).Select(d => new CashEvent(d, account, -amount, "expense", r.Name, 0, r.Id, r.Type)));
             }
             else
-                events.AddRange(AccountSources.Occurrences(r, Today, until).Select(d => new CashEvent(d, account, amount, "income", r.Name)));
+                events.AddRange(AccountSources.Occurrences(r, Today, until).Select(d => new CashEvent(d, account, amount, "income", r.Name, 0, r.Id, r.Type)));
         }
         return events;
     }
 
     public List<CardDue> CardDues(DateOnly until) => CardInputs.SelectMany(c => CardForecaster.Dues(c, Today, until)).ToList();
 
-    public static CashEvent EventOf(CardDue d) => new(d.Due, d.PayerAccountId, -d.Total, "card", d.Text, d.Estimated);
+    public static CashEvent EventOf(CardDue d) => new(d.Due, d.PayerAccountId, -d.Total, "card", d.Text, d.Estimated, d.CardId, "card");
 
     public Payday Payday() => PaydayResolver.Resolve(PaydayDay, Items
         .Where(r => r.Direction == "A" && r.NextExpectedDate is not null)
@@ -100,8 +100,17 @@ internal sealed class CashflowContext
     /// <summary>Yalnız bilinen olaylarla (düzenli kalemler + kartların bilinen tutarı; değişken harcama ve kart tahmini yok).</summary>
     public CashflowResult ProjectKnown(DateOnly until) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts.Select(a => a with { VariableDaily = 0 }).ToList(),
-            RecurringEvents(until).Concat(CardDues(until).Where(d => d.Known > 0).Select(d => new CashEvent(d.Due, d.PayerAccountId, -d.Known, "card", d.Text)))
-                .ToList(), Buffer, Parameters));
+            KnownEvents(until).ToList(), Buffer, Parameters));
+
+    /// <summary>Bilinen olaylar: düzenli kalemler + kartların bilinen tutarı.</summary>
+    public IEnumerable<CashEvent> KnownEvents(DateOnly until, bool incomes = true) =>
+        RecurringEvents(until).Where(e => incomes || e.Kind != "income")
+            .Concat(CardDues(until).Where(d => d.Known > 0).Select(d => new CashEvent(d.Due, d.PayerAccountId, -d.Known, "card", d.Text, 0, d.CardId, "card")));
+
+    /// <summary>Bilinen olaylarla, gelir hariç.</summary>
+    public CashflowResult ProjectKnownWithoutIncome(DateOnly until) =>
+        CashflowProjector.Project(new CashflowInput(Today, until, Accounts.Select(a => a with { VariableDaily = 0 }).ToList(),
+            KnownEvents(until, incomes: false).ToList(), Buffer, Parameters));
 
     public CashflowResult Project(DateOnly until, IEnumerable<CashEvent>? extra = null) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts,
@@ -178,6 +187,8 @@ internal static class CashflowData
         var firstCardRow = await db.CardTransactions.AsNoTracking().Where(m => cardIds.Contains(m.CardId))
             .GroupBy(m => m.CardId).Select(g => new { g.Key, First = g.Min(m => m.OccurredAt) }).ToDictionaryAsync(x => x.Key, x => x.First, ct);
 
+        // 08 taksit planı yoksa alışverişlerden türetilen (İP5-6 taksit takvimiyle aynı eşleme).
+        var derived = await Obligations.InstallmentMap.LoadAsync(db, cards, ct);
         var inputs = new List<CardForecastInput>();
         foreach (var c in cards)
         {
@@ -189,7 +200,9 @@ internal static class CashflowData
             if (est.Excluded > 0) notes.Add(string.Format(Tr, "{0}: {1} tek seferlik büyük alışveriş (aylık medyanın 3 katından büyük) ortalamaya girmedi.", c.Name, est.Excluded));
             inputs.Add(new CardForecastInput(c.Card.Id, c.Name, c.BankName, payers.TryGetValue(c.Card.Id, out var payer) && ids.Contains(payer) ? payer : null,
                 c.RemainingDebt, c.Statement?.DueDate, c.NextStatementDate!.Value, c.NextDueDate!.Value, c.OpenKnown, c.OpenKnownToday,
-                cardsOptions.CutoffInclusiveFor(c.Card.HhsKod), schedules.GetValueOrDefault(c.Card.Id) ?? [], est));
+                cardsOptions.CutoffInclusiveFor(c.Card.HhsKod),
+                schedules.GetValueOrDefault(c.Card.Id) ?? (derived.ByCard.GetValueOrDefault(c.Card.Id) ?? []).Where(m => m.Period >= 1)
+                    .GroupBy(m => m.Period).ToDictionary(g => g.Key, g => g.Sum(m => m.I.Amount)), est));
         }
 
         return new CashflowContext

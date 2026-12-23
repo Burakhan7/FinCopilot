@@ -438,7 +438,7 @@ Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım to
   - Personalar üzerinde: Mehmet'in kira artışından sonraki ayın tahmini.
 - Commit: `api: nakit akışı tahmini, günlük harcama limiti ve harcama simülasyonu`
 
-### İP5-6 · Taksit takvimi ve gelecek yükümlülükler
+### İP5-6 · Taksit takvimi ve gelecek yükümlülükler ✅
 - `get_installment_schedule(months = 12)`: `installments` tablosundan ay bazında toplam ve kart kırılımı. `installments` dolmuyorsa önce senkronun `extract_installments` adımını kontrol et; eksikse ekle.
 - `get_future_obligations(horizonDays)`: kart son ödemeleri + taksitler + düzenli giderler, tarih sıralı.
 - Endpoint'ler: `GET /installments/schedule`, `GET /obligations?days=`

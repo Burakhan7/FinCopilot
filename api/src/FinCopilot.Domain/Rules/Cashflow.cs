@@ -146,7 +146,10 @@ public sealed record CashAccount(Guid Id, string Name, string BankName, string H
 /// <param name="AccountId">Null: hesabı bilinmiyor ("dağıtılmamış").</param>
 /// <param name="Amount">Gelir artı, gider eksi.</param>
 /// <param name="Kind"><c>income</c>, <c>expense</c>, <c>card</c>, <c>simulated</c>.</param>
-public sealed record CashEvent(DateOnly Date, Guid? AccountId, decimal Amount, string Kind, string Label, decimal Estimated = 0);
+/// <param name="SourceId">Düzenli kalem ya da kart kimliği.</param>
+/// <param name="SourceType">Düzenli kalemde tipi (loan, rent…), kartta <c>card</c>.</param>
+public sealed record CashEvent(DateOnly Date, Guid? AccountId, decimal Amount, string Kind, string Label, decimal Estimated = 0,
+    Guid? SourceId = null, string? SourceType = null);
 
 public sealed record CashflowInput(
     DateOnly Today, DateOnly Until, IReadOnlyList<CashAccount> Accounts, IReadOnlyList<CashEvent> Events, decimal SafetyBuffer,
