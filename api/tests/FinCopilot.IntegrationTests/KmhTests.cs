@@ -44,17 +44,31 @@ public class KmhTests(ApiFactory factory)
         return (client, userId, accounts["A2"], accounts["A1"]);
     }
 
-    private static async Task<KmhAccountDto> KmhAsync(HttpClient client, Guid account) =>
-        (await client.GetFromJsonAsync<KmhOverviewDto>("/kmh"))!.Accounts.Single(a => a.AccountId == account);
+    private static async Task<KmhAccountDto> KmhAsync(HttpClient client, Guid account)
+    {
+        var o = (await client.GetFromJsonAsync<KmhOverviewDto>("/kmh"))!;
+        return o.InKmh.Concat(o.PastUse).Single(a => a.AccountId == account);
+    }
 
-    private async Task AddIncomeAsync(Guid account, decimal amount, DateTimeOffset at, string category)
+    private Task AddIncomeAsync(Guid account, decimal amount, DateTimeOffset at, string category) =>
+        AddRowAsync(account, amount, "A", at, "GELEN", null, CategoryCatalog.IdOf(category));
+
+    private async Task AddRowAsync(Guid account, decimal amount, string direction, DateTimeOffset at, string description, string? islTur, int? category)
     {
         await using var db = factory.CreateDbContext();
         db.Add(new Transaction
         {
-            Id = Guid.NewGuid(), AccountId = account, IslNo = "IN-" + Guid.NewGuid().ToString("N")[..8], Amount = amount, Currency = "TRY",
-            Direction = "A", OccurredAt = at, DescriptionRaw = "GELEN", CategoryId = CategoryCatalog.IdOf(category), CategorySource = "rule",
+            Id = Guid.NewGuid(), AccountId = account, IslNo = "T-" + Guid.NewGuid().ToString("N")[..8], Amount = amount, Currency = "TRY",
+            Direction = direction, OccurredAt = at, DescriptionRaw = description, IslTur = islTur, CategoryId = category,
+            CategorySource = category is null ? null : "rule",
         });
+        await db.SaveChangesAsync();
+    }
+
+    private async Task AddSnapshotAsync(Guid account, decimal balance, DateTimeOffset at)
+    {
+        await using var db = factory.CreateDbContext();
+        db.Add(new BalanceSnapshot { Id = Guid.NewGuid(), AccountId = account, BkyTtr = balance, ParaBirimi = "TRY", BkyZmn = at, Source = "sync" });
         await db.SaveChangesAsync();
     }
 
@@ -89,6 +103,70 @@ public class KmhTests(ApiFactory factory)
         Assert.Equal(r.RecommendationId, (await KmhAsync(client, kmh)).Rescue!.RecommendationId);
         await using var db = factory.CreateDbContext();
         Assert.Equal(1, await db.KmhRecommendations.CountAsync(x => x.AccountId == kmh));
+    }
+
+    [Fact]
+    public async Task Paid_interest_splits_current_and_past_accounts()
+    {
+        var (client, _, kmh, source) = await ConnectedUserAsync();
+        // A1 şu an artıda, iki ay önce bankanın faiz satırları var (14 ay önceki sayılmaz).
+        var twoMonths = DateTimeOffset.UtcNow.AddMonths(-2);
+        await AddRowAsync(source, 30m, "B", twoMonths, "KMH FAIZ TAHAKKUKU", "UCRET_KOMISYON_FAIZ", null);
+        await AddRowAsync(source, 4.5m, "B", twoMonths, "KMH FAIZ BSMV", "UCRET_KOMISYON_FAIZ", null);
+        await AddRowAsync(source, 4.5m, "B", twoMonths, "KMH FAIZ KKDF", "UCRET_KOMISYON_FAIZ", null);
+        await AddRowAsync(source, 99m, "B", DateTimeOffset.UtcNow.AddMonths(-14), "KMH FAIZ TAHAKKUKU", "UCRET_KOMISYON_FAIZ", null);
+
+        var o = (await client.GetFromJsonAsync<KmhOverviewDto>("/kmh"))!;
+        var now = Assert.Single(o.InKmh);
+        var past = Assert.Single(o.PastUse);
+        Assert.Equal((kmh, source), (now.AccountId, past.AccountId));
+        Assert.Equal(("bank", 30m, 9m, 39m), (past.Paid.Source, past.Paid.Interest, past.Paid.Taxes, past.Paid.Total));
+        // A2'de faiz satırı yok: gün sonu eksi bakiyelerinden tahmin.
+        Assert.Equal("estimate", now.Paid.Source);
+        Assert.True(now.Paid.Total > 0);
+        Assert.Equal(39m + now.Paid.Total, o.PaidTotal);
+        Assert.True(o.PaidIncludesEstimate);
+        Assert.Null(past.Rescue);
+    }
+
+    [Fact]
+    public async Task Changed_debt_updates_the_same_recommendation()
+    {
+        var (client, userId, kmh, _) = await ConnectedUserAsync();
+        var first = (await KmhAsync(client, kmh)).Rescue!;
+        await using (var db = factory.CreateDbContext())
+            Assert.Equal(20_000m, (await db.KmhRecommendations.SingleAsync(x => x.Id == first.RecommendationId)).SourceBalance);
+
+        // Borç %2 değişti: kayıt aynı kalır.
+        var t = DateTimeOffset.UtcNow.AddSeconds(1);
+        await AddRowAsync(kmh, 5m, "B", t, "MARKET", null, null);
+        await AddSnapshotAsync(kmh, -255m, t.AddSeconds(1));
+        Assert.Equal(first.RecommendationId, (await KmhAsync(client, kmh)).Rescue!.RecommendationId);
+        await using (var db = factory.CreateDbContext())
+        {
+            var r = await db.KmhRecommendations.SingleAsync(x => x.Id == first.RecommendationId);
+            Assert.Equal((250m, Gain, (DateTimeOffset?)null), (r.TransferAmount, r.ExpectedGain, r.UpdatedAt));
+        }
+
+        // Borç %60 arttı: aynı kimlikle tutarlar güncellenir, yeni kayıt açılmaz, pencere ilk gösterimden.
+        await AddRowAsync(kmh, 145m, "B", t.AddSeconds(2), "MARKET", null, null);
+        await AddSnapshotAsync(kmh, -400m, t.AddSeconds(3));
+        var second = (await KmhAsync(client, kmh)).Rescue!;
+        Assert.Equal(first.RecommendationId, second.RecommendationId);
+        Assert.Equal(400m, second.Transfer);
+        await using (var db = factory.CreateDbContext())
+        {
+            var r = await db.KmhRecommendations.SingleAsync(x => x.AccountId == kmh);
+            Assert.Equal((400m, 400m, second.Gain), (r.KmhDebt, r.TransferAmount, r.ExpectedGain));
+            Assert.NotNull(r.UpdatedAt);
+            Assert.True(r.ShownAt < r.UpdatedAt);
+        }
+
+        // Kazanç kaydının üst sınırı güncel öneri.
+        await AddIncomeAsync(kmh, 400m, DateTimeOffset.UtcNow.AddMinutes(1), "kendi-hesaplari-arasi");
+        Assert.Equal(1, await EvaluateAsync(userId));
+        await using (var db = factory.CreateDbContext())
+            Assert.Equal(second.Gain, (await db.SavingsEvents.SingleAsync(e => e.UserId == userId)).AmountSaved);
     }
 
     [Fact]
@@ -162,7 +240,9 @@ public class KmhTests(ApiFactory factory)
     [Fact]
     public async Task Requires_login_and_lists_nothing_without_accounts()
     {
-        Assert.Empty((await (await factory.RegisteredClientAsync()).GetFromJsonAsync<KmhOverviewDto>("/kmh"))!.Accounts);
+        var o = (await (await factory.RegisteredClientAsync()).GetFromJsonAsync<KmhOverviewDto>("/kmh"))!;
+        Assert.Empty(o.InKmh.Concat(o.PastUse));
+        Assert.Equal((0m, false), (o.PaidTotal, o.PaidIncludesEstimate));
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/kmh")).StatusCode);
     }
 }

@@ -27,8 +27,11 @@ public sealed class KmhOptions
     /// <summary>Öneriden sonra kazancın sayıldığı süre (gün).</summary>
     public int RecommendationWindowDays { get; set; } = 3;
 
-    /// <summary>Tahmin–tahakkuk karşılaştırmasının geriye bakış süresi (ay).</summary>
+    /// <summary>Tahmin–tahakkuk karşılaştırmasının ve ödenen faiz toplamının geriye bakış süresi (ay).</summary>
     public int HistoryMonths { get; set; } = 12;
+
+    /// <summary>Açık öneri tekrar gösterilirken KMH borcu ya da kaynak bakiye bundan fazla (göreli) değiştiyse tutarlar güncellenir.</summary>
+    public decimal RecommendationUpdateThreshold { get; set; } = 0.10m;
 }
 
 public sealed record KmhPeriodDto(
@@ -49,11 +52,20 @@ public sealed record KmhRescueDto(
 /// <param name="Balance">Güncel bakiye (eksi: KMH kullanımı).</param>
 /// <param name="Current">Bankanın son tahakkukundan bugüne işleyen tahmini faiz.</param>
 /// <param name="ApproximateReason">Geriye kurulan bakiye bankanın bakiye görüntüsüyle uyuşmadı (eksik hareket olabilir).</param>
+/// <summary>Son 12 ayda ödenen KMH faizi (faiz + BSMV + KKDF).</summary>
+/// <param name="Source"><c>bank</c>: bankanın faiz satırlarından; <c>estimate</c>: hesapta faiz satırı yok, gün sonu bakiyelerinden tahmin.</param>
+public sealed record KmhPaidDto(DateOnly From, DateOnly To, decimal Interest, decimal Taxes, decimal Total, string Source, bool Approximate);
+
 public sealed record KmhAccountDto(
     Guid AccountId, string BankName, string AccountName, decimal Balance, decimal KmhUsed, bool InKmh, KmhPeriodDto Current,
-    IReadOnlyList<KmhHistoryDto> History, KmhRescueDto? Rescue, string? ApproximateReason, string Explanation);
+    IReadOnlyList<KmhHistoryDto> History, KmhPaidDto Paid, KmhRescueDto? Rescue, string? ApproximateReason, string Explanation);
 
-public sealed record KmhOverviewDto(IReadOnlyList<KmhAccountDto> Accounts, string Formula, bool ParametersApproximate);
+/// <param name="InKmh">Şu an KMH'de olan hesaplar.</param>
+/// <param name="PastUse">Şu an KMH'de değil, son 12 ayda kullanılmış (gün sonunda eksi ya da faiz satırı).</param>
+/// <param name="PaidTotal">Bütün hesaplarda son 12 ayda ödenen KMH faizi; <paramref name="PaidIncludesEstimate"/> ise en az bir hesap tahmin.</param>
+public sealed record KmhOverviewDto(
+    IReadOnlyList<KmhAccountDto> InKmh, IReadOnlyList<KmhAccountDto> PastUse, decimal PaidTotal, bool PaidIncludesEstimate, string Formula,
+    bool ParametersApproximate);
 
 /// <summary>KMH kullanımı, tahmini faiz ve kurtarma önerisi; gösterilen aktarım önerisi kaydedilir (kazanç için).</summary>
 public sealed record GetKmhQuery(Guid UserId) : IRequest<KmhOverviewDto>;
@@ -160,14 +172,38 @@ public sealed class GetKmhHandler(
                 ? "Bu dönemde gün sonunda eksi bakiye yok; KMH faizi işlemiyor."
                 : string.Format(Tr, "{0:dd.MM.yyyy}'den bu yana {1} gün gün sonunda eksi bakiye (ortalama {2:N2} TL); tahmini faiz {3:N2} TL, vergilerle {4:N2} TL.",
                     current.From, current.NegativeDays, current.AverageNegative, current.Interest, current.Total);
-            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current), history, rescue, reason, explanation));
+            // Ödenen faiz: bankanın faiz satırları (son 12 ay); hesapta hiç faiz satırı yoksa aynı süre için gün sonu tahmini.
+            var paidFrom = today.AddMonths(-o.HistoryMonths).AddDays(1);
+            KmhPaidDto paid;
+            if (accruals.Count > 0)
+            {
+                var paidRows = accruals.Where(g => g.Key >= paidFrom).SelectMany(g => g).Where(r => r.Direction == "B").ToList();
+                var interest = paidRows.Where(r => !KmhData.IsAccrualTax(r.Description)).Sum(r => r.Amount);
+                var taxes = paidRows.Where(r => KmhData.IsAccrualTax(r.Description)).Sum(r => r.Amount);
+                paid = new KmhPaidDto(paidFrom, today, interest, taxes, interest + taxes, "bank", false);
+            }
+            else
+            {
+                var est = KmhCalculator.Estimate(eod, paidFrom, today, p, Approx(paidFrom, today));
+                paid = new KmhPaidDto(paidFrom, today, est.Interest, est.Taxes, est.Total, "estimate", est.Approximate);
+            }
+            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current), history, paid, rescue, reason, explanation));
         }
         await db.SaveChangesAsync(ct);
-        return new KmhOverviewDto(result, KmhCalculator.FormulaNote(p), p.IsApproximate);
+        return new KmhOverviewDto(result.Where(x => x.InKmh).ToList(), result.Where(x => !x.InKmh).ToList(), result.Sum(x => x.Paid.Total),
+            result.Any(x => x.Paid.Source == "estimate"), KmhCalculator.FormulaNote(p), p.IsApproximate);
     }
 
     private static KmhPeriodDto Dto(KmhPeriodEstimate e) =>
         new(e.From, e.To, e.NegativeDays, e.AverageNegative, e.MonthlyRate, e.Interest, e.Taxes, e.Total, e.Approximate);
+
+    private static bool Changed(decimal before, decimal after, KmhOptions o) =>
+        before == 0 ? after != 0 : Math.Abs(after - before) / Math.Abs(before) > o.RecommendationUpdateThreshold;
+
+    private Task<bool> TransferSinceAsync(Guid accountId, DateTimeOffset since, CancellationToken ct) =>
+        db.Transactions.AnyAsync(t => t.AccountId == accountId && t.Direction == "A" && t.OccurredAt >= since && t.CategoryId == OwnTransfer, ct);
+
+    private static readonly int OwnTransfer = CategoryCatalog.IdOf("kendi-hesaplari-arasi");
 
     private async Task<KmhRescueDto> RescueAsync(Guid userId, Guid accountId, string hhsKod, string bankName, string name, decimal debt,
         DateOnly today, DateTimeOffset now, FinancialParameters p, KmhOptions o, List<CardState> cardStates, CancellationToken ct)
@@ -187,7 +223,9 @@ public sealed class GetKmhHandler(
         Guid? id = null;
         if (plan.Kind == KmhRescueKind.Transfer)
         {
+            // Pencere ilk gösterimden sayılır; tekrar gösterimde kimlik aynı kalır.
             var windowStart = now.AddDays(-o.RecommendationWindowDays);
+            var sourceBalance = sources.Where(s => s.AccountId != accountId && s.KmhUsed == 0 && s.Balance > 0).Sum(s => s.Balance);
             var open = await db.KmhRecommendations.Where(r => r.AccountId == accountId && r.Status == KmhRecommendationStatus.Open && r.ShownAt >= windowStart)
                 .OrderByDescending(r => r.ShownAt).FirstOrDefaultAsync(ct);
             if (open is null)
@@ -195,9 +233,16 @@ public sealed class GetKmhHandler(
                 open = new KmhRecommendation
                 {
                     Id = Guid.NewGuid(), UserId = userId, AccountId = accountId, ShownAt = now, KmhDebt = debt, TransferAmount = plan.Transfer,
-                    HorizonDate = plan.Horizon, Days = plan.Days, ExpectedGain = plan.Gain,
+                    HorizonDate = plan.Horizon, Days = plan.Days, ExpectedGain = plan.Gain, SourceBalance = sourceBalance,
                 };
                 db.KmhRecommendations.Add(open);
+            }
+            else if ((Changed(open.KmhDebt, debt, o) || Changed(open.SourceBalance, sourceBalance, o))
+                     && !await TransferSinceAsync(accountId, open.ShownAt, ct))
+            {
+                // Kazanç kaydının üst sınırı güncel öneri; öneriye uyan aktarım geldiyse tutar değişmez (borcun azalması kazancı küçültmesin).
+                (open.KmhDebt, open.TransferAmount, open.HorizonDate, open.Days, open.ExpectedGain, open.SourceBalance, open.UpdatedAt) =
+                    (debt, plan.Transfer, plan.Horizon, plan.Days, plan.Gain, sourceBalance, now);
             }
             id = open.Id;
         }

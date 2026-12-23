@@ -48,6 +48,10 @@ public class KmhRecommendation
     public DateOnly HorizonDate { get; set; }
     public int Days { get; set; }
     public decimal ExpectedGain { get; set; }
+    /// <summary>Gösterimdeki kaynak hesapların toplam bakiyesi; borç ya da bu %10'dan fazla değişince tutarlar güncellenir.</summary>
+    public decimal SourceBalance { get; set; }
+    /// <summary>Tutarların son güncellenmesi (pencere <see cref="ShownAt"/>'tan sayılır, değişmez).</summary>
+    public DateTimeOffset? UpdatedAt { get; set; }
     /// <summary><see cref="KmhRecommendationStatus"/></summary>
     public string Status { get; set; } = KmhRecommendationStatus.Open;
     public Guid? SavingsEventId { get; set; }

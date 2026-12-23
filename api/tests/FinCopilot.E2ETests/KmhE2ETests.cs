@@ -29,7 +29,11 @@ public class KmhE2ETests(E2EEnvironment env)
             await env.WaitForEnrichmentAsync(await db.Consents.Where(c => c.Id == started.ConsentId).Select(c => c.UserId).SingleAsync());
 
         var kmh = (await user.Api.GetFromJsonAsync<KmhOverviewDto>("/kmh"))!;
-        var account = Assert.Single(kmh.Accounts, a => a.History.Count > 0);
+        var account = Assert.Single(kmh.InKmh.Concat(kmh.PastUse), a => a.History.Count > 0);
+        // Ödenen faiz bankanın faiz satırlarından: son 12 aydaki tahakkukların toplamı.
+        Assert.Equal("bank", account.Paid.Source);
+        Assert.Equal(account.History.Where(h => h.Estimate.To >= account.Paid.From).Sum(h => h.Actual ?? 0), account.Paid.Total);
+        Assert.True(kmh.PaidTotal >= account.Paid.Total);
         Assert.Null(account.ApproximateReason);
         var months = account.History.Where(h => h.Actual is not null).ToList();
         Assert.True(months.Count >= 3, $"tahakkuklu ay {months.Count}");

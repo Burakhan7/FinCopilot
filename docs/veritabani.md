@@ -271,7 +271,7 @@ erDiagram
 | Tablo | Sütunlar | Not |
 |---|---|---|
 | `alerts` | id, user_id, type, severity, title, payload (JSON), dedupe_key, created_at, sent_at, read_at · **UK** (user_id, dedupe_key) | Aynı uyarı iki kez gitmez. İlk tip: `consent_expiring` (dedupe `consent_expiring:{consentId}`, 7 gün kala) |
-| `kmh_recommendations` | id, user_id, account_id (FK cascade), shown_at, kmh_debt, transfer_amount, horizon_date, days, expected_gain, status (open/realized/expired), savings_event_id, alert_id, closed_at | Gösterilen KMH aktarım önerisi; kazanç yalnız öneriye uyan kapanışta (İP5-4) |
+| `kmh_recommendations` | id, user_id, account_id (FK cascade), shown_at, kmh_debt, transfer_amount, horizon_date, days, expected_gain, source_balance, updated_at, status (open/realized/expired), savings_event_id, alert_id, closed_at | Gösterilen KMH aktarım önerisi; kazanç yalnız öneriye uyan kapanışta (İP5-4); tekrar gösterimde borç ya da kaynak bakiye > %10 değiştiyse aynı kayıtta tutarlar güncellenir, pencere `shown_at`'tan |
 | `savings_events` | id, user_id, type (kmh/late_fee/interest/subscription/card_float/fee), amount_saved, alert_id, evidence (JSON), detected_at | Kazanç sayacı |
 | `goals` | id, user_id, name, target_amount, target_date, created_at | F2 |
 
