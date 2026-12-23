@@ -106,7 +106,7 @@ public class AlertTests(ApiFactory factory)
         var a = Assert.Single(await AlertsAsync(u.UserId, AlertType.KmhInUse));
         var k = await KmhAsync(u.Client, u.A2);
         Assert.NotEqual(KmhRescueKind.Transfer, k.Rescue!.Kind);
-        Assert.Equal(AlertRules.Kmh(false, k.Current.NegativeDays, k.Current.Total, O), a.Severity);
+        Assert.Equal(AlertRules.Kmh(false, k.NegativeStreakDays, k.Current.Total, O), a.Severity);
         Assert.Contains("KMH'de: 250,00 TL", a.Title);
 
         // Kaynak sonradan oluşur (A1'e para geldi): öneri bağlanır, uyarı "aksiyon alınabilir" olarak bir kademe yükselir.

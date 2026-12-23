@@ -105,6 +105,32 @@ public class AlertLifecycleTests
         Assert.Equal(AlertSeverity.Warning, AlertRules.Negative(true, -500m, O));
         Assert.Equal(AlertSeverity.Critical, AlertRules.Negative(true, -6_000m, O));
         Assert.Equal(AlertSeverity.Info, AlertRules.Negative(false, -6_000m, O));
+        // KMH'si olmayan hesapta bilinen ödeme bakiyeyi aşıyor: tutardan bağımsız critical
+        Assert.Equal(AlertSeverity.Critical, AlertRules.Negative(true, -10m, O, "payment_failure"));
+        Assert.Equal(AlertSeverity.Info, AlertRules.Negative(false, -10m, O, "trend"));
+    }
+
+    [Fact]
+    public void Kmh_escalates_on_the_8th_day_of_the_current_negative_streak_even_after_an_accrual()
+    {
+        // 25.01'de eksiye düşer (−2.000), 01.02'de bankanın faiz satırı (−30) gelir; seri faiz satırıyla bölünmez.
+        DateTimeOffset At(int month, int day, int hour) => KmhCalculator.StartOf(new DateOnly(2027, month, day)).AddHours(hour);
+        var moves = new List<BalanceMove>
+        {
+            new(Guid.NewGuid(), At(1, 25, 12), -3_000m, false),
+            new(Guid.NewGuid(), At(2, 1, 2), -30m, true),
+        };
+        int Streak(DateOnly today)
+        {
+            var anchor = KmhCalculator.BalanceAt(-2_030m, At(2, 1, 23), moves, KmhCalculator.StartOf(today.AddDays(1)).AddTicks(-1));
+            var eod = KmhCalculator.EndOfDay(anchor, KmhCalculator.StartOf(today.AddDays(1)).AddTicks(-1), moves, new DateOnly(2027, 1, 1), today);
+            return KmhCalculator.NegativeStreak(eod, today);
+        }
+
+        Assert.Equal(7, Streak(new DateOnly(2027, 1, 31)));
+        Assert.Equal(AlertSeverity.Info, AlertRules.Kmh(false, 7, 20m, O));
+        Assert.Equal(8, Streak(new DateOnly(2027, 2, 1)));
+        Assert.Equal(AlertSeverity.Warning, AlertRules.Kmh(false, 8, 20m, O));
     }
 
     [Fact]

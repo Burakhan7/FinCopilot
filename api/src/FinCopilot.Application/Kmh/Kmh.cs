@@ -56,9 +56,11 @@ public sealed record KmhRescueDto(
 /// <param name="Source"><c>bank</c>: bankanın faiz satırlarından; <c>estimate</c>: hesapta faiz satırı yok, gün sonu bakiyelerinden tahmin.</param>
 public sealed record KmhPaidDto(DateOnly From, DateOnly To, decimal Interest, decimal Taxes, decimal Total, string Source, bool Approximate);
 
+/// <param name="NegativeStreakDays">Bugünle biten kesintisiz eksi gün sayısı (gün sonu bakiyesiyle; faiz satırı bölmez).</param>
 public sealed record KmhAccountDto(
     Guid AccountId, string BankName, string AccountName, decimal Balance, decimal KmhUsed, bool InKmh, KmhPeriodDto Current,
-    IReadOnlyList<KmhHistoryDto> History, KmhPaidDto Paid, KmhRescueDto? Rescue, string? ApproximateReason, string Explanation);
+    IReadOnlyList<KmhHistoryDto> History, KmhPaidDto Paid, KmhRescueDto? Rescue, string? ApproximateReason, string Explanation,
+    int NegativeStreakDays = 0);
 
 /// <param name="InKmh">Şu an KMH'de olan hesaplar.</param>
 /// <param name="PastUse">Şu an KMH'de değil, son 12 ayda kullanılmış (gün sonunda eksi ya da faiz satırı).</param>
@@ -206,7 +208,8 @@ public sealed class GetKmhHandler(
                 var est = KmhCalculator.Estimate(eod, paidFrom, today, p, Approx(paidFrom, today));
                 paid = new KmhPaidDto(paidFrom, today, est.Interest, est.Taxes, est.Total, "estimate", est.Approximate);
             }
-            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current), history, paid, rescue, reason, explanation));
+            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current), history, paid, rescue, reason, explanation,
+                KmhCalculator.NegativeStreak(eod, today)));
         }
         await db.SaveChangesAsync(ct);
         return new KmhOverviewDto(result.Where(x => x.InKmh).ToList(), result.Where(x => !x.InKmh).ToList(), result.Sum(x => x.Paid.Total),

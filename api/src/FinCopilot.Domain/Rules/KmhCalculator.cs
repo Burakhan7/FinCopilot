@@ -68,6 +68,14 @@ public static class KmhCalculator
         return result;
     }
 
+    /// <summary>Bugünle biten kesintisiz eksi gün serisi (gün sonu bakiyesiyle; bugün eksi değilse 0). Faiz satırı seriyi bölmez.</summary>
+    public static int NegativeStreak(IReadOnlyDictionary<DateOnly, decimal> endOfDay, DateOnly today)
+    {
+        var n = 0;
+        for (var d = today; endOfDay.TryGetValue(d, out var b) && b < 0; d = d.AddDays(-1)) n++;
+        return n;
+    }
+
     public static IReadOnlyList<CheckpointResult> Check(
         decimal anchor, DateTimeOffset anchorAt, IReadOnlyList<BalanceMove> moves, IEnumerable<BalanceCheckpoint> checkpoints) =>
         checkpoints.Select(c =>

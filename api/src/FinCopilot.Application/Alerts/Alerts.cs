@@ -35,7 +35,7 @@ public sealed class AlertsOptions
     /// <summary>Bilinen olaylarla en düşük bakiye bundan daha eksiyse critical (TL).</summary>
     public decimal CriticalNegativeAmount { get; set; } = 5_000m;
 
-    /// <summary>KMH'de bu kadar günden fazla (gün sonu eksi) ya da birikmiş tahmini faiz <see cref="KmhEscalationInterest"/>'i aşınca bir kez yükselir.</summary>
+    /// <summary>Kesintisiz eksi gün serisi (gün sonu bakiyesiyle) bundan uzunsa ya da birikmiş tahmini faiz <see cref="KmhEscalationInterest"/>'i aşınca bir kez yükselir.</summary>
     public int KmhEscalationDays { get; set; } = 7;
 
     public decimal KmhEscalationInterest { get; set; } = 100m;
@@ -111,9 +111,14 @@ public static class AlertRules
         return s is null ? null : daysLeft <= 1 ? AlertSeverity.Raise(s) : s;
     }
 
-    /// <summary>Bilinen olaylarla eksi → warning (en düşük çok eksiyse critical); yalnız tam tahminde → info (trend).</summary>
-    public static string Negative(bool known, decimal lowest, AlertsOptions o) =>
-        !known ? AlertSeverity.Info : lowest < -o.CriticalNegativeAmount ? AlertSeverity.Critical : AlertSeverity.Warning;
+    /// <summary>
+    /// Bilinen olaylarla eksi → warning (en düşük çok eksiyse critical); KMH'si olmayan hesapta bilinen ödeme bakiyeyi aşıyorsa
+    /// (<c>payment_failure</c>) tutardan bağımsız critical; yalnız tam tahminde → info (trend).
+    /// </summary>
+    public static string Negative(bool known, decimal lowest, AlertsOptions o, string? subtype = null) =>
+        !known ? AlertSeverity.Info
+        : subtype == "payment_failure" || lowest < -o.CriticalNegativeAmount ? AlertSeverity.Critical
+        : AlertSeverity.Warning;
 
     /// <summary>Aktarım önerisi varsa warning, yoksa (küçük KMH, kaynak yok) info; uzun ya da pahalı KMH bir kademe yükseltir.</summary>
     public static string Kmh(bool actionable, int negativeDays, decimal interest, AlertsOptions o)
@@ -222,7 +227,7 @@ public sealed class AlertEvaluator(
             var title = isKnown
                 ? string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor", name, first)
                 : string.Format(Tr, "Bu hızla harcarsan {0} {1:dd.MM.yyyy}'de eksiye düşebilir", name, first);
-            return new AlertCandidate(AlertType.NegativeForecast, key, subtype, AlertRules.Negative(isKnown, lowest, o), title, Payload(new
+            return new AlertCandidate(AlertType.NegativeForecast, key, subtype, AlertRules.Negative(isKnown, lowest, o, subtype), title, Payload(new
             {
                 subtype, firstNegative = first, lowest, lowestDate, basis = isKnown ? "known" : "trend", text,
                 transfers = transfers.Select(t => new { t.AccountId, t.Before, t.Amount, t.Shortfall, steps = t.Steps.Select(s => s.Text), t.Text }),
@@ -256,13 +261,13 @@ public sealed class AlertEvaluator(
         foreach (var a in kmh.InKmh.Where(a => a.Balance < 0))
         {
             var actionable = a.Rescue is { Kind: KmhRescueKind.Transfer };
-            var severity = AlertRules.Kmh(actionable, a.Current.NegativeDays, a.Current.Total, o);
+            var severity = AlertRules.Kmh(actionable, a.NegativeStreakDays, a.Current.Total, o);
             var title = string.Format(Tr, "{0} {1} hesabı KMH'de: {2:N2} TL", a.BankName, a.AccountName, -a.Balance)
                         + (actionable ? string.Format(Tr, " — aktarımla {0:N2} TL faizden kurtulabilirsin", a.Rescue!.Gain) : "");
             result.Add(new AlertCandidate(AlertType.KmhInUse, $"{AlertType.KmhInUse}:{a.AccountId}", actionable ? "actionable" : null, severity, title,
                 Payload(new
                 {
-                    accountId = a.AccountId, debt = -a.Balance, negativeDays = a.Current.NegativeDays, interest = a.Current.Total,
+                    accountId = a.AccountId, debt = -a.Balance, negativeDays = a.NegativeStreakDays, interest = a.Current.Total,
                     rescue = a.Rescue is { } r ? new { r.Kind, r.RecommendationId, r.Transfer, r.Gain, r.Horizon, steps = r.Steps.Select(s => s.Text), r.Explanation } : null,
                     explanation = a.Explanation,
                 }), actionable ? a.Rescue!.RecommendationId : null));
