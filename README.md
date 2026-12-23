@@ -94,6 +94,8 @@ Spesifikasyondan henüz doğrulanamayan ve varsayımla ilerlenen noktalar:
 - **Gecikme faizi tahmini (İP5-3):** asgarinin ödenmeyen kısmına gecikme faizi (`card_late_*` kademesi) son ödemeden sonraki kesime kadar + BSMV/KKDF varsayıldı. Bankanın hesap yöntemi doğrulanmalı.
 - **KMH faiz gün sayımı (İP5-4):** tahmin aylık oran / 30 × gün sonu eksi bakiye (Mock'la aynı); banka gün/365 × yıllık oran ya da başka bir sayım kullanabilir. Faizin gün sonu bakiyesine mi, gün içi en düşük bakiyeye mi işlediği ve tahakkuk günü (Mock: ay sonu; tahakkuk satırı yoksa dönem ay başından sayılır) doğrulanmalı.
 - **KMH tahakkuk satırı (İP5-4):** bankanın faiz satırı `islTur=UCRET_KOMISYON_FAIZ` + açıklamada FAİZ, vergi satırları BSMV/KKDF sözcüğüyle tanınıyor (Mock kalıbı); gerçek bankanın açıklama kalıbı doğrulanmalı.
+- **Taksitte vade farkı (İP5-5):** simülasyonda taksitli harcamanın toplam tutarı kullanıcıdan alınır (vade farkı dahil); bankaların taksitli alışverişte vade farkı uygulayıp uygulamadığı ve 08/09'da nasıl göründüğü bilinmiyor, otomatik vade farkı eklenmez.
+- **KMH limiti olan hesap (İP5-5):** hesabın eksiye düşebileceği (KMH'si olduğu) `hspTip=KREDILI_MEVDUAT_HESABI` ya da bakiye yanıtında `krdHsp` gelmesinden çıkarılır; KMH limitinin tutarı ÖHVPS bakiye yanıtında yok, limit aşımı tahmin edilmez. KMH'si olmayan hesapta eksi bakiye "ödeme başarısız olabilir" diye gösterilir.
 - **v2.0.1 farkları:** Sitede v2.0.1 yayınlanmış; v2.0.0 ile farkları kontrol edilmeli.
 
 ## Not

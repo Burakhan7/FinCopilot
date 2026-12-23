@@ -82,7 +82,8 @@ public static class CardRecommender
 
     private static bool Belongs(DateOnly date, DateOnly statement, bool inclusive) => inclusive ? date <= statement : date < statement;
 
-    private static DateOnly AddMonths(DateOnly from, int months, int day)
+    /// <summary>Ay ekler, günü ay sonuna kırpar (31 → 30/28).</summary>
+    public static DateOnly AddMonths(DateOnly from, int months, int day)
     {
         var m = new DateOnly(from.Year, from.Month, 1).AddMonths(months);
         return m.AddDays(Math.Min(day, DateTime.DaysInMonth(m.Year, m.Month)) - 1);

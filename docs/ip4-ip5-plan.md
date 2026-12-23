@@ -413,7 +413,8 @@ Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım to
 - Test: Ayşe ya da Mehmet personasındaki KMH dönemi altın senaryo; tam 0 bakiye; transfer kaynağı yok; tampon kuralı.
 - Commit: `api: KMH kullanım tespiti ve kurtarma önerisi`
 
-### İP5-5 · Nakit akışı tahmini (İP4-1 ve İP4-5'e bağlı)
+### İP5-5 · Nakit akışı tahmini (İP4-1 ve İP4-5'e bağlı) ✅
+> 23.12.2026: kararlar CLAUDE.md İP5-5 satırında (kart ekstresi medyanla, hesap başına kırılım + dağıtılmamış, önleyici aktarım, maaş günü sırası, simülasyon kartı ve 12 aylık özet).
 - `forecast_cashflow(horizonDays = 30|60|90)`:
   - Başlangıç: TRY vadesiz hesapların güncel bakiyeleri toplamı (KMH limiti hariç; KMH ayrıca gösterilir).
   - Olaylar:

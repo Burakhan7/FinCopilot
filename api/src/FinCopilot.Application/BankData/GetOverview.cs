@@ -1,4 +1,8 @@
 using FinCopilot.Application.Abstractions;
+using FinCopilot.Application.Cards;
+using FinCopilot.Application.Forecast;
+using FinCopilot.Application.Rules;
+using Microsoft.Extensions.Options;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using MediatR;
@@ -43,7 +47,11 @@ public sealed record OverviewDto(
     decimal KmhUsed,
     decimal CardDebt,
     IReadOnlyList<UpcomingPaymentDto> UpcomingPayments,
-    IReadOnlyList<RecentTransactionDto> RecentTransactions);
+    IReadOnlyList<RecentTransactionDto> RecentTransactions,
+    DailyLimitDto? DailyLimit = null);
+
+/// <summary>Günlük harcama limiti (İP5-5, <c>GET /safe-to-spend</c>'in özeti); TL hesap yoksa null.</summary>
+public sealed record DailyLimitDto(decimal DailyLimit, decimal SpentToday, decimal RemainingToday, DateOnly Until, decimal Deficit, string Explanation);
 
 /// <summary>
 /// Ana sayfa özeti; docs/backend-fonksiyon-listesi.md get_financial_overview'ın ilk alt kümesi
@@ -51,7 +59,9 @@ public sealed record OverviewDto(
 /// </summary>
 public sealed record GetOverviewQuery(Guid UserId, int RecentCount = 10) : IRequest<OverviewDto>;
 
-public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : IRequestHandler<GetOverviewQuery, OverviewDto>
+public sealed class GetOverviewHandler(
+    IAppDbContext db, TimeProvider clock, IFinancialParameterProvider parameters, IOptions<CardsOptions> cards, IOptions<ForecastOptions> forecast)
+    : IRequestHandler<GetOverviewQuery, OverviewDto>
 {
     public async Task<OverviewDto> Handle(GetOverviewQuery request, CancellationToken ct)
     {
@@ -90,7 +100,18 @@ public sealed class GetOverviewHandler(IAppDbContext db, TimeProvider clock) : I
                 .OrderBy(s => s.DueDate)
                 .Select(s => new UpcomingPaymentDto(s.BankName, s.UrunAdi ?? "Kredi kartı", s.SonNo, s.DueDate, s.PeriodDebt, s.MinPayment))
                 .ToList(),
-            await RecentAsync(request.UserId, request.RecentCount, ct));
+            await RecentAsync(request.UserId, request.RecentCount, ct),
+            await DailyLimitAsync(request.UserId, ct));
+    }
+
+    private async Task<DailyLimitDto?> DailyLimitAsync(Guid userId, CancellationToken ct)
+    {
+        var today = CashflowData.Today(clock);
+        var p = await parameters.GetForUserAsync(userId, today, ct);
+        var c = await CashflowData.LoadAsync(db, userId, today, p, cards.Value, forecast.Value, ct);
+        if (c.Accounts.Count == 0) return null;
+        var s = c.SafeToSpend();
+        return new DailyLimitDto(s.DailyLimit, s.SpentToday, s.RemainingToday, s.Until, s.Deficit, s.Explanation);
     }
 
     /// <summary>Hesap ve kredi kartı hareketleri birlikte, en yeniden eskiye (banka kartı harcamaları hesap hareketinde).</summary>
