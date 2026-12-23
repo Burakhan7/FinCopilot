@@ -71,6 +71,7 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
     {
         b.HasKey(x => x.UserId);
         b.Property(x => x.Timezone).HasMaxLength(64);
+        b.Property(x => x.DisabledAlertTypes).HasMaxLength(400);
         b.Property(x => x.KmhRate).HasPrecision(9, 6);
         b.Property(x => x.CardInterestRate).HasPrecision(9, 6);
         b.Property(x => x.LateInterestRate).HasPrecision(9, 6);

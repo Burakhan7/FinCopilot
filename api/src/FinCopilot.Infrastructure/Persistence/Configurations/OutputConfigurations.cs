@@ -15,8 +15,14 @@ internal sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         b.Property(x => x.Title).HasMaxLength(200);
         b.Property(x => x.Payload).HasColumnType("nvarchar(max)");
         b.Property(x => x.DedupeKey).HasMaxLength(200);
+        b.Property(x => x.GroupKey).HasMaxLength(190);
+        b.Property(x => x.Subtype).HasMaxLength(32);
+        b.ToTable(t => t.HasCheckConstraint("ck_alerts_severity", "[severity] IN ('info','warning','critical')"));
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.UserId, x.DedupeKey }).IsUnique();
+        // Bir olay anahtarında en çok bir açık uyarı.
+        b.HasIndex(x => new { x.UserId, x.GroupKey }).IsUnique().HasFilter("[group_key] IS NOT NULL AND [resolved_at] IS NULL");
+        b.HasIndex(x => new { x.UserId, x.ResolvedAt });
     }
 }
 

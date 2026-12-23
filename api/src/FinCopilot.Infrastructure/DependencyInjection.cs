@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddOptions<MatchingOptions>().Bind(configuration.GetSection(MatchingOptions.SectionName));
         services.AddOptions<EnrichmentOptions>().Bind(configuration.GetSection(EnrichmentOptions.SectionName));
         services.AddOptions<Application.Kmh.KmhOptions>().Bind(configuration.GetSection(Application.Kmh.KmhOptions.SectionName));
+        services.AddOptions<Application.Alerts.AlertsOptions>().Bind(configuration.GetSection(Application.Alerts.AlertsOptions.SectionName));
         services.AddOptions<Application.Forecast.ForecastOptions>().Bind(configuration.GetSection(Application.Forecast.ForecastOptions.SectionName));
         services.AddOptions<Application.Cards.CardsOptions>().Bind(configuration.GetSection(Application.Cards.CardsOptions.SectionName));
         services.AddOptions<Application.Recurring.RecurringOptions>().Bind(configuration.GetSection(Application.Recurring.RecurringOptions.SectionName));
@@ -85,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<SyncJobs>();
         services.AddScoped<EventJobs>();
         services.AddScoped<MaintenanceJobs>();
+        services.AddScoped<AlertJobs>();
         services.AddScoped<EnrichmentJobs>();
         services.AddSingleton<ISyncJobScheduler, HangfireSyncJobScheduler>();
 
@@ -104,6 +106,7 @@ public static class DependencyInjection
             j => j.EnsureSubscriptionsAsync(CancellationToken.None), MaintenanceJobs.EnsureSubscriptionsCron, options);
         recurring.AddOrUpdate<MaintenanceJobs>(MaintenanceJobs.ConsentMaintenanceId,
             j => j.ConsentMaintenanceAsync(CancellationToken.None), MaintenanceJobs.ConsentMaintenanceCron, options);
+        recurring.AddOrUpdate<AlertJobs>(AlertJobs.DailyId, j => j.DailyAsync(CancellationToken.None), AlertJobs.DailyCron, options);
 
         services.GetRequiredService<IBackgroundJobClient>()
             .Enqueue<MaintenanceJobs>(j => j.EnsureSubscriptionsAsync(CancellationToken.None));

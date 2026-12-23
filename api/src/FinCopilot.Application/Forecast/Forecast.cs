@@ -97,6 +97,12 @@ internal sealed class CashflowContext
         return SafeToSpendCalculator.Compute(Today, payday, Cash + SpentTodayAccount, reserved, Buffer, SpentTodayAccount + SpentTodayCard);
     }
 
+    /// <summary>Yalnız bilinen olaylarla (düzenli kalemler + kartların bilinen tutarı; değişken harcama ve kart tahmini yok).</summary>
+    public CashflowResult ProjectKnown(DateOnly until) =>
+        CashflowProjector.Project(new CashflowInput(Today, until, Accounts.Select(a => a with { VariableDaily = 0 }).ToList(),
+            RecurringEvents(until).Concat(CardDues(until).Where(d => d.Known > 0).Select(d => new CashEvent(d.Due, d.PayerAccountId, -d.Known, "card", d.Text)))
+                .ToList(), Buffer, Parameters));
+
     public CashflowResult Project(DateOnly until, IEnumerable<CashEvent>? extra = null) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts,
             RecurringEvents(until).Concat(CardDues(until).Select(EventOf)).Concat(extra ?? []).ToList(), Buffer, Parameters));

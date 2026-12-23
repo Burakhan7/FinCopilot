@@ -444,7 +444,8 @@ Satır kümesi `SpendingScope`'tan; test: liste harcama toplamı = dağılım to
 - Endpoint'ler: `GET /installments/schedule`, `GET /obligations?days=`
 - Commit: `api: taksit takvimi ve gelecek yükümlülükler`
 
-### İP5-7 · Uyarı kuralları (K13)
+### İP5-7 · Uyarı kuralları (K13) ✅
+> 23.12.2026: kararlar CLAUDE.md İP5-7 satırında (olay bazlı yaşam döngüsü, gidip gelme koruması, yükselme, bilinen/trend ayrımı, beş uyarı tipi).
 - `AlertRuleEvaluator` (Worker, senkrondan sonra ve her gün 08:00 TR):
   - `card_due_insufficient`: son ödemeye ≤ 3 gün kaldı ve uygun hesaplardaki bakiye < dönem borcu.
   - `negative_forecast`: tahmin 7 gün içinde eksi.

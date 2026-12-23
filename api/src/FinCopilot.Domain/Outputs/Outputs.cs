@@ -4,6 +4,22 @@ public static class AlertType
 {
     /// <summary>Banka bağlantısının (rızanın) süresi yakında doluyor.</summary>
     public const string ConsentExpiring = "consent_expiring";
+
+    // İP5-7 (K13): olay bazlı, koşul kalkınca çözülen uyarılar.
+    public const string CardDueInsufficient = "card_due_insufficient", NegativeForecast = "negative_forecast", KmhInUse = "kmh_in_use",
+        SubscriptionPriceIncrease = "subscription_price_increase", SalaryMissing = "salary_missing";
+
+    public static readonly string[] Evaluated = [CardDueInsufficient, NegativeForecast, KmhInUse, SubscriptionPriceIncrease, SalaryMissing];
+}
+
+public static class AlertSeverity
+{
+    public const string Info = "info", Warning = "warning", Critical = "critical";
+    private static readonly string[] Order = [Info, Warning, Critical];
+
+    public static int Rank(string s) => Math.Max(0, Array.IndexOf(Order, s));
+    public static string Of(int rank) => Order[Math.Clamp(rank, 0, Order.Length - 1)];
+    public static string Raise(string s, int by = 1) => Of(Rank(s) + by);
 }
 
 public class Alert
@@ -16,7 +32,19 @@ public class Alert
     public required string Payload { get; set; }
     /// <summary>Aynı uyarının iki kez gitmemesi için (user_id, dedupe_key) tekil.</summary>
     public required string DedupeKey { get; set; }
+    /// <summary>Olay anahtarı (İP5-7): açık uyarılar arasında tekil; çözülüp yeniden oluşursa yeni kayıt (<see cref="DedupeKey"/> = anahtar#sıra).</summary>
+    public string? GroupKey { get; set; }
+    /// <summary>Alt tip (ör. negative_forecast: total, kmh_risk, payment_failure, trend).</summary>
+    public string? Subtype { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+    /// <summary>Koşulun en son görüldüğü değerlendirme.</summary>
+    public DateTimeOffset? LastSeenAt { get; set; }
+    /// <summary>Koşulun ardışık görülmediği değerlendirme sayısı (gidip gelme koruması).</summary>
+    public int MissedCount { get; set; }
+    /// <summary>Aynı uyarı içinde şiddet yükseldi (İP8 push yalnız yeni uyarıda ve yükselmede).</summary>
+    public DateTimeOffset? EscalatedAt { get; set; }
+    public DateTimeOffset? ResolvedAt { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
 }

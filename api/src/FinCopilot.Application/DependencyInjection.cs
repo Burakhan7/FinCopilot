@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<MatchingPipeline>();
         services.AddScoped<Recurring.RecurringItemWriter>();
         services.AddScoped<Kmh.KmhSavingsEvaluator>();
+        services.AddScoped<Alerts.AlertEvaluator>();
         services.AddScoped<EnrichmentPipeline>();
 
         return services;

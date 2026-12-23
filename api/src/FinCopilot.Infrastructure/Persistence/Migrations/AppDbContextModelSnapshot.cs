@@ -14200,6 +14200,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("card_interest_rate");
 
+                    b.Property<string>("DisabledAlertTypes")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("disabled_alert_types");
+
                     b.Property<decimal?>("KmhRate")
                         .HasPrecision(9, 6)
                         .HasColumnType("decimal(9,6)")
@@ -14258,6 +14263,23 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("dedupe_key");
 
+                    b.Property<DateTimeOffset?>("EscalatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("escalated_at");
+
+                    b.Property<string>("GroupKey")
+                        .HasMaxLength(190)
+                        .HasColumnType("nvarchar(190)")
+                        .HasColumnName("group_key");
+
+                    b.Property<DateTimeOffset?>("LastSeenAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<int>("MissedCount")
+                        .HasColumnType("int")
+                        .HasColumnName("missed_count");
+
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -14268,6 +14290,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("read_at");
 
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("resolved_at");
+
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("sent_at");
@@ -14277,6 +14303,11 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
                         .HasColumnName("severity");
+
+                    b.Property<string>("Subtype")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("subtype");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -14290,6 +14321,10 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("type");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
@@ -14301,9 +14336,19 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_alerts_user_id_dedupe_key");
 
+                    b.HasIndex("UserId", "GroupKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_alerts_user_id_group_key")
+                        .HasFilter("[group_key] IS NOT NULL AND [resolved_at] IS NULL");
+
+                    b.HasIndex("UserId", "ResolvedAt")
+                        .HasDatabaseName("ix_alerts_user_id_resolved_at");
+
                     b.ToTable("alerts", t =>
                         {
                             t.HasCheckConstraint("ck_alerts_payload_json", "ISJSON([payload]) = 1");
+
+                            t.HasCheckConstraint("ck_alerts_severity", "[severity] IN ('info','warning','critical')");
                         });
                 });
 

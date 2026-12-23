@@ -78,6 +78,8 @@ public class UserSettings
     public decimal? LateInterestRate { get; set; }
     /// <summary>Güvenli harcama hesabında elde kalması gereken tutar (K14).</summary>
     public decimal SafetyBuffer { get; set; } = DefaultSafetyBuffer;
+    /// <summary>Kullanıcının kapattığı uyarı tipleri, virgülle (İP5-7 altyapı; ekran İP8). Boş: hepsi açık.</summary>
+    public string? DisabledAlertTypes { get; set; }
     public const decimal DefaultSafetyBuffer = 1000m;
     public string Timezone { get; set; } = "Europe/Istanbul";
     public bool NotifyDailyBrief { get; set; } = true;
