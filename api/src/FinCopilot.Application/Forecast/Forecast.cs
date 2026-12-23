@@ -124,7 +124,7 @@ internal static class CashflowData
             where last != null
             select new
             {
-                a.Id, a.HhsKod, a.HspTip, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr, last.KulKrdTtr, last.KrdDhlGstr,
+                a.Id, a.HhsKod, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr,
                 First = db.Transactions.Where(t => t.AccountId == a.Id).Min(t => (DateTimeOffset?)t.OccurredAt),
             })
             .ToListAsync(ct);
@@ -139,14 +139,14 @@ internal static class CashflowData
             .ToListAsync(ct);
         variable = variable.Where(v => !SpendingScope.IsTransferCategory(v.CategoryId)).ToList();
 
+        var kmhAccounts = await Kmh.KmhData.KmhAccountsAsync(db, ids, ct);
         var accounts = new List<CashAccount>();
         foreach (var a in raw)
         {
             var rows = variable.Where(v => v.AccountId == a.Id && v.OccurredAt < todayStart).ToList();
             var span = a.First is { } f ? Math.Clamp(today.DayNumber - KmhCalculator.DayOf(f).DayNumber, 0, o.VariableDays) : 0;
             var daily = span == 0 ? 0 : Math.Round(Math.Max(0, rows.Sum(r => r.Direction == "B" ? r.Amount : -r.Amount)) / span, 2, MidpointRounding.AwayFromZero);
-            var hasKmh = a.HspTip == "KREDILI_MEVDUAT_HESABI" || a.KulKrdTtr is not null || a.KrdDhlGstr is not null;
-            accounts.Add(new CashAccount(a.Id, a.Name, a.BankName, a.HhsKod, a.BkyTtr, hasKmh, daily));
+            accounts.Add(new CashAccount(a.Id, a.Name, a.BankName, a.HhsKod, a.BkyTtr, kmhAccounts.Contains(a.Id), daily));
         }
         var spentTodayAccount = Math.Max(0, variable.Where(v => v.OccurredAt >= todayStart).Sum(v => v.Direction == "B" ? v.Amount : -v.Amount));
 

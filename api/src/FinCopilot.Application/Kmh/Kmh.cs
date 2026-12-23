@@ -82,6 +82,25 @@ internal static class KmhData
     private static HashSet<string> Words(string? description) =>
         DescriptionNormalizer.Normalize(description).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
+    /// <summary>
+    /// KMH'li hesaplar (limit tutarı ÖHVPS'te yok, yalnız ipuçları): <c>hspTip=KREDILI_MEVDUAT_HESABI</c>, son bakiyede
+    /// <c>kulKrdTtr</c> &gt; 0 ya da <c>krdHsp</c> (<c>krdDhlGstr</c>) gelmesi, geçmişte eksi bakiye görüntüsü ya da bankanın KMH faiz satırı.
+    /// </summary>
+    public static async Task<HashSet<Guid>> KmhAccountsAsync(IAppDbContext db, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        var byFields = await (
+            from a in db.Accounts.AsNoTracking()
+            where ids.Contains(a.Id)
+            let last = db.BalanceSnapshots.Where(x => x.AccountId == a.Id).OrderByDescending(x => x.BkyZmn).FirstOrDefault()
+            where a.HspTip == "KREDILI_MEVDUAT_HESABI" || (last != null && (last.KulKrdTtr > 0 || last.KrdDhlGstr != null))
+                  || db.BalanceSnapshots.Any(x => x.AccountId == a.Id && x.BkyTtr < 0)
+            select a.Id).ToListAsync(ct);
+        var accruals = (await db.Transactions.AsNoTracking().Where(t => ids.Contains(t.AccountId) && t.IslTur == AccrualIslTur)
+                .Select(t => new { t.AccountId, t.IslTur, t.DescriptionRaw }).ToListAsync(ct))
+            .Where(t => IsAccrual(t.IslTur, t.DescriptionRaw)).Select(t => t.AccountId);
+        return byFields.Concat(accruals).ToHashSet();
+    }
+
     public sealed record Row(Guid Id, DateTimeOffset At, decimal Amount, string Direction, string? IslTur, string? Description, int? CategoryId);
 
     public static BalanceMove Move(Row r) =>

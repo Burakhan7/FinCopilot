@@ -106,6 +106,36 @@ public class ForecastTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Account_counts_as_kmh_from_type_balance_fields_or_history()
+    {
+        var u = await ConnectedUserAsync();
+        async Task<bool> Kmh(Guid id) => (await GetAsync<ForecastDto>(u.Client, "/forecast?days=30")).Accounts.Single(a => a.AccountId == id).HasKmh;
+        Assert.True(await Kmh(u.A2));  // hspTip=KREDILI_MEVDUAT_HESABI + krdHsp
+        Assert.False(await Kmh(u.A1)); // vadesiz, krdHsp yok, hiç eksiye düşmemiş
+
+        // Geçmişte bankanın KMH faiz satırı → KMH'li
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Add(new Transaction
+            {
+                Id = Guid.NewGuid(), AccountId = u.A1, IslNo = "F-1", Amount = 12m, Currency = "TRY", Direction = "B",
+                OccurredAt = DateTimeOffset.UtcNow.AddMonths(-3), DescriptionRaw = "KMH FAIZ TAHAKKUKU", IslTur = "UCRET_KOMISYON_FAIZ",
+            });
+            await db.SaveChangesAsync();
+        }
+        Assert.True(await Kmh(u.A1));
+
+        // Geçmişte eksi bakiye görüntüsü → KMH'li
+        var v = await ConnectedUserAsync();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Add(new BalanceSnapshot { Id = Guid.NewGuid(), AccountId = v.A1, BkyTtr = -40m, ParaBirimi = "TRY", BkyZmn = DateTimeOffset.UtcNow.AddMonths(-2), Source = "sync" });
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await GetAsync<ForecastDto>(v.Client, "/forecast?days=30")).Accounts.Single(a => a.AccountId == v.A1).HasKmh);
+    }
+
+    [Fact]
     public async Task Rent_account_going_negative_while_total_is_positive_gets_a_preventive_transfer()
     {
         var u = await ConnectedUserAsync();
