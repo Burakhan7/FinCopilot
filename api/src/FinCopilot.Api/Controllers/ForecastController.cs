@@ -1,4 +1,5 @@
 using FinCopilot.Api.Infrastructure;
+using FinCopilot.Application.Common;
 using FinCopilot.Application.Forecast;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,7 @@ public sealed class ForecastController(ISender mediator) : ControllerBase
     [HttpGet("safe-to-spend")]
     public Task<SafeToSpendDto> SafeToSpend(CancellationToken ct) => mediator.Send(new GetSafeToSpendQuery(User.GetUserId()), ct);
 
-    public sealed record SimulateExpenseRequest(decimal Amount, string Type, int? Installments, DateOnly? StartDate, Guid? CardId, Guid? AccountId);
+    public sealed record SimulateExpenseRequest(decimal Amount, [property: ValuesFrom(typeof(SimulationTypes))] string Type, int? Installments, DateOnly? StartDate, Guid? CardId, Guid? AccountId);
 
     /// <summary>Yeni harcamanın etkisi; hiçbir şey kaydetmez.</summary>
     [HttpPost("simulate/expense")]

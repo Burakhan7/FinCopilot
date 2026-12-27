@@ -24,7 +24,7 @@ builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<AppProblemExceptionHandler>();
 builder.Services.AddExceptionHandler<HhsExceptionHandler>();
 builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(OpenApiDocumentation.Configure);
 
 // Flutter web (flutter run -d chrome) farklı portta çalışır: sadece geliştirmede, sadece localhost kökenlerine izin.
 const string DevCorsPolicy = "dev-localhost";
@@ -42,9 +42,12 @@ await BankCatalog.SyncAsync(app.Services);
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// API belgesi: geliştirmede istemci tipleri için, Testing'de repodaki api/openapi.json ile karşılaştırma için (OpenApiDocumentTests).
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+    app.MapOpenApi();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     // İş kuyruğunu izlemek için; varsayılan yetki kuralı sadece yerel isteklere izin verir.
     app.UseHangfireDashboard("/hangfire");
 }

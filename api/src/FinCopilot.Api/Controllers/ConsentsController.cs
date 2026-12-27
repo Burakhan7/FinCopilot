@@ -37,6 +37,7 @@ public sealed class ConsentsController(ISender mediator) : ControllerBase
         mediator.Send(new GetConsentQuery(User.GetUserId(), id), ct);
 
     [HttpPost]
+    [ProducesResponseType<CreateConsentResult>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CreateConsentResult>> Create(CreateConsentRequest request, CancellationToken ct)
     {
         var result = await mediator.Send(new CreateConsentCommand(User.GetUserId(), request.HhsKod, request.GkdYontem ?? "Y", request.RedirectUri), ct);
@@ -48,6 +49,7 @@ public sealed class ConsentsController(ISender mediator) : ControllerBase
         mediator.Send(new CompleteGkdCommand(User.GetUserId(), id, request.RizaNo, request.DrmKod, request.YetKod), ct);
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Revoke(Guid id, CancellationToken ct)
     {
         await mediator.Send(new RevokeConsentCommand(User.GetUserId(), id), ct);

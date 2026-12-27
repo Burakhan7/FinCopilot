@@ -22,9 +22,10 @@ Banka dönüş adresi `http://localhost:3000/gkd-donus` (`appsettings.Developmen
 | `npm run build` | Üretim derlemesi |
 | `npm run test:sunucu` | **Önce `npm run build`.** `next start` + sahte backend: route paketleri arasında tek uçuşlu yenileme, kilit açma, çıkış. `$env:SUNUCU_KIP="dev"` ile `next dev` üzerinde |
 | `npm run ekran` | Playwright: 360/390/768/1440 px'te yatay taşma, Archivo genişlik ekseni, ekran görüntüleri (`tests/ekran/cikti/`, git'e girmez). Kendi `next dev`'ini açar ya da açık olanı kullanır. İlk kez: `npx playwright install chromium` |
-| `npm run api:tipler` | `src/lib/api/sema.d.ts`'yi `http://localhost:8080/openapi/v1.json`'dan üretir (Api **Development** ortamında açık olmalı; `MapOpenApi` yalnız orada). Üretilen dosya commit'lenir, elle düzenlenmez |
+| `npm run api:tipler` | `src/lib/api/sema.d.ts`'yi repodaki `api/openapi.json`'dan üretir (backend açık olmak zorunda değil). Üretilen dosya commit'lenir, elle düzenlenmez |
 
-CI (`.github/workflows/ci.yml`, `web` işi): lint, tip, test, build, test:sunucu, ekran (backend olmadan; `/stil`'de sağlık satırı 502 gösterir).
+CI (`.github/workflows/ci.yml`, `web` işi): API tipleri güncel mi (`api:tipler` + `git diff --exit-code`), lint, tip, test, build,
+test:sunucu, ekran (backend olmadan; `/stil`'de sağlık satırı 502 gösterir).
 
 ### Ortam değişkenleri (`.env.example`)
 
@@ -82,19 +83,39 @@ tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ 
   **Asıl kural 5 dakikalık hareketsizlik**; `fc_etkin` imzalı zamanı bunu tarayıcıdan bağımsız uygular.
 - W0'da sayfalar korumasız (giriş gerekmez); koruma W1'in ilk işi.
 
-## OpenAPI tipleri: belirsizlikler (karar bekliyor)
+## API tipleri
 
-`sema.d.ts` olduğu gibi üretildi; aşağıdakiler elle düzeltilmedi.
+Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:
 
-1. 166 sayısal alan `number | string` (pattern'li): .NET `JsonNumberHandling.AllowReadingFromString`. Yanıtlar gerçekte sayı.
-   Sorgu parametreleri de (`limit`, `category`…).
-2. 42 enum benzeri alan düz `string` (`severity`, `coverage`, `kind`, `status`, `type`, `subtype`, `activity`, `direction`, `source`,
-   `limitSource`, `paydaySource`, `reliability`, `gkdYontem`, `drmKod`, `platform`…).
-3. 204/boş gövdeli 7 uç 200 diye yazılı (`PUT /alerts/{id}/read`, `POST /auth/logout`, `DELETE /consents/{id}`, `PUT /me/tckn`,
-   `DELETE /recurring/{id}`, iki olay ucu).
-4. Hata yanıtları (4xx ProblemDetails, `code`) belgelenmemiş → `error` tipi yok, `ApiHatasi` elle.
-5. `decimal` alanlar `format: double`; `date` (51) ve `date-time` (25) düz string.
-6. `/health` OpenAPI'de yok.
+```powershell
+cd api;  $env:OPENAPI_GUNCELLE="1"; dotnet test tests/FinCopilot.IntegrationTests --filter OpenApiDocumentTests; Remove-Item Env:OPENAPI_GUNCELLE
+cd ../web; npm run api:tipler
+```
+
+`OpenApiDocumentTests` gerçek `/openapi/v1.json` çıktısı ile `api/openapi.json` farklıysa düşer; web CI işi `sema.d.ts`'yi yeniden üretip
+farkı yakalar. Belge düzeltmeleri `api/src/FinCopilot.Api/Infrastructure/OpenApiDocumentation.cs`'te; yalnız belge değişir:
+
+- Sayılar `number`/`integer` (sorgu parametreleri dahil). API sayıyı string olarak da okumaya devam eder (`"1250.50"` kabul), ama istemci sayı gönderir.
+- Enum: DTO alanındaki `[property: ValuesFrom(typeof(AlertSeverity))]` değerleri sabit sınıfının `const string` alanlarından okur; ikinci liste yok.
+  Nullable alanda `null` da değerlerden biri.
+- 204 (`PUT /alerts/{id}/read`, `POST /auth/logout`, `DELETE /consents/{id}`, `PUT /me/tckn`, `DELETE /recurring/{id}`),
+  201 (`POST /consents`, `POST /recurring`), 202 (`POST /sync`, olay uçları).
+- Hata yanıtları: her uçta `4XX`/`5XX` → `ProblemDetails` (`title`, `status` zorunlu; `code`, `detail`, `bankErrorCode`, `traceId`);
+  girdi alan uçta `400` → `ValidationProblemDetails` (`errors`) | `ProblemDetails`. `ApiHatasi` bu tiplerden okur.
+- `servers` yazılmaz (isteğe göre değişiyordu). `/health` belgede yok (BFF açık listesinde elle).
+
+**String kalan alanlar** (değerleri bir sabit sınıfında değil, kodda düz metin ya da bankadan geliyor; enum yapmak için önce sabit sınıfı gerekir):
+
+| Neden | Alanlar |
+|---|---|
+| Kodda düz metin | `AlertDto.subtype`; `CashEventDto.kind`, `AccountRiskDto.kind`, `ObligationDto.kind`; `TransactionDto.kind`, `TransactionRefDto.kind`, `RecentTransactionDto.source`, yol parametresi `kind` (account/card); `CardCycleDto.minPaymentSource`/`nextDatesSource`/`remainingMinPaymentSource`, `CardChoiceDto.limitSource`, `InstallmentPeriodDto.source`, `KmhPaidDto.source` (bank/calculated/estimate); `SafeToSpendDto.paydaySource`; `SimulationDto.status`, `SimulationMonthDto.reliability`; `CategoryRuleDto.keyType`; `RecurringBody.action` (confirm/reject); `gkdYontem` (Y/A; `ConsentDto`, `CreateConsentRequest`, `CreateConsentResult`); `platform` (android/ios/web; login, register, pin/reset); `SpendingBreakdownDto.groupBy` + sorgu `groupBy`; sorgu `include` (resolved); `direction` (B/A; `TransactionDto`, `RecentTransactionDto`, `RecurringItemDto`, `CategoryRuleDto`, `NewRecurringBody`) |
+| Sabit sınıfı eksik | `ConsentDto.rizaIptDtyKod` (`RizaIptalKodu`'nda yalnız 01–03 sabit; 04–13 açıklama metninde) |
+| Bankadan / ÖHVPS'den | `AccountDto.hspTip`, `CardDto.kartTipi`, para birimi alanları, `GkdCallbackRequest.drmKod`, olay uçlarındaki `olayTipi`/`kaynakTipi` |
+| Kapalı liste değil | `ProblemDetails.code` (iş kuralı kodları Application'da düz metin), adlar, açıklamalar |
+
+Notlar: `PaymentPlanDto.severity` `AlertSeverity`'den yazıldı (planlayıcı aynı üç değeri düz metinle yazıyor). `TransactionDto.categorySource`
+`CategorySource`'un hepsini içerir, kaldırılmış LLM aşamasının `llm` değeri dahil. `decimal` alanlar `format: double`; `date` ve
+`date-time` string.
 
 ## Doğrulanması gerekenler
 

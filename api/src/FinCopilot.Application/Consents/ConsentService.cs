@@ -10,7 +10,7 @@ public sealed record ConsentDto(
     Guid Id,
     string HhsKod,
     string BankName,
-    string RizaDrm,
+    [property: ValuesFrom(typeof(RizaDurumu))] string RizaDrm,
     string Durum,
     string GkdYontem,
     string? RizaIptDtyKod,
@@ -25,7 +25,7 @@ public sealed record ConsentDto(
 /// <summary>Son senkron çalıştırması; mobil "veriler yükleniyor" durumunu buradan gösterir.</summary>
 /// <param name="Kind">backfill / scheduled</param>
 /// <param name="Status">running / succeeded / failed / quota / revoked</param>
-public sealed record LastSyncDto(string Kind, string Status, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt);
+public sealed record LastSyncDto([property: ValuesFrom(typeof(SyncKind))] string Kind, [property: ValuesFrom(typeof(SyncStatus))] string Status, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt);
 
 /// <summary>Rıza işlemlerinin ortak parçaları. Kaydetmek (SaveChanges) çağıranın işidir.</summary>
 public sealed class ConsentService(

@@ -23,6 +23,7 @@ public sealed class MeController(ISender mediator) : ControllerBase
     /// (bankada kimlik uyuşmazlığı, iptal kodu 08); bekleyen rızalar bankada iptal edilir.
     /// </summary>
     [HttpPut("tckn")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SetTckn(SetTcknRequest request, CancellationToken ct)
     {
         await mediator.Send(new SetTcknCommand(User.GetUserId(), request.Tckn, request.Pin, request.VerificationToken), ct);

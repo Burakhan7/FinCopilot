@@ -15,7 +15,7 @@
     "test:izle": "vitest",
     "test:sunucu": "vitest run --config vitest.sunucu.config.ts",
     "ekran": "playwright test",
-    "api:tipler": "openapi-typescript http://localhost:8080/openapi/v1.json -o src/lib/api/sema.d.ts"
+    "api:tipler": "openapi-typescript ../api/openapi.json -o src/lib/api/sema.d.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.11",

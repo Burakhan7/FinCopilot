@@ -37,6 +37,7 @@ public sealed class AuthController(ISender mediator) : ControllerBase
 
     [Authorize]
     [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
         await mediator.Send(new LogoutCommand(User.GetUserId(), User.GetSessionId()), ct);

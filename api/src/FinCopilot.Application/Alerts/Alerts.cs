@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Cards;
+using FinCopilot.Application.Common;
 using FinCopilot.Application.Forecast;
 using FinCopilot.Application.Kmh;
 using FinCopilot.Application.Rules;
@@ -306,7 +307,7 @@ public sealed class AlertEvaluator(
 // ---------------------------------------------------------------- uçlar
 
 public sealed record AlertDto(
-    Guid Id, string Type, string? Subtype, string Severity, string Title, JsonElement Payload, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt,
+    Guid Id, [property: ValuesFrom(typeof(AlertType))] string Type, string? Subtype, [property: ValuesFrom(typeof(AlertSeverity))] string Severity, string Title, JsonElement Payload, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt,
     DateTimeOffset? EscalatedAt, DateTimeOffset? ResolvedAt, DateTimeOffset? ReadAt);
 
 /// <param name="IncludeResolved">Çözülmüşler de (varsayılan yalnız açık uyarılar).</param>

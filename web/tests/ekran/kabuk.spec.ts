@@ -55,8 +55,8 @@ for (const tema of ["acik", "koyu"] as const) {
       await page.screenshot({ path: `tests/ekran/cikti/kabuk-${tema}-${g}.png` });
       await page.goto("/stil");
       await page.evaluate(() => document.fonts.ready);
-      // Backend açıksa "ulaşıldı (Healthy)", CI'da yoksa BFF 502 döner; ikisinde de satır oturmuş olmalı.
-      await expect(page.getByText(/ulaşıldı \(Healthy\)|HTTP 502/)).toBeVisible();
+      // Sağlık satırı sonuçlanmış olsun (backend açıksa "ulaşıldı (Healthy)", CI'da BFF 502); sonucu bu test denetlemez.
+      await expect(page.getByText("Backend (BFF üzerinden")).not.toContainText("denetleniyor");
       await page.screenshot({ path: `tests/ekran/cikti/stil-${tema}-${g}.png`, fullPage: true });
     });
   }

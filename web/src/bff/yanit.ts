@@ -1,4 +1,5 @@
 import "server-only";
+import type { BffKodu, ProblemDetails } from "@/lib/hata";
 import type { ArkaYanit, Tokenlar } from "./arka";
 import type { Ayarlar } from "./ayarlar";
 import { CEREZ, cerezSil, cerezYaz } from "./cerezler";
@@ -6,10 +7,11 @@ import { etkinlikDegeri } from "./kilit";
 import { enGuncel, iptalMi } from "./oturum";
 
 /** BFF'nin kendi hata gövdesi; backend'in ProblemDetails biçimiyle aynı ("code" alanı). */
-export function problem(durum: number, kod: string, baslik: string): ArkaYanit {
+export function problem(durum: number, kod: BffKodu, baslik: string): ArkaYanit {
+  const govde: ProblemDetails = { status: durum, title: baslik, code: kod };
   return {
     durum,
-    govde: JSON.stringify({ status: durum, title: baslik, code: kod }),
+    govde: JSON.stringify(govde),
     icerik: "application/problem+json; charset=utf-8",
   };
 }

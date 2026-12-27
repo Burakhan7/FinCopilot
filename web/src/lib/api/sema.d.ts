@@ -34,6 +34,33 @@ export interface paths {
                         "text/json": components["schemas"]["AlertDto"][];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -63,12 +90,39 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -114,6 +168,33 @@ export interface paths {
                         "text/json": components["schemas"]["RequestOtpResult"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -155,6 +236,33 @@ export interface paths {
                         "text/plain": components["schemas"]["VerifyOtpResult"];
                         "application/json": components["schemas"]["VerifyOtpResult"];
                         "text/json": components["schemas"]["VerifyOtpResult"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -200,6 +308,33 @@ export interface paths {
                         "text/json": components["schemas"]["AuthTokens"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -241,6 +376,33 @@ export interface paths {
                         "text/plain": components["schemas"]["AuthTokens"];
                         "application/json": components["schemas"]["AuthTokens"];
                         "text/json": components["schemas"]["AuthTokens"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -286,6 +448,33 @@ export interface paths {
                         "text/json": components["schemas"]["AuthTokens"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -327,6 +516,33 @@ export interface paths {
                         "text/plain": components["schemas"]["AuthTokens"];
                         "application/json": components["schemas"]["AuthTokens"];
                         "text/json": components["schemas"]["AuthTokens"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -372,6 +588,33 @@ export interface paths {
                         "text/json": components["schemas"]["AuthTokens"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -398,12 +641,30 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -438,6 +699,24 @@ export interface paths {
                         "text/plain": components["schemas"]["AccountDto"][];
                         "application/json": components["schemas"]["AccountDto"][];
                         "text/json": components["schemas"]["AccountDto"][];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -477,6 +756,24 @@ export interface paths {
                         "text/json": components["schemas"]["OverviewDto"];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -512,6 +809,24 @@ export interface paths {
                         "text/plain": components["schemas"]["CardDto"][];
                         "application/json": components["schemas"]["CardDto"][];
                         "text/json": components["schemas"]["CardDto"][];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -551,6 +866,24 @@ export interface paths {
                         "text/json": components["schemas"]["CardCycleDto"][];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -586,6 +919,24 @@ export interface paths {
                         "text/plain": components["schemas"]["KmhOverviewDto"];
                         "application/json": components["schemas"]["KmhOverviewDto"];
                         "text/json": components["schemas"]["KmhOverviewDto"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -633,6 +984,33 @@ export interface paths {
                         "text/json": components["schemas"]["CardRecommendationDto"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -668,6 +1046,33 @@ export interface paths {
                         "text/plain": components["schemas"]["PaymentPlanDto"];
                         "application/json": components["schemas"]["PaymentPlanDto"];
                         "text/json": components["schemas"]["PaymentPlanDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -707,6 +1112,24 @@ export interface paths {
                         "text/json": components["schemas"]["BankDto"][];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -744,6 +1167,24 @@ export interface paths {
                         "text/json": components["schemas"]["ConsentDto"][];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -762,8 +1203,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -771,6 +1212,33 @@ export interface paths {
                         "text/plain": components["schemas"]["CreateConsentResult"];
                         "application/json": components["schemas"]["CreateConsentResult"];
                         "text/json": components["schemas"]["CreateConsentResult"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -810,6 +1278,33 @@ export interface paths {
                         "text/json": components["schemas"]["ConsentDto"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -825,12 +1320,39 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -876,6 +1398,33 @@ export interface paths {
                         "text/json": components["schemas"]["ConsentDto"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -908,12 +1457,39 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Accepted */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -947,12 +1523,39 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Accepted */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -972,7 +1575,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    days?: number | string;
+                    days?: number;
                 };
                 header?: never;
                 path?: never;
@@ -989,6 +1592,33 @@ export interface paths {
                         "text/plain": components["schemas"]["ForecastDto"];
                         "application/json": components["schemas"]["ForecastDto"];
                         "text/json": components["schemas"]["ForecastDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1026,6 +1656,24 @@ export interface paths {
                         "text/plain": components["schemas"]["SafeToSpendDto"];
                         "application/json": components["schemas"]["SafeToSpendDto"];
                         "text/json": components["schemas"]["SafeToSpendDto"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1073,6 +1721,33 @@ export interface paths {
                         "text/json": components["schemas"]["SimulationDto"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -1108,6 +1783,24 @@ export interface paths {
                         "text/json": components["schemas"]["MeDto"];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -1141,12 +1834,39 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -1167,7 +1887,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    months?: number | string;
+                    months?: number;
                 };
                 header?: never;
                 path?: never;
@@ -1184,6 +1904,33 @@ export interface paths {
                         "text/plain": components["schemas"]["InstallmentScheduleDto"];
                         "application/json": components["schemas"]["InstallmentScheduleDto"];
                         "text/json": components["schemas"]["InstallmentScheduleDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1206,7 +1953,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    days?: number | string;
+                    days?: number;
                     includeEstimates?: boolean;
                 };
                 header?: never;
@@ -1224,6 +1971,33 @@ export interface paths {
                         "text/plain": components["schemas"]["ObligationsDto"];
                         "application/json": components["schemas"]["ObligationsDto"];
                         "text/json": components["schemas"]["ObligationsDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1254,8 +2028,8 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Accepted */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1263,6 +2037,24 @@ export interface paths {
                         "text/plain": components["schemas"]["RefreshRequestDto"];
                         "application/json": components["schemas"]["RefreshRequestDto"];
                         "text/json": components["schemas"]["RefreshRequestDto"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1300,6 +2092,24 @@ export interface paths {
                         "text/json": components["schemas"]["CategoryNodeDto"][];
                     };
                 };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -1322,14 +2132,14 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
-                    category?: number | string;
+                    category?: number;
                     accountId?: string;
                     cardId?: string;
                     lowConfidence?: boolean;
                     uncategorized?: boolean;
                     q?: string;
                     cursor?: string;
-                    limit?: number | string;
+                    limit?: number;
                 };
                 header?: never;
                 path?: never;
@@ -1346,6 +2156,33 @@ export interface paths {
                         "text/plain": components["schemas"]["TransactionPageDto"];
                         "application/json": components["schemas"]["TransactionPageDto"];
                         "text/json": components["schemas"]["TransactionPageDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1395,6 +2232,33 @@ export interface paths {
                         "text/json": components["schemas"]["CategoryCorrectionResult"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         post?: never;
@@ -1429,6 +2293,24 @@ export interface paths {
                         "text/plain": components["schemas"]["CategoryRuleDto"][];
                         "application/json": components["schemas"]["CategoryRuleDto"][];
                         "text/json": components["schemas"]["CategoryRuleDto"][];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1473,6 +2355,33 @@ export interface paths {
                         "text/json": components["schemas"]["CategoryRuleDeleteResult"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         options?: never;
@@ -1509,6 +2418,33 @@ export interface paths {
                         "text/plain": components["schemas"]["SpendingBreakdownDto"];
                         "application/json": components["schemas"]["SpendingBreakdownDto"];
                         "text/json": components["schemas"]["SpendingBreakdownDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1551,6 +2487,33 @@ export interface paths {
                         "text/json": components["schemas"]["RecurringItemDto"][];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -1569,8 +2532,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1578,6 +2541,33 @@ export interface paths {
                         "text/plain": components["schemas"]["RecurringItemDto"];
                         "application/json": components["schemas"]["RecurringItemDto"];
                         "text/json": components["schemas"]["RecurringItemDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1624,6 +2614,33 @@ export interface paths {
                         "text/json": components["schemas"]["RecurringItemDto"];
                     };
                 };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         post?: never;
@@ -1638,12 +2655,39 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -1660,7 +2704,7 @@ export interface components {
             /** Format: uuid */
             accountId: string;
             /** Format: double */
-            balance: number | string;
+            balance: number;
         };
         AccountDto: {
             /** Format: uuid */
@@ -1682,19 +2726,21 @@ export interface components {
             /** Format: date */
             firstNegative: string;
             /** Format: double */
-            lowest: number | string;
+            lowest: number;
             /** Format: date */
             lowestDate: string;
             /** Format: double */
-            kmhInterest: number | string;
+            kmhInterest: number;
             text: string;
         };
         AlertDto: {
             /** Format: uuid */
             id: string;
-            type: string;
+            /** @enum {string} */
+            type: "consent_expiring" | "card_due_insufficient" | "negative_forecast" | "kmh_in_use" | "subscription_price_increase" | "salary_missing";
             subtype: null | string;
-            severity: string;
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
             title: string;
             payload: components["schemas"]["JsonElement"];
             /** Format: date-time */
@@ -1718,9 +2764,9 @@ export interface components {
         };
         BalanceDto: {
             /** Format: double */
-            bkyTtr: number | string;
+            bkyTtr: number;
             /** Format: double */
-            kulKrdTtr: null | number | string;
+            kulKrdTtr: null | number;
             paraBirimi: string;
             /** Format: date-time */
             bkyZmn: string;
@@ -1741,14 +2787,14 @@ export interface components {
             /** Format: date */
             dueDate: string;
             /** Format: int32 */
-            interestFreeDays: number | string;
+            interestFreeDays: number;
             /** Format: double */
-            availableLimit: number | string;
+            availableLimit: number;
             limitSource: string;
             /** Format: double */
-            limitAfter: number | string;
+            limitAfter: number;
             /** Format: double */
-            utilizationAfter: number | string;
+            utilizationAfter: number;
             highUtilization: boolean;
             reason: string;
             notes: string[];
@@ -1764,16 +2810,16 @@ export interface components {
             /** Format: date */
             dueDate: string;
             /** Format: double */
-            periodDebt: number | string;
+            periodDebt: number;
             /** Format: double */
-            minPayment: number | string;
+            minPayment: number;
             minPaymentSource: string;
             /** Format: double */
-            creditLimit: null | number | string;
+            creditLimit: null | number;
             /** Format: double */
-            usedLimit: null | number | string;
+            usedLimit: null | number;
             /** Format: double */
-            availableLimit: null | number | string;
+            availableLimit: null | number;
             /** Format: date */
             nextStatementDate: string;
             /** Format: date */
@@ -1781,14 +2827,14 @@ export interface components {
             /** Format: date */
             upcomingDueDate: string;
             /** Format: int32 */
-            daysUntilDue: number | string;
+            daysUntilDue: number;
             interestIfMinPaid: components["schemas"]["InterestEstimateDto"];
             parametersApproximate: boolean;
             nextDatesSource: string;
             /** Format: double */
-            remainingDebt: number | string;
+            remainingDebt: number;
             /** Format: double */
-            remainingMinPayment: number | string;
+            remainingMinPayment: number;
             remainingMinPaymentSource: string;
             explanation: string;
         };
@@ -1812,11 +2858,11 @@ export interface components {
         };
         CardRecommendationDto: {
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: date */
             date: string;
             /** Format: int32 */
-            installments: null | number | string;
+            installments: null | number;
             recommended: null | components["schemas"]["CardChoiceDto"];
             alternatives: components["schemas"]["CardChoiceDto"][];
             excluded: components["schemas"]["CardExclusionDto"][];
@@ -1828,18 +2874,18 @@ export interface components {
             name: string;
             bankName: string;
             /** Format: double */
-            balance: number | string;
+            balance: number;
             hasKmh: boolean;
             /** Format: double */
-            variableDaily: number | string;
+            variableDaily: number;
         };
         CashDayDto: {
             /** Format: date */
             date: string;
             /** Format: double */
-            total: number | string;
+            total: number;
             /** Format: double */
-            unattributed: number | string;
+            unattributed: number;
             accounts: components["schemas"]["AccountBalanceDto"][];
         };
         CashEventDto: {
@@ -1848,32 +2894,32 @@ export interface components {
             /** Format: uuid */
             accountId: null | string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             kind: string;
             label: string;
             /** Format: double */
-            estimated: number | string;
+            estimated: number;
         };
         CashTotalDto: {
             paraBirimi: string;
             /** Format: double */
-            total: number | string;
+            total: number;
         };
         CategoryBody: {
             /** Format: int32 */
-            categoryId: number | string;
+            categoryId: number;
             /** @default false */
             applyToMerchant: boolean;
         };
         CategoryCorrectionResult: {
             /** Format: int32 */
-            updated: number | string;
+            updated: number;
             /** Format: uuid */
             ruleId: null | string;
         };
         CategoryNodeDto: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             slug: string;
             name: string;
             icon: null | string;
@@ -1883,16 +2929,16 @@ export interface components {
         };
         CategoryRefDto: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             slug: string;
             name: string;
             icon: null | string;
             /** Format: int32 */
-            parentId: null | number | string;
+            parentId: null | number;
         };
         CategoryRuleDeleteResult: {
             /** Format: int32 */
-            reset: number | string;
+            reset: number;
         };
         CategoryRuleDto: {
             /** Format: uuid */
@@ -1902,7 +2948,7 @@ export interface components {
             direction: string;
             category: components["schemas"]["CategoryRefDto"];
             /** Format: int32 */
-            rows: number | string;
+            rows: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1913,7 +2959,8 @@ export interface components {
             id: string;
             hhsKod: string;
             bankName: string;
-            rizaDrm: string;
+            /** @enum {string} */
+            rizaDrm: "B" | "Y" | "K" | "S" | "I";
             durum: string;
             gkdYontem: string;
             rizaIptDtyKod: null | string;
@@ -1943,21 +2990,21 @@ export interface components {
         CurrencyTotalDto: {
             currency: string;
             /** Format: double */
-            total: number | string;
+            total: number;
             /** Format: int32 */
-            count: number | string;
+            count: number;
         };
         DailyLimitDto: {
             /** Format: double */
-            dailyLimit: number | string;
+            dailyLimit: number;
             /** Format: double */
-            spentToday: number | string;
+            spentToday: number;
             /** Format: double */
-            remainingToday: number | string;
+            remainingToday: number;
             /** Format: date */
             until: string;
             /** Format: double */
-            deficit: number | string;
+            deficit: number;
             explanation: string;
         };
         ForecastDto: {
@@ -1966,12 +3013,12 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: double */
-            startBalance: number | string;
+            startBalance: number;
             accounts: components["schemas"]["CashAccountDto"][];
             days: components["schemas"]["CashDayDto"][];
             events: components["schemas"]["CashEventDto"][];
             /** Format: double */
-            lowest: number | string;
+            lowest: number;
             /** Format: date */
             lowestDate: string;
             /** Format: date */
@@ -1988,11 +3035,11 @@ export interface components {
         };
         InstallmentDto: {
             /** Format: int32 */
-            no: number | string;
+            no: number;
             /** Format: int32 */
-            count: number | string;
+            count: number;
             /** Format: double */
-            total: null | number | string;
+            total: null | number;
             label: string;
         };
         InstallmentLineDto: {
@@ -2000,25 +3047,25 @@ export interface components {
             purchaseId: string;
             merchant: string;
             /** Format: int32 */
-            no: number | string;
+            no: number;
             /** Format: int32 */
-            count: number | string;
+            count: number;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: int32 */
-            remaining: number | string;
+            remaining: number;
             /** Format: double */
-            remainingAmount: number | string;
+            remainingAmount: number;
             /** Format: date */
             lastDueDate: string;
         };
         InstallmentMonthDto: {
             /** Format: int32 */
-            year: number | string;
+            year: number;
             /** Format: int32 */
-            month: number | string;
+            month: number;
             /** Format: double */
-            total: number | string;
+            total: number;
             cards: components["schemas"]["InstallmentPeriodDto"][];
         };
         InstallmentPeriodDto: {
@@ -2027,18 +3074,18 @@ export interface components {
             cardName: string;
             bankName: string;
             /** Format: int32 */
-            period: number | string;
+            period: number;
             /** Format: date */
             statementDate: string;
             /** Format: date */
             dueDate: string;
             /** Format: double */
-            total: number | string;
+            total: number;
             source: string;
             /** Format: double */
-            derivedTotal: number | string;
+            derivedTotal: number;
             /** Format: double */
-            unexplained: null | number | string;
+            unexplained: null | number;
             unexplainedNote: null | string;
             lines: components["schemas"]["InstallmentLineDto"][];
         };
@@ -2048,25 +3095,25 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: double */
-            total: number | string;
+            total: number;
             /** Format: int32 */
-            unexplainedCount: number | string;
+            unexplainedCount: number;
             months: components["schemas"]["InstallmentMonthDto"][];
             notes: string[];
         };
         InterestEstimateDto: {
             /** Format: double */
-            carriedAmount: number | string;
+            carriedAmount: number;
             /** Format: double */
-            monthlyRate: number | string;
+            monthlyRate: number;
             /** Format: int32 */
-            days: number | string;
+            days: number;
             /** Format: double */
-            interest: number | string;
+            interest: number;
             /** Format: double */
-            taxes: number | string;
+            taxes: number;
             /** Format: double */
-            total: number | string;
+            total: number;
             explanation: string;
         };
         JsonElement: unknown;
@@ -2080,9 +3127,9 @@ export interface components {
             bankName: string;
             accountName: string;
             /** Format: double */
-            balance: number | string;
+            balance: number;
             /** Format: double */
-            kmhUsed: number | string;
+            kmhUsed: number;
             inKmh: boolean;
             current: components["schemas"]["KmhPeriodDto"];
             history: components["schemas"]["KmhHistoryDto"][];
@@ -2094,22 +3141,22 @@ export interface components {
              * Format: int32
              * @default 0
              */
-            negativeStreakDays: number | string;
+            negativeStreakDays: number;
         };
         KmhHistoryDto: {
             estimate: components["schemas"]["KmhPeriodDto"];
             /** Format: double */
-            actualInterest: null | number | string;
+            actualInterest: null | number;
             /** Format: double */
-            actualTaxes: null | number | string;
+            actualTaxes: null | number;
             /** Format: double */
-            actual: null | number | string;
+            actual: null | number;
         };
         KmhOverviewDto: {
             inKmh: components["schemas"]["KmhAccountDto"][];
             pastUse: components["schemas"]["KmhAccountDto"][];
             /** Format: double */
-            paidTotal: number | string;
+            paidTotal: number;
             paidIncludesEstimate: boolean;
             formula: string;
             parametersApproximate: boolean;
@@ -2120,11 +3167,11 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: double */
-            interest: number | string;
+            interest: number;
             /** Format: double */
-            taxes: number | string;
+            taxes: number;
             /** Format: double */
-            total: number | string;
+            total: number;
             source: string;
             approximate: boolean;
         };
@@ -2134,34 +3181,35 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: int32 */
-            negativeDays: number | string;
+            negativeDays: number;
             /** Format: double */
-            averageNegative: number | string;
+            averageNegative: number;
             /** Format: double */
-            monthlyRate: number | string;
+            monthlyRate: number;
             /** Format: double */
-            interest: number | string;
+            interest: number;
             /** Format: double */
-            taxes: number | string;
+            taxes: number;
             /** Format: double */
-            total: number | string;
+            total: number;
             approximate: boolean;
         };
         KmhRescueDto: {
-            kind: string;
+            /** @enum {string} */
+            kind: "transfer" | "wait_income" | "hidden";
             /** Format: uuid */
             recommendationId: null | string;
             /** Format: double */
-            transfer: number | string;
+            transfer: number;
             /** Format: date */
             horizon: string;
             /** Format: int32 */
-            days: number | string;
+            days: number;
             horizonAssumed: boolean;
             /** Format: double */
-            interestIfNothing: number | string;
+            interestIfNothing: number;
             /** Format: double */
-            gain: number | string;
+            gain: number;
             steps: components["schemas"]["KmhStepDto"][];
             explanation: string;
         };
@@ -2171,13 +3219,15 @@ export interface components {
             accountName: string;
             bankName: string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             fast: boolean;
             text: string;
         };
         LastSyncDto: {
-            kind: string;
-            status: string;
+            /** @enum {string} */
+            kind: "backfill" | "scheduled" | "event" | "user_refresh";
+            /** @enum {string} */
+            status: "running" | "succeeded" | "failed" | "quota" | "revoked";
             /** Format: date-time */
             startedAt: string;
             /** Format: date-time */
@@ -2205,11 +3255,12 @@ export interface components {
         };
         NewRecurringBody: {
             name: string;
-            type: string;
+            /** @enum {string} */
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other";
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: int32 */
-            periodDays: number | string;
+            periodDays: number;
             /** Format: date */
             nextExpectedDate: string;
             direction: null | string;
@@ -2218,12 +3269,13 @@ export interface components {
             /** Format: date */
             date: string;
             kind: string;
-            type: null | string;
+            /** @enum {null|string} */
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other" | null;
             label: string;
             /** Format: double */
-            known: number | string;
+            known: number;
             /** Format: double */
-            estimated: number | string;
+            estimated: number;
             /** Format: uuid */
             accountId: null | string;
             accountName: null | string;
@@ -2231,13 +3283,14 @@ export interface components {
             cardId: null | string;
             /** Format: uuid */
             recurringItemId: null | string;
-            coverage: string;
+            /** @enum {string} */
+            coverage: "covered" | "covered_after_income" | "kmh" | "short" | "unknown_account";
             /** Format: double */
-            balance: null | number | string;
+            balance: null | number;
             /** Format: double */
-            shortAmount: number | string;
+            shortAmount: number;
             /** Format: double */
-            kmhInterest: null | number | string;
+            kmhInterest: null | number;
             note: null | string;
         };
         ObligationsDto: {
@@ -2246,15 +3299,15 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: double */
-            totalKnown: number | string;
+            totalKnown: number;
             /** Format: double */
-            totalEstimated: number | string;
+            totalEstimated: number;
             /** Format: date */
             peakDay: null | string;
             /** Format: double */
-            peakAmount: number | string;
+            peakAmount: number;
             /** Format: double */
-            totalLowest: number | string;
+            totalLowest: number;
             /** Format: date */
             totalLowestDate: string;
             items: components["schemas"]["ObligationDto"][];
@@ -2271,12 +3324,12 @@ export interface components {
         };
         OverviewDto: {
             /** Format: int32 */
-            connectedBanks: number | string;
+            connectedBanks: number;
             cash: components["schemas"]["CashTotalDto"][];
             /** Format: double */
-            kmhUsed: number | string;
+            kmhUsed: number;
             /** Format: double */
-            cardDebt: number | string;
+            cardDebt: number;
             upcomingPayments: components["schemas"]["UpcomingPaymentDto"][];
             recentTransactions: components["schemas"]["RecentTransactionDto"][];
             dailyLimit?: null | components["schemas"]["DailyLimitDto"];
@@ -2292,31 +3345,33 @@ export interface components {
             /** Format: date */
             dueDate: null | string;
             /** Format: double */
-            periodDebt: number | string;
+            periodDebt: number;
             /** Format: double */
-            remainingDebt: number | string;
+            remainingDebt: number;
             /** Format: double */
-            minPayment: number | string;
+            minPayment: number;
             /** Format: double */
-            remainingMinPayment: number | string;
+            remainingMinPayment: number;
             overdue: boolean;
-            status: string;
-            severity: string;
+            /** @enum {string} */
+            status: "paid" | "full" | "full_after_income" | "partial" | "shortfall";
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
             /** Format: double */
-            payAmount: number | string;
+            payAmount: number;
             /** Format: double */
-            shortfall: number | string;
+            shortfall: number;
             /** Format: double */
-            remainingAfter: number | string;
+            remainingAfter: number;
             /** Format: date */
             payFrom: string;
             steps: components["schemas"]["PaymentStepDto"][];
             interestIfMinPaid: null | components["schemas"]["InterestEstimateDto"];
             interest: null | components["schemas"]["InterestEstimateDto"];
             /** Format: double */
-            lateInterest: null | number | string;
+            lateInterest: null | number;
             /** Format: double */
-            safetyBuffer: number | string;
+            safetyBuffer: number;
             notes: string[];
             explanation: string;
         };
@@ -2326,7 +3381,7 @@ export interface components {
             accountName: string;
             bankName: string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             transfer: boolean;
             text: string;
         };
@@ -2337,75 +3392,93 @@ export interface components {
             /** Format: date */
             before: string;
             /** Format: double */
-            needed: number | string;
+            needed: number;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: double */
-            shortfall: number | string;
+            shortfall: number;
             steps: components["schemas"]["PaymentStepDto"][];
             text: string;
+        };
+        /** @description RFC 9457 hata yanıtı (application/problem+json). */
+        ProblemDetails: {
+            type?: null | string;
+            title: string;
+            /** Format: int32 */
+            status: number;
+            detail?: null | string;
+            instance?: null | string;
+            /** @description İş kuralı hatasının sabit anahtarı (ör. invalid_pin, account_locked, concurrent_request, bank_error); istemci buna göre dallanır, başlık metni değişebilir. Yetki, bulunamadı ve model bağlama hatalarında yoktur. */
+            code?: string;
+            /** @description Yalnız bank_error: bankanın döndürdüğü hata kodu. */
+            bankErrorCode?: null | string;
+            traceId?: string;
         };
         RecentTransactionDto: {
             /** Format: date-time */
             occurredAt: string;
             description: string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             currency: string;
             direction: string;
             source: string;
             bankName: string;
             sourceName: string;
             /** Format: int32 */
-            installmentNo?: null | number | string;
+            installmentNo?: null | number;
             /** Format: int32 */
-            installmentCount?: null | number | string;
+            installmentCount?: null | number;
             /** Format: double */
-            installmentTotal?: null | number | string;
+            installmentTotal?: null | number;
         };
         RecommendCardRequest: {
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: date */
             date: null | string;
             /** Format: int32 */
-            installments: null | number | string;
+            installments: null | number;
         };
         RecurringBody: {
             action: null | string;
             /** Format: double */
-            expectedAmount: null | number | string;
+            expectedAmount: null | number;
             name: null | string;
-            type: null | string;
+            /** @enum {null|string} */
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other" | null;
         };
         RecurringItemDto: {
             /** Format: uuid */
             id: string;
-            type: string;
+            /** @enum {string} */
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other";
             name: string;
             direction: string;
             /** Format: double */
-            expectedAmount: number | string;
+            expectedAmount: number;
             /** Format: double */
-            forecastAmount: number | string;
+            forecastAmount: number;
             amountVariable: boolean;
             /** Format: double */
-            previousAmount: null | number | string;
+            previousAmount: null | number;
             /** Format: date-time */
             amountChangedAt: null | string;
             priceIncrease: boolean;
             /** Format: int32 */
-            periodDays: number | string;
+            periodDays: number;
             /** Format: int32 */
-            dayOfMonth: null | number | string;
+            dayOfMonth: null | number;
             /** Format: date */
             nextExpectedDate: null | string;
             /** Format: date-time */
             lastSeenAt: null | string;
             /** Format: int32 */
-            occurrences: number | string;
-            status: string;
-            activity: string;
+            occurrences: number;
+            /** @enum {string} */
+            status: "suggested" | "confirmed" | "rejected" | "manual";
+            /** @enum {string} */
+            activity: "active" | "overdue" | "inactive";
             autoDetected: boolean;
             inForecast: boolean;
             /** Format: uuid */
@@ -2453,21 +3526,21 @@ export interface components {
             until: string;
             paydaySource: string;
             /** Format: int32 */
-            days: number | string;
+            days: number;
             /** Format: double */
-            cashStartOfDay: number | string;
+            cashStartOfDay: number;
             /** Format: double */
-            reserved: number | string;
+            reserved: number;
             /** Format: double */
-            safetyBuffer: number | string;
+            safetyBuffer: number;
             /** Format: double */
-            dailyLimit: number | string;
+            dailyLimit: number;
             /** Format: double */
-            spentToday: number | string;
+            spentToday: number;
             /** Format: double */
-            remainingToday: number | string;
+            remainingToday: number;
             /** Format: double */
-            deficit: number | string;
+            deficit: number;
             explanation: string;
         };
         SetTcknRequest: {
@@ -2477,10 +3550,11 @@ export interface components {
         };
         SimulateExpenseRequest: {
             /** Format: double */
-            amount: number | string;
-            type: string;
+            amount: number;
+            /** @enum {string} */
+            type: "one_off" | "monthly" | "installment";
             /** Format: int32 */
-            installments: null | number | string;
+            installments: null | number;
             /** Format: date */
             startDate: null | string;
             /** Format: uuid */
@@ -2490,11 +3564,12 @@ export interface components {
         };
         SimulationDto: {
             status: string;
-            type: string;
+            /** @enum {string} */
+            type: "one_off" | "monthly" | "installment";
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: int32 */
-            installments: null | number | string;
+            installments: null | number;
             /** Format: date */
             startDate: string;
             card: null | components["schemas"]["CardChoiceDto"];
@@ -2503,7 +3578,7 @@ export interface components {
             before: null | components["schemas"]["SimulationScenarioDto"];
             after: null | components["schemas"]["SimulationScenarioDto"];
             /** Format: double */
-            lowestChange: number | string;
+            lowestChange: number;
             months: components["schemas"]["SimulationMonthDto"][];
             riskyMonths: string[];
             notes: string[];
@@ -2511,29 +3586,29 @@ export interface components {
         };
         SimulationMonthDto: {
             /** Format: int32 */
-            year: number | string;
+            year: number;
             /** Format: int32 */
-            month: number | string;
+            month: number;
             reliability: string;
             /** Format: double */
-            lowestBefore: number | string;
+            lowestBefore: number;
             /** Format: double */
-            lowestAfter: number | string;
+            lowestAfter: number;
             /** Format: double */
-            expense: number | string;
+            expense: number;
             risky: boolean;
         };
         SimulationScenarioDto: {
             /** Format: double */
-            lowest: number | string;
+            lowest: number;
             /** Format: date */
             lowestDate: string;
             /** Format: date */
             firstNegative: null | string;
             /** Format: double */
-            dailyLimit: number | string;
+            dailyLimit: number;
             /** Format: double */
-            deficit: number | string;
+            deficit: number;
             risks: components["schemas"]["AccountRiskDto"][];
         };
         SpendingBreakdownDto: {
@@ -2544,14 +3619,14 @@ export interface components {
             groupBy: string;
             currency: string;
             /** Format: double */
-            total: number | string;
+            total: number;
             /** Format: double */
-            pendingTotal: number | string;
+            pendingTotal: number;
             /** Format: double */
-            refundTotal: number | string;
+            refundTotal: number;
             previous: components["schemas"]["SpendingPeriodDto"];
             /** Format: double */
-            changePercent: null | number | string;
+            changePercent: null | number;
             groups: components["schemas"]["SpendingGroupDto"][];
             otherCurrencies: components["schemas"]["CurrencyTotalDto"][];
         };
@@ -2560,17 +3635,17 @@ export interface components {
             name: string;
             icon: null | string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             /** Format: double */
-            percent: number | string;
+            percent: number;
             /** Format: int32 */
-            count: number | string;
+            count: number;
             /** Format: double */
-            pendingAmount: number | string;
+            pendingAmount: number;
             /** Format: double */
-            refundAmount: number | string;
+            refundAmount: number;
             /** Format: double */
-            lowConfidenceShare: number | string;
+            lowConfidenceShare: number;
             children: components["schemas"]["SpendingGroupDto"][];
         };
         SpendingPeriodDto: {
@@ -2579,7 +3654,7 @@ export interface components {
             /** Format: date */
             to: string;
             /** Format: double */
-            total: number | string;
+            total: number;
         };
         StatementDto: {
             /** Format: date */
@@ -2587,13 +3662,13 @@ export interface components {
             /** Format: date */
             dueDate: string;
             /** Format: double */
-            periodDebt: number | string;
+            periodDebt: number;
             /** Format: double */
-            minPayment: number | string;
+            minPayment: number;
             /** Format: double */
-            creditLimit: null | number | string;
+            creditLimit: null | number;
             /** Format: double */
-            usedLimit: null | number | string;
+            usedLimit: null | number;
         };
         TransactionDto: {
             kind: string;
@@ -2607,22 +3682,23 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** Format: double */
-            amount: number | string;
+            amount: number;
             currency: string;
             direction: string;
             description: null | string;
             merchantName: null | string;
             title: string;
             category: null | components["schemas"]["CategoryRefDto"];
-            categorySource: null | string;
+            /** @enum {null|string} */
+            categorySource: "rule" | "user" | "islAmc" | "islTur" | "alias" | "mcc" | "fusion" | "match" | "ml" | "llm" | null;
             /** Format: double */
-            categoryConfidence: null | number | string;
+            categoryConfidence: null | number;
             categoryReason: null | string;
             lowConfidence: boolean;
             mcc: null | string;
             isTransfer: boolean;
             /** Format: double */
-            spendingAmount: null | number | string;
+            spendingAmount: null | number;
             /** Format: date-time */
             spendingAt: string;
             isProvisional: boolean;
@@ -2653,9 +3729,15 @@ export interface components {
             /** Format: date */
             dueDate: string;
             /** Format: double */
-            periodDebt: number | string;
+            periodDebt: number;
             /** Format: double */
-            minPayment: number | string;
+            minPayment: number;
+        };
+        /** @description Doğrulama hatası: alan adı → mesajlar. code alanı yoktur. */
+        ValidationProblemDetails: components["schemas"]["ProblemDetails"] & {
+            errors: {
+                [key: string]: string[];
+            };
         };
         VerifyOtpCommand: {
             phone: string;

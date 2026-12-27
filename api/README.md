@@ -8,7 +8,7 @@ src/
   FinCopilot.Domain          Entity'ler, ÖHVPS kodları (paket bağımlılığı yok)
   FinCopilot.Application     MediatR komut/sorguları, FluentValidation, IAppDbContext, ISecretProtector
   FinCopilot.Infrastructure  EF Core (AppDbContext, Configurations, Migrations), Data Protection
-  FinCopilot.Api             HTTP uçları, /health, OpenAPI (/openapi/v1.json, sadece Development)
+  FinCopilot.Api             HTTP uçları, /health, OpenAPI (/openapi/v1.json, Development ve Testing; repoda api/openapi.json)
   FinCopilot.Worker          Hangfire sunucusu (zamanlı senkron vb.)
 tests/
   FinCopilot.UnitTests        Docker gerektirmez
@@ -180,6 +180,14 @@ Uçtan uca senaryolar (`FinCopilot.E2ETests`): mobilin yaptığını yapar, bank
 - Bankada vazgeçme (13), bankaya başka kimlikle giriş (08)
 
 CI: `.github/workflows/ci.yml`. Her push/PR'da Mock HHS pytest + .NET build ve üç test projesi sırayla.
+
+**OpenAPI belgesi:** `api/openapi.json` repoda; `OpenApiDocumentTests` gerçek çıktının bu dosyayla aynı olduğunu denetler (web istemcisinin
+tipleri ondan üretilir, bkz. `web/README.md`). Uç ya da DTO değişince:
+```
+$env:OPENAPI_GUNCELLE="1"; dotnet test api/tests/FinCopilot.IntegrationTests --filter OpenApiDocumentTests; Remove-Item Env:OPENAPI_GUNCELLE
+cd web; npm run api:tipler
+```
+Enum benzeri string alan: DTO'da `[property: ValuesFrom(typeof(SabitSinifi))]` (yalnız belge; `OpenApiDocumentation.cs`).
 
 ## Yeni migration
 ```
