@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinCopilot arayüz mock'ları</title>
+<meta name="claude:search" content="FinCopilot kişisel finans uygulamasının mavi-kırmızı iskeletinden geliştirilmiş web ve mobil arayüz mock'u ve derin rakip araştırması. Ekran listesinden giriş, banka bağlama, Bugün, hareketler, kartlar, plan, takvim ve hesap ekranları telefon ve tarayıcı çerçevesinde gezilir; her ekranın üstünde iskeletten neyin değiştiği yazar. Bir tasarım prototipi ve rakip analizi raporu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1624);--ink:light-dark(#10203A,#e8edf5);--mut:light-dark(#53617A,#a4afc2);--line:light-dark(#E5EBF5,#263248);--stage:light-dark(#EEF2F8,#141c2c);--chip:light-dark(#F2F6FD,#1c2638);--sel:light-dark(#10203A,#e8edf5);--selink:light-dark(#fff,#0f1624);--blue:#2B6BE4;--link:light-dark(#2B6BE4,#8AB0F7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+.top{padding:22px max(4vw,16px) 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end}
+.top h1{font:800 34px/1.05 Archivo,sans-serif;font-stretch:125%;margin:0;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mut);max-width:72ch;flex:1 1 360px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.seg>span{font-size:13px;color:var(--mut);margin-right:4px}
+.seg button{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--blue);color:var(--link);font-weight:600;box-shadow:inset 0 0 0 1px var(--blue)}
+.seg button:focus-visible,.nav button:focus-visible,.dv button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{display:flex;flex-wrap:wrap;align-items:flex-start}
+.nav{flex:1 1 240px;max-width:280px;padding:16px max(2vw,16px);border-right:1px solid var(--line)}
+.nav h4{font-size:13px;color:var(--mut);margin:16px 0 4px;font-weight:600}
+.nav h4:first-child{margin-top:0}
+.nav button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;min-height:38px;padding:7px 10px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer;font-size:15px}
+.nav button small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.nav button[aria-current=true]{background:var(--sel);color:var(--selink)}
+.nav button[aria-current=true] small{color:inherit;opacity:.8}
+.main{flex:999 1 560px;padding:18px max(2vw,16px) 40px;background:var(--stage);min-height:80vh}
+.cap{margin:0 0 14px;max-width:1280px}
+.cap h2{font:800 24px/1.15 Archivo,sans-serif;font-stretch:115%;margin:0 0 6px}
+.cap code,.allrow code{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);padding:2px 7px;border-radius:6px}
+.chg{margin:8px 0 0;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;font-size:15px;max-width:90ch}
+.chg b{color:var(--link)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.stage.all{flex-direction:column}
+.allrow{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;padding-bottom:28px;border-bottom:1px dashed var(--line);width:100%}
+.allrow>h3{flex-basis:100%;margin:0;font-size:17px}
+.res{padding:28px max(4vw,16px) 60px;max-width:1240px}
+.res h2{font:800 32px/1.08 Archivo,sans-serif;font-stretch:120%;margin:0 0 10px}
+.res h3{font:800 22px/1.2 Archivo,sans-serif;font-stretch:110%;margin:34px 0 8px}
+.res p,.res li{max-width:78ch}
+.res .lead{font-size:18px}
+.scroll{overflow-x:auto}
+.res table{border-collapse:collapse;width:100%;font-size:15px}
+.res th,.res td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+.res th{font-size:13px;color:var(--mut);font-weight:600}
+.res td:first-child{font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 32px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 40px;margin:14px 0}
+.kpis div{font-size:14px;color:var(--mut);max-width:30ch}
+.kpis b{display:block;font:800 30px/1.1 Archivo,sans-serif;font-stretch:120%;color:var(--ink)}
+.note2{color:var(--mut);font-size:14px}
+@media(max-width:600px){.res table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.nav{max-width:none;border-right:0;border-bottom:1px solid var(--line)}}
+
+/* ===================== cihaz ===================== */
+.dv{--bg:#ffffff;--ink:#10203A;--mut:#53617A;--line:#E5EBF5;--soft:#E8F0FE;--av:#F2F6FD;--chipbg:#EEF2F8;--blue:#2B6BE4;--blued:#1F55C2;--red:#D92B55;--redsoft:#FDE9EE;--navy:#10203A;--card:#ffffff;--link:#2B6BE4;--redt:#D92B55;--redtag:#B4183F;--ghb:#3F4C63;--off:#C9D3E3;--chrome:#EEF2F8;
+  background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;font-stretch:100%;overflow:hidden;position:relative;flex:none}
+.dv.p-web{flex:1 1 820px;max-width:1360px;height:860px;border-radius:12px;box-shadow:0 1px 0 rgba(16,32,58,.06),0 14px 44px rgba(16,32,58,.14);display:flex;flex-direction:column}
+.dv.p-app{width:390px;max-width:100%;height:844px;border-radius:46px;border:11px solid #10203A;box-shadow:0 18px 44px rgba(16,32,58,.22)}
+.bb{height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--chrome);border-bottom:1px solid var(--line);color:var(--mut);font:13px Archivo,sans-serif}
+.bb i{width:10px;height:10px;border-radius:50%;background:var(--off);display:inline-block}
+.bb span{margin-left:10px;padding:3px 12px;background:var(--card);border-radius:6px;flex:0 1 380px;overflow:hidden;white-space:nowrap}
+.scr{flex:1;height:100%;min-height:0;display:flex;flex-direction:column}
+.p-web .scr{height:calc(100% - 34px)}
+.sh{display:flex;flex-direction:column;height:100%;min-height:0;position:relative}
+.ct{flex:1;min-height:0;overflow:auto;container-type:inline-size;padding:22px 20px 30px}
+.p-web .ct{padding:36px clamp(20px,5vw,80px) 48px}
+.in{max-width:1180px;margin:0 auto}
+.dv .lk{color:var(--link);background:none;border:0;padding:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.dv svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.neg{color:var(--redt)}.pos{color:var(--link)}.mut{color:var(--mut)}.sm{font-size:14px}
+.h1{font:800 34px/1.05 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.015em;margin:0}
+.p-web .h1{font-size:46px}
+.h2{font:700 21px/1.2 Archivo,sans-serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:4px 0 0}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 20px}
+.hd .acts{display:flex;gap:10px}
+.ib{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;position:relative;flex:none}
+.ib .dt{position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+.box{border:1px solid var(--line);border-radius:20px;padding:20px;margin:0 0 20px;background:var(--card)}
+.box.alert{border:2px solid var(--red)}
+.box.soft{background:var(--soft);border-color:transparent}
+.sec{margin:0 0 26px}
+.sec>.sh2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:14px;background:var(--blue);color:#fff;border:1px solid var(--blue);font-weight:600;cursor:pointer;font-size:16px}
+.btn.red{background:var(--red);border-color:var(--redt)}
+.btn.gh{background:var(--card);color:var(--ink);border-color:var(--ghb)}
+.btn.w{width:100%}
+.btn.sm2{min-height:40px;padding:6px 16px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tag{display:inline-flex;align-items:center;font-size:13px;line-height:1.2;padding:4px 9px;border-radius:8px;background:var(--chipbg);color:var(--mut);font-weight:600;white-space:nowrap}
+.tag.b{background:var(--soft);color:var(--blued)}.tag.r{background:var(--redsoft);color:var(--redtag)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .av{width:48px;height:48px;border-radius:14px;background:var(--av);display:grid;place-items:center;font-weight:700;font-size:18px;grid-row:1/span 3}
+.row .av.r{background:var(--redsoft);color:var(--redt)}
+.row .t{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.row .s{color:var(--mut);font-size:15px;grid-column:2}
+.row .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;grid-row:1/span 2;grid-column:3;white-space:nowrap}
+.row[data-go]{cursor:pointer}
+.day{font-weight:600;color:var(--mut);margin:22px 0 2px;font-size:15px}
+.lv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.lv:last-child{border-bottom:0}
+.lv>span:first-child{color:var(--mut)}
+.lv b{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.trio{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin:22px 0}
+.trio span{display:block;color:var(--mut);font-size:15px}
+.trio b{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+.cat{padding:10px 0}
+.cat .l{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.cat .l span:first-child{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.chips button{min-height:46px;padding:8px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font-size:16px;font-weight:500}
+.chips button.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.chips.s button{min-height:40px;padding:6px 14px;font-size:15px}
+.seg2{display:flex;gap:10px;margin:0 0 20px}
+.seg2 button{min-height:46px;padding:8px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--mut);cursor:pointer;font-size:16px;font-weight:600}
+.seg2 button.on{border:2px solid var(--blue);color:var(--link)}
+.srch{display:flex;gap:10px;margin:0 0 6px}
+.srch .q{flex:1;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:50px;color:var(--mut)}
+.fld{display:block;margin:0 0 16px}
+.fld>span{display:block;font-weight:600;margin-bottom:8px}
+.fld input,.fld select{width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:17px}
+.fld small{display:block;color:var(--mut);margin-top:6px;font-size:14px}
+.g2,.g21{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+@container (min-width:760px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}}
+.g2.tight{gap:0 14px}
+table.tb{width:100%;border-collapse:collapse}
+table.tb th{font-weight:500;color:var(--mut);text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);font-size:15px}
+table.tb td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.tb .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+table.tb th.r{font-weight:500}
+table.tb td small{display:block;color:var(--mut);font-size:14px}
+table.tb tr[data-go]{cursor:pointer}
+table.tb.fit th,table.tb.fit td{padding-left:0;padding-right:0;font-size:14px}
+table.tb.fit th{font-size:13px}
+table.tb.fit th+th,table.tb.fit td+td{padding-left:8px}
+table.tb.fit td small{font-size:13px}
+.tlw{overflow-x:auto;margin:6px -4px 0;padding:0 4px}
+.tline{position:relative;height:178px}
+.tline .ln{position:absolute;left:12px;right:12px;top:88px;height:4px;background:var(--blue);border-radius:2px}
+.tline .st{position:absolute;left:0;top:78px;width:24px;height:24px;border-radius:50%;background:var(--blue)}
+.tline .en{position:absolute;right:0;top:78px;width:24px;height:24px;border-radius:50%;background:var(--card);border:4px solid var(--blue)}
+.tline .mk{position:absolute;top:74px;width:4px;height:32px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.tline .mk.r{background:var(--red)}
+.tline .lb{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:14px;line-height:1.25}
+.tline .lb b{display:block;font-size:15px}
+.tline .lb.u{bottom:110px}.tline .lb.d{top:114px}
+.tline .lb .d2{color:var(--mut)}
+.tline .lb.r b,.tline .lb.r .a{color:var(--redt)}
+.tline .lb.p .a{color:var(--link)}
+.tlw.c{scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y}
+.tlw.c::-webkit-scrollbar{display:none}
+.tlw.c.drag{cursor:grabbing;user-select:none}
+.tline .ln.ps{background:var(--line)}
+.tline .st.ps{background:var(--card);border:4px solid var(--line)}
+.tline .mk.ps{background:var(--off)}
+.tline .nowd{position:absolute;top:76px;width:28px;height:28px;margin-left:-2px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px var(--soft)}
+.tline .lb.ps b,.tline .lb.ps .a,.tline .lb.ps .d2{color:var(--mut);font-weight:500}
+.tline .lb.now b{color:var(--link)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:220px;margin:10px 0 6px;position:relative}
+.bars i{flex:1;border-radius:6px 6px 2px 2px;background:var(--blue);min-width:4px}
+.bars i.r{background:var(--red)}
+.bars .ml{position:absolute;font-weight:700;color:var(--redt);font-size:15px;white-space:nowrap}
+.bax{display:flex;justify-content:space-between;color:var(--mut);font-size:14px}
+.vt .it{display:grid;grid-template-columns:62px 22px minmax(0,1fr) auto;gap:0 12px;padding:0 0 22px;position:relative}
+.vt .it::before{content:"";position:absolute;left:84px;top:12px;bottom:-12px;width:3px;background:var(--blue)}
+.vt .it:last-child::before{display:none}
+.vt .d{color:var(--mut);font-size:15px;padding-top:2px}
+.vt .c{width:22px;height:22px;border-radius:50%;border:3px solid var(--blue);background:var(--card);position:relative;z-index:1;margin-top:2px}
+.vt .c.r{background:var(--red);border-color:var(--redt)}.vt .c.f{background:var(--blue)}
+.vt .n b{display:block;font-size:17px}
+.vt .n span{color:var(--mut);font-size:15px}
+.vt .n .tag{margin-top:6px}
+.vt .a{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb{display:flex;align-items:flex-end;gap:10px;height:120px;margin:16px 0 8px}
+.mb>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:14px}
+.mb>div i{display:block;width:100%;background:var(--blue);border-radius:6px 6px 2px 2px}
+.mb>div i.z{height:3px!important;border-radius:2px;background:var(--line)}
+.mb>div b{font-weight:600;font-variant-numeric:tabular-nums}
+.cc{border-radius:24px;padding:22px 24px;color:#fff;margin:0 0 16px;position:relative;overflow:hidden}
+.cc .t1{display:flex;justify-content:space-between;font-weight:700;font-size:17px}
+.cc .k{margin-top:18px;font-size:16px}
+.cc .bg{font:800 44px/1.1 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.cc .bar{background:rgba(255,255,255,.3);margin:14px 0}
+.cc .bar>i{background:#fff}
+.cc .t2{display:flex;justify-content:space-between;font-size:16px;flex-wrap:wrap;gap:4px}
+.cc .due{display:inline-block;background:#fff;color:#B4183F;font-weight:700;font-size:13px;padding:4px 10px;border-radius:8px;margin-top:12px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.kp button{min-height:72px;border:1px solid var(--line);background:var(--card);border-radius:16px;font:600 26px Archivo,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.dots{display:flex;gap:18px;justify-content:center;margin:28px 0 6px}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--mut)}
+.dots i.f{background:var(--blue);border-color:var(--blue)}
+.otp{display:flex;gap:10px;margin:8px 0 14px}
+.otp span{flex:1;max-width:56px;height:64px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;font:700 26px Archivo,sans-serif}
+.otp span.c{border:2px solid var(--blue)}
+.flow{min-height:100%;display:flex;flex-direction:column}
+.flow .fi{width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;flex:1}
+.p-app .flow .fi{padding-top:28px}
+.p-web .flow .fi{padding-top:8px}
+.logo{display:inline-block;color:var(--link);font:800 30px/1 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em}
+.logo svg{display:block;width:100%;height:10px;margin-top:4px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .n{width:40px;height:40px;border-radius:12px;background:var(--av);display:grid;place-items:center;font-weight:700}
+.step.ok .n{background:var(--blue);color:#fff}
+.step.cur .n{border:2px solid var(--blue);color:var(--link);background:var(--card)}
+.step b{display:block}
+.step span{color:var(--mut);font-size:15px}
+.ok2{display:flex;gap:10px;align-items:flex-start;padding:10px 0}
+.ok2 svg{color:var(--link);margin-top:2px}
+.ok2.no svg{color:var(--redt)}
+.ov{position:absolute;inset:0;background:rgba(16,32,58,.5);z-index:4;display:flex;flex-direction:column;justify-content:flex-end}
+.ov .shi{background:var(--card);border-radius:28px 28px 0 0;padding:24px 22px 26px;max-height:84%;overflow:auto}
+.p-web .ov{justify-content:center;align-items:center}
+.p-web .ov .shi{border-radius:24px;width:min(560px,92%);max-height:88%}
+.pnl{border:1px solid var(--line);border-radius:20px;padding:22px;margin:0 0 22px}
+.chk{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;margin:18px 0}
+.chk i{width:30px;height:30px;border-radius:7px;background:var(--blue);display:grid;place-items:center;color:#fff}
+.chk b{display:block}
+.chk span{color:var(--mut);font-size:15px}
+.tg{width:52px;height:32px;border-radius:99px;background:var(--blue);position:relative;flex:none}
+.tg::after{content:"";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+.tg.off{background:var(--off)}.tg.na{opacity:.45}.tg.off::after{right:auto;left:4px}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.sw:last-child{border-bottom:0}
+.sw span{color:var(--mut);font-size:15px;grid-column:1}
+.sw .tg{grid-row:1/span 2;grid-column:2}
+.sk{height:14px;border-radius:7px;background:var(--av);margin:10px 0}
+.prog{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:62%;background:var(--blue);border-radius:99px}
+.tabs{flex:none;display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:10px 4px 24px;background:var(--card)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--mut);font-size:15px;min-width:64px;min-height:56px;cursor:pointer;padding:4px;font-weight:500}
+.tabs button.on{color:var(--link);font-weight:700}
+.tabs .tl{position:relative;display:inline-block;line-height:1.25}
+.tabs .us{position:absolute;left:3%;width:94%;height:auto;top:calc(100% + 9px);overflow:visible;display:block}
+.wnav{flex:none;display:flex;align-items:center;gap:8px 28px;padding:10px clamp(20px,5vw,80px);min-height:84px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.wnav .logo{font-size:27px;margin-right:12px}
+.wnav nav{display:flex;gap:4px 26px;flex-wrap:wrap}
+.wnav nav button{background:none;border:0;color:var(--ink);font-size:17px;cursor:pointer;min-height:44px;padding:0;position:relative}
+.wnav nav button.on{color:var(--link);font-weight:600}
+.wnav nav button.on::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6'%3E%3Cpath d='M2 4C18 1 40 1 58 3' stroke='%232B6BE4' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.wnav .rt{margin-left:auto;display:flex;align-items:center;gap:12px}
+.wnav .rt span{color:var(--mut);font-size:16px}
+.rq{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.rq:last-child{border-bottom:0}
+.rq .ic{width:40px;height:40px;border-radius:12px;background:var(--av);display:grid;place-items:center;color:var(--link)}
+.rq .ic.r{background:var(--redsoft);color:var(--redt)}
+.rq b{font-weight:600}
+.rq small{display:block;color:var(--mut);font-size:14.5px}
+.al{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.al svg{color:var(--mut)}
+.box.alert .al svg{color:var(--redt)}
+.al b{display:block;font-size:18px;line-height:1.3}
+.al p{margin:6px 0 0;color:var(--mut)}
+.why{display:block;margin-top:8px;font-size:14px;color:var(--mut)}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.hero .bg{font:800 88px/1 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.p-web .hero .bg{font-size:124px}
+.hero .lbx{font-size:26px;font-weight:600;color:var(--mut);font-stretch:110%}
+.big2{font:800 52px/1.05 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.dv.dk{--bg:#0B1220;--card:#131C2E;--ink:#E8EDF5;--mut:#A3AEC2;--line:#26324A;--soft:#17284A;--av:#1A2540;--chipbg:#1C2740;--blued:#A9C3F8;--redsoft:#3A1624;--navy:#2A3A5E;--link:#8AB0F7;--redt:#FF7A95;--redtag:#FF9AAF;--ghb:#5A6884;--off:#3A4660;--chrome:#151E30;color-scheme:dark}
+.dv.dk.p-web{box-shadow:0 0 0 1px #26324A,0 14px 44px rgba(0,0,0,.4)}
+.dv.dk .ov{background:rgba(0,0,0,.6)}
+.dv.dk .cc[data-navy]{box-shadow:inset 0 0 0 1px #3A4C74}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>FinCopilot arayüz mock'ları</h1>
+  <p>Senin mavi-kırmızı iskeletin, rakip araştırmasıyla geliştirildi. Backend uçlarının gerektirdiği 25 ekranın hepsi web ve mobil olarak gezilebiliyor; her ekranın üstünde iskeletten neyin değiştiği yazıyor. Tema düğmesiyle koyu sürüme geçebilirsin. Veriler örnektir (Selin, Mock HHS bankaları).</p>
+</header>
+<div class="ctl" role="toolbar" aria-label="Görünüm seçimi">
+  <div class="seg" id="segv"><span>Görünüm</span><button data-v="mock">Mock</button><button data-v="res">Araştırma</button></div>
+  <div class="seg" id="segp"><span>Platform</span><button data-p="both">İkisi</button><button data-p="web">Web</button><button data-p="app">Mobil</button></div>
+  <div class="seg" id="segt"><span>Tema</span><button data-t="light">Açık</button><button data-t="dark">Koyu</button></div>
+  <div class="seg" id="sega"><span>Ekranlar</span><button data-a="0">Tek tek</button><button data-a="1">Hepsi alt alta</button></div>
+</div>
+<div class="wrap" id="mockv">
+  <nav class="nav" id="nav" aria-label="Ekranlar"></nav>
+  <main class="main"><div class="cap" id="cap"></div><div class="stage" id="stage"></div></main>
+</div>
+
+<section class="res" id="resv" hidden>
+  <h2>Rakip araştırması: 27 ürün, 7 akış</h2>
+  <p class="lead">Kısa sonuç: iskeletin doğru yerde. İyi rakipler ekranı tek bir sayı ve tek bir uyarıyla açıyor, sen de öyle yapmışsın. Eksik olan üç şey var: o sayının nasıl hesaplandığını göstermek, kullanıcıdan bekleyen küçük işleri tek bir kuyrukta toplamak, ilk açılışı ve banka bağlamayı tasarlamak.</p>
+  <div class="kpis">
+    <div><b>16,4 milyon</b>açık bankacılık kullanıcısı, günde 12,3 milyon işlem, 53 katılımcı kurum (TCMB, Mart 2026)</div>
+    <div><b>%80</b>açık bankacılığı duymuş</div>
+    <div><b>%60</b>ama bilgisi sınırlı</div>
+    <div><b>%50</b>güvenli buluyor; %71 daha çok bilgi istiyor</div>
+  </div>
+  <p class="note2">Son üç rakam DORinsight anketinden (Bloomberg HT, Kasım 2023). Ekran görüntülerine 24 Aralık'ta baktıklarım: Copilot Money, Monarch, Emma, Enpara, Lunch Money. 27 Aralık'ta okuduklarım: Finanzguru, Bankin', Cleo, Monzo, Snoop, İşCep, Garanti BBVA, Monarch inceleme akışı ve güven ile onboarding araştırmaları. Kalanlar 24 Aralık araştırmasından.</p>
+  <p><b>Ne anlama geliyor:</b> Türkiye'de kullanıcı açık bankacılığı duymuş ama nasıl çalıştığını bilmiyor. Bu yüzden banka bağlama ekranı FinCopilot'un en önemli güven ekranı. Neyin görüleceği, neden görüleceği ve neyin asla yapılamayacağı (para gönderme) satır satır yazmalı.</p>
+
+  <h3>Akış akış bulgular</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Akış</th><th>En iyi yapan</th><th>Ne yapıyor</th><th>FinCopilot'a aldığım</th></tr></thead>
+    <tbody id="tflow"></tbody>
+  </table></div>
+
+  <h3>Türkiye</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Ürün</th><th>Güçlü yanı</th><th>Zayıf yanı</th><th>FinCopilot'a dersi</th></tr></thead>
+    <tbody id="ttr"></tbody>
+  </table></div>
+
+  <h3>Yurt dışı uygulamalar</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Ürün</th><th>Güçlü yanı</th><th>Zayıf yanı</th><th>FinCopilot'a dersi</th></tr></thead>
+    <tbody id="tglob"></tbody>
+  </table></div>
+
+  <h3>Web ürünleri</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Ürün</th><th>Güçlü yanı</th><th>Zayıf yanı</th><th>FinCopilot'a dersi</th></tr></thead>
+    <tbody id="tweb"></tbody>
+  </table></div>
+
+  <h3>Güven veren ve "AI slop" hissi veren şeyler</h3>
+  <div class="two">
+    <div><b>Güven verenler</b><ul>
+      <li>Her sayının yanında kaynağı ve hesabı ("son 6 ayın maaş girişlerinden").</li>
+      <li>Banka başına son eşitleme saati ve izin bitiş tarihi.</li>
+      <li>"Yalnız okuruz, para gönderemeyiz" cümlesinin bağlama anında görünmesi.</li>
+      <li>Kuruşu yuvarlamamak; tahmin olanı "tahmini" diye etiketlemek.</li>
+      <li>Kural ve önerilerin kullanıcı onaylamadan uygulanmaması.</li>
+      <li>Her bildirimin neden geldiğini söylemek ve koruyucu uyarıyı bilgiden ayırmak (Zurb).</li>
+      <li>Kayıtta her adımın neden istendiğini söylemek: Zurb'ün testinde kullanıcılar şifre beklerken PIN görünce tedirgin oldu.</li>
+    </ul></div>
+    <div><b>Slop ya da güven kaybı yaratanlar</b><ul>
+      <li>Aynı ağırlıkta çok sinyal: kullanıcı nereye bakacağını bilemiyor (Zurb).</li>
+      <li>Gizli filtreler; Zurb görünür filtre öneriyor.</li>
+      <li>Kaldırılamayan "fırsat" bannerları ve paywall'a alınan eski özellikler (Bankin', Finanzguru yorumları).</li>
+      <li>Fazla şakacı ton: Cleo'nun dili bir kesime ciddi planlama için fazla gündelik geliyor.</li>
+      <li>Ortada hero, iki düğme, yumuşak gradyan üstünde yüzen kartlar ve fazla eşit boşluklar: AI üretimi arayüzün tipik yüzü (UX Collective).</li>
+      <li>Tailwind'in hazır mavi, yeşil ve kırmızısı: repodaki Flutter teması şu an bunları kullanıyor.</li>
+      <li>Renkle anlam karışıklığı: uyarı kırmızısının bir kart yüzünde de kullanılması.</li>
+    </ul></div>
+  </div>
+
+  <h3>Kaynaklar</h3>
+  <ul id="srcs" class="note2"></ul>
+</section>
+
+<script>
+{
+/* ---------- yardımcılar ---------- */
+const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const AYU = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const T0 = new Date(2026, 11, 27);
+const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dt = d => d.getDate() + ' ' + AY[d.getMonth()];
+const dtl = d => d.getDate() + ' ' + AYU[d.getMonth()];
+const tl = (n, dec = 2) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' ₺';
+const t0 = n => tl(n, 0);
+const sg = (n, dec = 2) => (n > 0 ? '+' : '') + tl(n, dec);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const P = {
+  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+  card: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4', chart: 'M4 4v16h16M7 15l4-4 3 3 5-6',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', bell: 'M6 9a6 6 0 1 1 12 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 0 0 4 0',
+  sync: 'M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  filt: 'M4 6h16M7 12h10M10 18h4', warn: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  x: 'M18 6L6 18M6 6l12 12', check: 'M20 6L9 17l-5-5', lock: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18', tagi: 'M3 12V4h8l9 9-8 8zM7.5 7.5h.01', out: 'M10 17l5-5-5-5M15 12H3M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5',
+  swap: 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', l: 'M15 18l-6-6 6-6', plus: 'M12 5v14M5 12h14', face: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10h.01M15 10h.01M9 15c1.5 1 4.5 1 6 0',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', no: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8', cal: 'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4'
+};
+const ic = (k, lab) => `<svg class="i" viewBox="0 0 24 24" ${lab ? `role="img" aria-label="${lab}"` : 'aria-hidden="true"'}><path d="${P[k]}"/></svg>`;
+const SWOOSH = `<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7C90 4 210 3 298 5" stroke="#2B6BE4" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+const LOGO = `<span class="logo">FinCopilot${SWOOSH}</span>`;
+const tag = (t, c = '') => `<span class="tag ${c}">${t}</span>`;
+const lv = (a, b) => `<div class="lv"><span>${a}</span><b>${b}</b></div>`;
+const go = (id, t) => `<button class="lk" data-go="${id}">${t}</button>`;
+const back = (id, t) => `<div style="margin-bottom:12px"><button class="lk back" data-go="${id}">${ic('l')}${t}</button></div>`;
+const bar = (p, st = '') => `<div class="bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%;${st}"></i></div>`;
+const av = (t, cls = '') => `<span class="av ${cls}" aria-hidden="true">${esc(t[0])}</span>`;
+
+/* ---------- örnek veri (iskeletteki Selin) ---------- */
+const ME = { ad: 'Selin Aydın', tel: '+90 5•• ••• 42 17' };
+const ACC = [{ id: 'an', b: 'Anadolu Bank', bal: 11900 }, { id: 'eg', b: 'Ege Bank', bal: 26300 }];
+const CASH = 38200, CARDDEBT = 15515, PAYDAY = 19, BUF = 1000, SPENT = 158;
+const EV = [
+  { o: 5, n: 'Kira', a: 'an', v: -14500, risk: true },
+  { o: 8, n: 'Elektrik', a: 'eg', v: -860, est: true },
+  { o: 9, n: 'Marmara kartı', a: 'eg', v: -8240 },
+  { o: 14, n: 'Okul servisi', a: 'eg', v: -3200 },
+  { o: 16, n: 'Ege kartı', a: 'eg', v: -3115 },
+  { o: 19, n: 'Maaş', a: 'eg', v: 52000, inc: true },
+  { o: 24, n: 'İhtiyaç kredisi', a: 'eg', v: -2480 }
+];
+EV.forEach(e => e.d = add(T0, e.o));
+const RESV = -EV.filter(e => e.o < PAYDAY && e.v < 0).reduce((s, e) => s + e.v, 0);
+const DAILY = (CASH - RESV - BUF) / PAYDAY, LEFT = Math.floor(DAILY) - SPENT;
+const FCD = Array.from({ length: 30 }, (_, o) => ({ o, d: add(T0, o) }));
+{ let tot = CASH; FCD.forEach(x => { tot -= 178; EV.filter(e => e.o === x.o).forEach(e => tot += e.v); x.v = tot; }); }
+const LOW = FCD.slice(0, PAYDAY).reduce((m, x) => x.v < m.v ? x : m, FCD[0]);
+const TX = [
+  { g: 'Bugün', n: 'Migros', c: 'Market', s: 'Marmara kredi kartı', v: -96.5, why: 'İşyeri listesi ve kart kodu' },
+  { g: 'Bugün', n: 'Köşebaşı Kahve', c: 'Yeme-içme', s: 'Ege banka kartı', v: -61.5, why: 'Senin kuralın' },
+  { g: 'Dün', n: 'Opet', c: 'Akaryakıt', s: 'Marmara kredi kartı', v: -1000, t: 'Bekliyor', why: 'İşyeri listesi' },
+  { g: 'Dün', n: 'Can Aydın', c: 'Giden transfer', s: 'Ege Bank, FAST', v: -1500, tr: true, why: 'Kişiye para gönderimi' },
+  { g: '25 Aralık', n: 'Elif Eczanesi', c: 'Sağlık', s: 'Ege banka kartı', v: -286.4, t: 'Tahmini', why: 'İşyeri adından tahmin' },
+  { g: '25 Aralık', n: 'IYZICO*Butik Ela', c: null, s: 'Marmara kredi kartı', v: -640, why: 'Bulunamadı', go: 'kategori' },
+  { g: '24 Aralık', n: 'Spotify', c: 'Abonelik', s: 'Marmara kredi kartı', v: -99, why: 'Düzenli ödeme' },
+  { g: '22 Aralık', n: 'Teknosa', c: 'Elektronik', s: 'Marmara kredi kartı', v: -1250, t: '3/6 taksit', why: 'İlk taksitten', go: 'islem' },
+  { g: '22 Aralık', n: 'LC Waikiki', c: 'Giyim', s: 'Marmara kredi kartı', v: 399.99, t: 'İade', why: 'İade edilen alışverişten' }
+];
+const SP = [['Market', 4820], ['Eğitim', 3200], ['Fatura', 2640], ['Akaryakıt', 2310], ['Yeme-içme', 1940], ['Elektronik', 1250], ['Giyim', 710], ['Sağlık', 620], ['Abonelik', 560], ['Kategorisiz', 640]];
+const SPT = SP.reduce((s, x) => s + x[1], 0);
+const PREV = [1.08, .96, .88, 1.15, 1.02, 0, .9, 1.3, 1, 1];
+const REC = [
+  { n: 'Maaş', d: 'Her ayın 15\'i', v: 52000, st: 'ok' }, { n: 'Kira', d: 'Her ayın 1\'i', v: -14500, st: 'ok' },
+  { n: 'Okul servisi', d: 'Her ayın 10\'u, son 3 ay', v: -3200, st: 'auto' }, { n: 'Can\'a harçlık', d: 'Her ayın 26\'sı, son 4 ay', v: -1500, st: 'auto' },
+  { n: 'Netflix', d: 'Her ayın 8\'i', v: -229.99, st: 'ok' }, { n: 'Spotify', d: '59,99 ₺ iken 99 ₺ oldu', v: -99, st: 'zam' }
+];
+const CATS = ['Giyim', 'Market', 'Yeme-içme', 'Elektronik', 'Eğitim', 'Sağlık', 'Ev ve yaşam', 'Diğer'];
+
+/* ---------- parçalar ---------- */
+function head(title, sub, plat, acts = true) {
+  return `<div class="hd"><div><h1 class="h1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${acts && plat === 'app' ? `<div class="acts"><button class="ib" aria-label="Şimdi eşitle">${ic('sync')}</button><button class="ib" data-go="uyarilar" aria-label="Uyarılar, 3 yeni">${ic('bell')}<i class="dt"></i></button></div>` : ''}</div>`;
+}
+const PAST = [
+  { o: -19, n: 'Netflix', v: -229.99 }, { o: -17, n: 'Okul servisi', v: -3200 }, { o: -12, n: 'Maaş', v: 52000, inc: true },
+  { o: -7, n: 'İhtiyaç kredisi', v: -2480 }, { o: -3, n: 'Spotify', v: -99 }, { o: -1, n: 'Can\'a harçlık', v: -1500 }
+];
+PAST.forEach(e => { e.d = add(T0, e.o); e.past = true; });
+function timeline(plat) {
+  const days = PAYDAY;
+  if (plat !== 'app') {
+    const pos = o => `left:calc(12px + (100% - 24px) * ${(o / days).toFixed(4)})`;
+    const evs = EV.filter(e => e.o <= days);
+    return `<div class="tlw"><div class="tline"><div class="ln"></div><div class="st"></div><div class="en"></div>
+    ${evs.filter(e => !e.inc).map(e => `<i class="mk ${e.risk ? 'r' : ''}" style="${pos(e.o)}"></i>`).join('')}
+    <div class="lb d" style="left:0;transform:none;text-align:left"><span class="d2">Bugün</span></div>
+    ${evs.map((e, i) => `<div class="lb ${i % 2 ? 'd' : 'u'} ${e.risk ? 'r' : ''} ${e.inc ? 'p' : ''}" style="${e.inc ? 'right:0;transform:none;text-align:right' : pos(e.o)}"><b>${e.n}</b><span class="a">${sg(e.v, 0)}</span><br><span class="d2">${dt(e.d)}</span></div>`).join('')}
+    </div></div>`;
+  }
+  /* mobil: geçmiş solda, bugün ortada, gelecek sağda; kaydırılabilir */
+  const per = 40, min = -days, x = o => 12 + (o - min) * per, W = 2 * days * per + 24, mid = x(0);
+  const items = [...PAST, { o: 0, today: true }, ...EV.filter(e => e.o <= days)].sort((p, q) => p.o - q.o);
+  const lab = (e, i) => {
+    const side = i % 2 ? 'd' : 'u';
+    const edge = e.o === min ? 'left:0;transform:none;text-align:left' : e.o === days ? 'right:0;transform:none;text-align:right' : `left:${x(e.o)}px`;
+    if (e.today) return `<div class="lb ${side} now" style="${edge}"><b>Bugün</b><span class="d2">${dt(T0)}</span></div>`;
+    return `<div class="lb ${side} ${e.past ? 'ps' : ''} ${e.risk ? 'r' : ''} ${e.inc && !e.past ? 'p' : ''}" style="${edge}"><b>${esc(e.n)}</b><span class="a">${sg(e.v, 0)}</span><br><span class="d2">${dt(e.d)}</span></div>`;
+  };
+  return `<div class="tlw c" aria-label="Ödeme çizelgesi, sola kaydırınca geçmiş, sağa kaydırınca gelecek"><div class="tline" style="width:${W}px">
+   <div class="ln ps" style="left:12px;right:auto;width:${mid - 12}px"></div><div class="ln" style="left:${mid}px;right:12px"></div>
+   <div class="st ps"></div><div class="en"></div><div class="nowd" style="left:${mid - 12}px"></div>
+   ${items.filter(e => !e.today && !(e.inc && !e.past) && e.o !== min).map(e => `<i class="mk ${e.past ? 'ps' : ''} ${e.risk ? 'r' : ''}" style="left:${x(e.o)}px"></i>`).join('')}
+   ${items.map(lab).join('')}
+  </div></div>`;
+}
+const txRow = x => `<div class="row" ${x.go ? `data-go="${x.go}"` : ''}>${x.tr ? `<span class="av" aria-hidden="true">${ic('swap')}</span>` : av(x.n)}<span class="t">${esc(x.n)}</span><span class="s">${x.c ? x.c : 'Kategorisiz'}</span><span class="s">${x.s}</span><span class="v ${x.v > 0 ? 'pos' : ''}">${sg(x.v)}${x.t ? `<br>${tag(x.t)}` : ''}</span></div>`;
+function txList(n) { let o = '', g = ''; TX.slice(0, n).forEach(x => { if (x.g !== g) { g = x.g; o += `<div class="day">${g}</div>`; } o += txRow(x); }); return o; }
+function txTable(n, why = true) {
+  return `<div class="scroll"><table class="tb"><thead><tr><th>İşyeri</th><th>Kategori</th>${why ? '<th>Neden bu kategori</th>' : ''}<th>Tarih</th><th class="r">Tutar</th></tr></thead><tbody>${TX.slice(0, n).map(x => `<tr ${x.go ? `data-go="${x.go}"` : ''}><td><b>${esc(x.n)}</b> ${x.t ? tag(x.t) : ''}<small>${x.s}</small></td><td>${x.c || 'Kategorisiz'}</td>${why ? `<td>${x.why}</td>` : ''}<td>${x.g}</td><td class="r ${x.v > 0 ? 'pos' : ''}">${sg(x.v)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+const alertMain = () => `<div class="box alert"><div class="al">${ic('warn')}<div><b>Anadolu Bank hesabın 1 Ocak'ta eksiye düşecek</b><p>Kira ${t0(14500)}, bakiye ${t0(11900)}. Aktarım yapmazsan maaşa kadar yaklaşık ${t0(67)} KMH faizi işler.</p><div class="btns"><button class="btn red" data-go="plan">Çözümü gör</button></div></div></div></div>`;
+const alertMore = () => `<div class="sec"><div class="sh2"><h2 class="h2">Diğer uyarılar</h2>${go('uyarilar', 'Tümü')}</div>
+  <div class="rq"><span class="ic">${ic('bell')}</span><div><b>Spotify aboneliğin pahalandı</b><small>59,99 ₺ yerine 99,00 ₺</small></div>${go('takvim', 'Gör')}</div>
+  <div class="rq"><span class="ic">${ic('bank')}</span><div><b>Marmara Bank izni bitiyor</b><small>12 gün kaldı</small></div>${go('banka-detay', 'Gör')}</div></div>`;
+
+/* ---------- ekranlar ---------- */
+const SC = [];
+const def = (id, g, t, api, kind, chg, r) => SC.push({ id, g, t, api, kind, chg, r });
+const R = id => SC.find(s => s.id === id).r;
+
+def('karsilama', 'İlk açılış', 'Karşılama', 'Uç yok', 'flow', '<b>Yeni.</b> İskelette ilk açılış yoktu. Monzo ve Wise gibi üç adımı ve "para gönderemeyiz" sözünü baştan veriyor. Kullanıcıların %60\'ının açık bankacılığı az bilmesi yüzünden ne olduğunu bir cümleyle anlatıyor.', p => `<div class="flow"><div class="fi">${LOGO}
+  <h1 class="h1" style="margin:42px 0 12px">Bütün bankaların tek ekranda.</h1><p class="sub" style="font-size:18px">Kart son ödemelerini, abonelikleri ve önümüzdeki 30 günü senin için hesaplar.</p>
+  <div style="margin:26px 0"><div class="step"><span class="n">1</span><div><b>Telefonunla kayıt ol</b><span>SMS kodu ve 6 haneli PIN</span></div></div>
+  <div class="step"><span class="n">2</span><div><b>Bankanda onay ver</b><span>Açık bankacılıkla, bankanın kendi ekranında</span></div></div>
+  <div class="step"><span class="n">3</span><div><b>Son 12 ayın hareketleri gelsin</b><span>Genelde bir dakikadan kısa sürer</span></div></div></div>
+  <div class="ok2">${ic('lock')}<span><b>Yalnızca okuruz.</b> FinCopilot para gönderemez, ödeme yapamaz, banka şifreni görmez.</span></div>
+  <div style="margin-top:auto;padding-top:20px"><button class="btn w" data-go="telefon">Başla</button><div style="text-align:center;margin-top:16px">${go('pin', 'Hesabım var, giriş yap')}</div></div></div></div>`);
+def('telefon', 'İlk açılış', 'Telefon numarası', 'POST /auth/otp', 'flow', '<b>Yeni.</b> Tek ekranda tek iş (Wise\'ın adım adım açılan formu). Numaranın neden istendiği alanın altında yazıyor.', p => `<div class="flow"><div class="fi">${back('karsilama', 'Geri')}
+  <h1 class="h1" style="margin:16px 0 10px">Telefon numaran</h1><p class="sub">Bu numaraya 6 haneli bir kod göndereceğiz.</p>
+  <label class="fld" style="margin-top:24px"><span>Cep telefonu</span><input inputmode="tel" value="+90 500 000 42 17"><small>Numaran yalnız giriş için kullanılır; reklam ya da arama için değil.</small></label>
+  <div style="margin-top:auto"><button class="btn w" data-go="otp">Kod gönder</button></div></div></div>`);
+def('otp', 'İlk açılış', 'SMS kodu', 'POST /auth/otp/verify', 'flow', '<b>Yeni.</b> Kutular tek tek; kalan süre ve "numarayı değiştir" görünür.', p => `<div class="flow"><div class="fi">${back('telefon', 'Numarayı değiştir')}
+  <h1 class="h1" style="margin:16px 0 10px">Kodu gir</h1><p class="sub">+90 500 ••• 42 17 numarasına gönderdik.</p>
+  <div class="otp" style="margin-top:24px" role="group" aria-label="Doğrulama kodu"><span>4</span><span>8</span><span>2</span><span class="c"></span><span></span><span></span></div>
+  <p class="mut">Yeni kod için 1:42 bekle.</p><div style="margin-top:auto"><button class="btn w" data-go="pin-olustur">Doğrula</button></div></div></div>`);
+def('pin-olustur', 'İlk açılış', 'Ad ve PIN', 'POST /auth/register', 'flow', '<b>Yeni.</b> Zurb\'ün testinde kullanıcılar şifre beklerken PIN görünce tedirgin oldu. Burada PIN\'in ne işe yaradığı baştan söyleniyor.', p => `<div class="flow"><div class="fi">
+  <h1 class="h1" style="margin:8px 0 10px">Seni tanıyalım</h1><p class="sub">Uygulamayı her açtığında şifre yerine bu 6 haneli PIN'i soracağız.</p>
+  <label class="fld" style="margin-top:24px"><span>Adın</span><input value="Selin Aydın"></label>
+  <label class="fld"><span>PIN</span><input type="password" inputmode="numeric" value="482917"><small>123456 ya da 111111 gibi tahmin edilebilir PIN kabul edilmez.</small></label>
+  <div class="sw"><b>Yüz tanıma ile aç</b><span>PIN yine yedek olarak kalır</span><i class="tg"></i></div>
+  <div style="margin-top:auto;padding-top:20px"><button class="btn w" data-go="banka-sec">Devam et</button></div></div></div>`);
+def('pin', 'İlk açılış', 'PIN ile giriş', 'POST /auth/login · /auth/unlock', 'flow', '<b>İskeletteki gibi.</b> Eklenenler: boş köşeye yüz tanıma tuşu ve kaç yanlış denemede bekleneceği.', p => `<div class="flow"><div class="fi" style="${p === 'web' ? 'max-width:460px' : ''}">${LOGO}
+  <h1 class="h1" style="margin:42px 0 8px;font-size:${p === 'web' ? 40 : 32}px">Tekrar hoş geldin, Selin</h1><p class="sub">Devam etmek için PIN'ini gir.</p>
+  <div class="dots" aria-label="4 hane girildi"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
+  <div class="kp">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-go="${n === 9 ? 'bugun' : 'pin'}">${n}</button>`).join('')}<button aria-label="Yüz tanıma" data-go="bugun">${ic('face')}</button><button>0</button><button aria-label="Sil">${ic('x')}</button></div>
+  <p class="mut sm" style="text-align:center;margin:0">5 yanlış denemede 15 dakika beklemen gerekir.</p>
+  <div style="margin-top:auto;padding-top:24px;text-align:center">${go('pin-sifirla', 'PIN\'imi unuttum, SMS ile sıfırla')}</div></div></div>`);
+def('pin-sifirla', 'İlk açılış', 'PIN sıfırlama', 'POST /auth/otp · /auth/pin/reset', 'flow', '<b>Yeni.</b> İskelette yalnız bağlantı vardı. Diğer cihazlardaki oturumların kapanacağı önceden söyleniyor.', p => `<div class="flow"><div class="fi">${back('pin', 'Geri')}
+  <h1 class="h1" style="margin:16px 0 10px">Yeni PIN belirle</h1><p class="sub">Kayıtlı numarana gelen kodla kimliğini doğruladık.</p>
+  <div class="ok2" style="margin-top:14px">${ic('check')}<span>SMS kodu doğrulandı</span></div>
+  <label class="fld" style="margin-top:16px"><span>Yeni PIN</span><input type="password" value="830264"></label>
+  <label class="fld"><span>Yeni PIN tekrar</span><input type="password" value="830264"></label>
+  <p class="mut">Diğer cihazlardaki oturumların kapanır.</p><div style="margin-top:auto"><button class="btn w" data-go="pin">PIN'i değiştir</button></div></div></div>`);
+
+def('banka-sec', 'Banka bağlama', 'Banka seç', 'GET /banks · POST /consents', 'flow', '<b>Yeni ve en önemli güven ekranı.</b> Türkiye\'de kullanıcıların yarısı açık bankacılığı güvenli bulmuyor. Neyin görüleceği, neden görüleceği ve neyin asla yapılamayacağı bağlanmadan önce satır satır yazıyor.', p => `<div class="flow"><div class="fi" style="${p === 'web' ? 'max-width:620px' : ''}">
+  <h1 class="h1" style="margin:8px 0 10px">Bankanı bağla</h1><p class="sub">Onayı bankanın kendi uygulamasında vereceksin. Banka şifren bize hiç gelmez.</p>
+  <div class="srch" style="margin-top:20px"><div class="q">${ic('search')}<span>Banka ara</span></div></div>
+  ${['Anadolu Bank', 'Ege Bank', 'Marmara Bank', 'Karadeniz Bank'].map((b, i) => `<div class="row"><span class="av" aria-hidden="true" style="grid-row:1/span 2">${ic('bank')}</span><span class="t">${b}</span><span class="s">${i < 3 ? 'Bağlı' : 'Hesap ve kartlar'}</span><span class="v" style="grid-row:1/span 2">${i < 3 ? tag('Bağlı', 'b') : `<button class="btn sm2" data-go="tckn">Bağla</button>`}</span></div>`).join('')}
+  <div class="pnl" style="margin-top:20px"><h2 class="h2">Neyi göreceğiz?</h2>
+   <div class="ok2">${ic('check')}<span><b>Hesaplar ve bakiyeler</b><br><span class="mut">Ne kadar paran olduğunu göstermek için</span></span></div>
+   <div class="ok2">${ic('check')}<span><b>Son 12 ayın hareketleri</b><br><span class="mut">Kategori, abonelik ve maaş gününü bulmak için</span></span></div>
+   <div class="ok2">${ic('check')}<span><b>Kredi kartı ekstre ve taksitleri</b><br><span class="mut">Son ödeme ve faiz uyarıları için</span></span></div>
+   <div class="ok2 no">${ic('no')}<span><b>Para gönderemeyiz, ödeme yapamayız</b><br><span class="mut">İzin yalnızca okuma içindir</span></span></div>
+   <p class="mut sm" style="margin:8px 0 0">İzin 6 ay geçerli. İstediğin an Hesap ekranından kaldırırsın.</p></div></div></div>`);
+def('tckn', 'Banka bağlama', 'T.C. kimlik no', 'PUT /me/tckn', 'flow', '<b>Yeni.</b> Bir kez sorulduğu ve neden gerektiği yazıyor (Zurb: her isteğin amacını söyle).', p => `<div class="flow"><div class="fi">${back('banka-sec', 'Bankalar')}
+  <h1 class="h1" style="margin:16px 0 10px">T.C. kimlik numaran</h1><p class="sub">Karadeniz Bank seni bu numarayla tanıyor. Bir kez soruyoruz ve şifreli saklıyoruz.</p>
+  <label class="fld" style="margin-top:24px"><span>T.C. kimlik no</span><input inputmode="numeric" value="•••••••••••"><small>11 hane. Yalnız bankaya izin isteği için kullanılır.</small></label>
+  <div style="margin-top:auto"><button class="btn w" data-go="gkd">Bankada onaya git</button></div></div></div>`);
+def('gkd', 'Banka bağlama', 'Bankada onay', 'POST /consents/{id}/callback', 'flow', '<b>Yeni.</b> Ayrık onayda kullanıcı uygulamalar arasında kaybolmasın diye adım ve süre görünür; bildirim gelmezse bağlantıyla açma seçeneği var.', p => `<div class="flow"><div class="fi">
+  <h1 class="h1" style="margin:8px 0 10px">Karadeniz Bank'ta onay bekleniyor</h1><p class="sub">Bankanın uygulamasına bildirim gönderdik. Orada "Onayla"ya bas; bu ekran kendiliğinden ilerler.</p>
+  <div style="margin:24px 0"><div class="step ok"><span class="n">${ic('check')}</span><div><b>İzin isteği bankaya iletildi</b><span>10:41</span></div></div>
+  <div class="step cur"><span class="n">2</span><div><b>Banka uygulamasında onay</b><span>4:21 içinde onaylaman gerekiyor</span></div></div>
+  <div class="step"><span class="n">3</span><div><b>Hesaplar ve hareketler gelir</b><span>Genelde bir dakikadan kısa</span></div></div></div>
+  <div style="margin-top:auto"><button class="btn gh w">Bildirim gelmedi, bağlantıyla aç</button><div style="text-align:center;margin-top:14px">${go('esitleme', 'Onayladım')}</div></div></div></div>`);
+def('esitleme', 'Banka bağlama', 'İlk eşitleme (boş durum)', 'POST /sync · GET /consents', 'flow', '<b>Yeni boş durum; ilerleme sayısı şimdilik göstermelik.</b> Backend hareket sayısı döndürmüyor. Mint\'in yaptığı gibi beklerken neyin geldiği gösteriliyor; boş bir Bugün ekranı yerine gerçek ilerleme ve ilk bulunanlar.', p => `<div class="flow"><div class="fi">
+  <h1 class="h1" style="margin:8px 0 10px">Hareketlerin geliyor</h1><p class="sub">Karadeniz Bank bağlandı. Son 12 ay çekiliyor; bu sırada uygulamayı kullanabilirsin.</p>
+  <div class="prog" style="margin-top:22px" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="mut sm" style="margin:0">1.284 / 2.070 hareket, kategoriler hazırlanıyor</p>
+  <div class="pnl" style="margin-top:22px"><h2 class="h2">Şimdiye kadar bulunanlar</h2>
+   <div class="ok2">${ic('check')}<span>2 hesap ve 1 kredi kartı</span></div>
+   <div class="ok2">${ic('check')}<span>Maaş günün: her ayın 15'i</span></div>
+   <div class="ok2">${ic('clock')}<span class="mut">Düzenli ödemeler aranıyor</span></div>
+   <div class="sk" style="width:80%"></div><div class="sk" style="width:55%"></div></div>
+  <div style="margin-top:auto"><button class="btn w" data-go="bugun">Bugün'e geç</button></div></div></div>`);
+
+def('bugun', 'Bugün', 'Bugün', 'GET /overview · /safe-to-spend · /obligations · /alerts', 'tab', '<b>Değişenler:</b> zaman çizelgesi tarihe orantılı ve tutarlı; mobilde yana kayıyor, kaydırma çubuğu gizli, bugün ortada, solda son 19 günün ödenenleri, sağda maaşa kadar olanlar; 225 ₺\'nin altında "Nasıl hesaplandı?" bağlantısı (PocketGuard\'ın tek sayısı açıklamasız); ekranda yalnız en önemli uyarı öne çıkıyor, diğerleri Uyarılar\'da. Kullanıcıya soru sorulmuyor.', p => {
+  const hero = `<div class="hero"><span class="bg">${t0(LEFT)}</span><span class="lbx">bugün kaldı</span></div><p class="sub" style="font-size:18px;margin-top:10px">Günlük limitin ${t0(Math.floor(DAILY))}, bugün ${t0(SPENT)} harcadın. Maaşa ${PAYDAY} gün var. ${go('limit', 'Nasıl hesaplandı?')}</p>`;
+  const trio = `<div class="trio"><div><span>Nakit</span><b>${t0(CASH)}</b></div><div><span>Kart borcu</span><b>${t0(CARDDEBT)}</b></div><div><span>KMH</span><b>0 ₺</b></div></div>`;
+  if (p === 'web') return `<div class="in"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px"><div>${hero}</div><div style="flex:0 1 420px">${trio}</div></div>
+   <div style="margin:18px 0 30px"><p class="mut" style="margin:0 0 6px">Maaşa kadar ${t0(RESV)} ödeme var</p>${timeline(p)}</div>
+   <div class="g21"><div><div class="sec"><div class="sh2"><h2 class="h2">Son hareketler</h2>${go('hareketler', 'Tümü')}</div>${txTable(6, false)}</div></div>
+   <div><div class="sec"><h2 class="h2" style="margin-bottom:12px">Şimdi ilgilen</h2>${alertMain()}</div>${alertMore()}</div></div></div>`;
+  return `${head('Bugün', 'Son eşitleme 10:42', p)}${hero}<p class="mut sm" style="margin:18px 0 4px">Maaşa kadar ${t0(RESV)} ödeme var</p>${timeline(p)}${trio}${alertMain()}
+  <div class="sec"><div class="sh2"><h2 class="h2">Son hareketler</h2>${go('hareketler', 'Tümü')}</div>${txList(3)}</div>`;
+});
+def('limit', 'Bugün', 'Günlük limit nasıl hesaplandı', 'GET /safe-to-spend', 'tab', '<b>Yeni.</b> Tek sayı açıklamasız kalınca güven vermiyor. Backend\'in döndürdüğü açıklama burada satır satır.', p => {
+  const rows = [['Bugünkü nakit', CASH], ['Maaşa kadar ödemeler (5 kalem)', -RESV], ['Güvenlik payı', -BUF]];
+  const body = `<h2 class="h2" style="font-size:24px">Günlük limitin nasıl hesaplandı?</h2><p class="sub" style="margin-bottom:12px">15 Ocak'taki maaşa kadar, bugün dahil ${PAYDAY} gün.</p>
+  ${rows.map(([a, v]) => lv(a, `<span class="${v < 0 ? 'neg' : ''}">${tl(v)}</span>`)).join('')}${lv('<b style="color:var(--ink)">Harcayabileceğin</b>', tl(CASH - RESV - BUF))}${lv(`${PAYDAY} güne bölünce`, `<span style="font-size:20px">${tl(DAILY)}</span>`)}${lv('Bugün harcadığın', tl(-SPENT))}
+  <p class="mut sm">Maaş günü son 6 aydaki maaş girişlerinden bulundu. Yanlışsa Takvim'den düzeltebilirsin.</p><div class="btns"><button class="btn w" data-go="bugun">Tamam</button></div>`;
+  return `${R('bugun')(p)}<div class="ov"><div class="shi" role="dialog" aria-label="Günlük limit">${body}</div></div>`;
+});
+def('uyarilar', 'Bugün', 'Uyarılar', 'GET /alerts · PUT /alerts/{id}/read', 'tab', '<b>Değişenler:</b> "Şimdi ilgilen" ve "Bilgi" ayrı (Zurb: koruyucu uyarıyı bilgiden ayır); her uyarının altında neden geldiği yazıyor; kapanan uyarılar en altta.', p => `${p === 'web' ? '<div class="in" style="max-width:760px">' : ''}<div class="hd"><div><h1 class="h1">Uyarılar</h1><p class="sub">Durum düzelince uyarı kendiliğinden kapanır.</p></div>${p === 'app' ? `<button class="ib" data-go="bugun" aria-label="Kapat">${ic('x')}</button>` : ''}</div>
+  <h2 class="h2" style="margin-bottom:12px">Şimdi ilgilen</h2>${alertMain()}
+  <h2 class="h2" style="margin:24px 0 12px">Bilgi</h2>
+  <div class="box"><div class="al">${ic('bell')}<div><b>Spotify aboneliğin pahalandı</b><p>59,99 ₺ yerine 99,00 ₺ çekildi. Yılda 468 ₺ fark eder.</p><span class="why">Düzenli ödemelerinde tutar değişince haber veririz.</span><div class="btns"><button class="btn gh" data-go="takvim">Aboneliği gör</button></div></div></div></div>
+  <div class="box"><div class="al">${ic('bank')}<div><b>Marmara Bank izni bitiyor</b><p>12 gün sonra hareketlerin güncellenmez.</p><span class="why">Bankanın verdiği izin 6 ayda bir yenilenir.</span><div class="btns"><button class="btn gh" data-go="banka-detay">İzni yenile</button></div></div></div></div>
+  <h2 class="h2" style="margin:24px 0 6px">Kapananlar</h2>${lv('Kasım maaşın 2 gün geç geldi', '<span class="mut" style="font-weight:400">17 Kasım\'da geldi</span>')}${p === 'web' ? '</div>' : ''}`);
+
+def('hareketler', 'Hareketler', 'Hareket listesi', 'GET /transactions', 'tab', '<b>Değişenler:</b> filtreler mobilde de görünür çip (Zurb görünür filtre öneriyor); kategorisi bulunamayan satır "Kategorisiz" yazıyor, dokununca düzeltilebiliyor.', p => {
+  const chips = `<div class="chips s" style="margin:12px 0 0">${['Aralık', 'Kategorisiz', 'Tahmini', 'Bekleyen', 'Transferler'].map((c, i) => `<button class="${i === 0 ? 'on' : ''}">${c}</button>`).join('')}</div>`;
+  if (p === 'web') return `<div class="in"><h1 class="h1" style="margin-bottom:28px">Hareketler</h1><div class="g21"><div><div class="srch"><div class="q">${ic('search')}<span>İşyeri ya da açıklama</span></div><button class="ib" aria-label="Filtreler">${ic('filt')}</button></div>${chips}<div style="margin-top:14px">${txTable(9)}</div></div>
+   <div><div class="pnl"><h2 class="h2">Aralık harcaman</h2><p class="sub" style="margin-bottom:12px">${t0(SPT)}, kasımdan 1.240 ₺ az</p>${SP.slice(0, 5).map(([c, v]) => `<div class="cat"><div class="l"><span>${c}</span><b class="num">${t0(v)}</b></div>${bar(v / SP[0][1] * 100)}</div>`).join('')}<div style="margin-top:8px">${go('dagilim', 'Tüm dağılım')}</div></div></div></div></div>`;
+  return `${head('Hareketler', '', p, false)}<div class="seg2"><button class="on">Liste</button><button data-go="dagilim">Dağılım</button></div><div class="srch"><div class="q">${ic('search')}<span>İşyeri ya da açıklama</span></div><button class="ib" aria-label="Filtreler">${ic('filt')}</button></div>${chips}${txList(9)}`;
+});
+def('islem', 'Hareketler', 'Hareket detayı', 'GET /transactions · PUT /transactions/{kind}/{id}/category', 'tab', '<b>Yeni.</b> İskelette satıra dokununca ne olacağı yoktu. Banka metni, neden bu kategori ve taksit bilgisi tek yerde; kategori buradan da değişiyor.', p => {
+  const body = `<div class="hd" style="margin-bottom:8px"><div><h2 class="h2" style="font-size:24px">Teknosa</h2><p class="sub">22 Aralık, Marmara kredi kartı •• 4821</p></div><button class="ib" data-go="hareketler" aria-label="Kapat">${ic('x')}</button></div>
+  <div class="big2" style="margin:10px 0 4px">−1.250,00 ₺</div><p class="sub">6 taksitin 3.'sü. Toplam 7.500 ₺; kalan 3 taksit Ocak, Şubat ve Mart ekstrelerinde.</p>
+  ${lv('Kategori', `Elektronik ${go('kategori', 'Değiştir')}`)}${lv('Neden bu kategori', 'İlk taksitten')}${lv('Banka metni', '<span class="num" style="font-weight:500">TEKNOSA ATASEHIR TAKSIT 3/6</span>')}${lv('Harcamaya giren', '1.250,00 ₺ (bu ayın taksiti)')}`;
+  return `${R('hareketler')(p)}<div class="ov"><div class="shi" role="dialog" aria-label="Hareket detayı">${body}</div></div>`;
+});
+def('kategori', 'Hareketler', 'Kategori seç', 'PUT /transactions/{kind}/{id}/category', 'tab', '<b>İskelette vardı.</b> Eklenenler: en olası kategori öneri olarak seçili geliyor ve gerekçesi yazıyor; kuralın nereden silineceği belli.', p => {
+  const body = `<div class="hd" style="margin-bottom:6px"><div><h2 class="h2" style="font-size:26px">IYZICO*Butik Ela</h2><p class="sub">640,00 ₺, 25 Aralık. Ödeme aracı kuruluştan geldiği için işyeri türü belli değil.</p></div><button class="ib" data-go="hareketler" aria-label="Kapat">${ic('x')}</button></div>
+  <p class="mut sm" style="margin:12px 0 10px">Önerimiz <b style="color:var(--ink)">Giyim</b>: adında "Butik" geçiyor ve aynı işyerinden önceki 2 alışverişi giyim olarak işaretlemişsin.</p>
+  <div class="chips">${CATS.map((c, i) => `<button class="${i === 0 ? 'on' : ''}">${c}</button>`).join('')}</div>
+  <div class="chk"><i>${ic('check')}</i><div><b>Bu işyerinin hepsine uygula</b><span>Geçmişteki 4 işlem de güncellenir. Kuralı Hesap ekranından silebilirsin.</span></div></div>
+  <button class="btn w" data-go="hareketler">Kategoriyi kaydet</button>`;
+  return `${R('hareketler')(p)}<div class="ov"><div class="shi" role="dialog" aria-label="Kategori seç">${body}</div></div>`;
+});
+def('dagilim', 'Hareketler', 'Dağılım', 'GET /spending/breakdown', 'tab', '<b>Değişenler:</b> dönem çipleri (Revolut gibi); her çubukta geçen ayın tutarı ince bir çizgiyle (Monzo Trends\'in karşılaştırma fikri); Kategorisiz satırı kategori seçmeye götürüyor.', p => `${p === 'web' ? '<div class="in" style="max-width:860px">' : ''}${head('Hareketler', '', p, false)}<div class="seg2"><button data-go="hareketler">Liste</button><button class="on">Dağılım</button></div>
+  <div class="chips s" style="margin-bottom:10px">${['Bu ay', 'Geçen ay', '3 ay', 'Yıl'].map((c, i) => `<button class="${i === 0 ? 'on' : ''}">${c}</button>`).join('')}</div>
+  <div class="big2">${t0(SPT)}</div><p class="sub" style="margin-bottom:16px">Aralık harcaman, kasımdan 1.240 ₺ az. Transferler ve kart ödemeleri dahil değil.</p>
+  ${SP.map(([c, v], i) => { const prev = v * PREV[i], unc = c === 'Kategorisiz'; return `<div class="cat" ${unc ? 'data-go="kategori" style="cursor:pointer"' : ''}><div class="l"><span class="${unc ? 'neg' : ''}">${c}</span><b class="num">${t0(v)}</b></div><div style="position:relative">${bar(v / SP[0][1] * 100, unc ? 'background:var(--red)' : '')}${prev ? `<span aria-hidden="true" style="position:absolute;top:-3px;left:${Math.min(99.5, prev / SP[0][1] * 100).toFixed(1)}%;width:2px;height:16px;background:var(--ink)"></span>` : ''}</div></div>`; }).join('')}
+  <p class="mut sm" style="margin-top:8px">İnce çizgi: kasımdaki tutar.</p>${p === 'web' ? '</div>' : ''}`);
+
+def('kartlar', 'Kartlar', 'Kartlar', 'GET /cards/cycles · POST /cards/recommend', 'tab', '<b>Değişenler:</b> Ege kartı artık kırmızı değil. Uygulamanın geri kalanında kırmızı "risk" demek; kart yüzünde kullanılınca kullanıcı Ege kartında sorun var sanıyor. Kart yüzleri mavi ve lacivert, kırmızı yalnız yaklaşan son ödemede. Ekstre ayrıntısı ayrı ekrana taşındı.', p => {
+  const card = (b, no, av2, lim, used, kes, col, dueTxt, nv) => `<div class="cc" ${nv ? 'data-navy' : ''} style="background:${col}"><div class="t1"><span>${b}</span><span>•••• ${no}</span></div><div class="k">Kullanılabilir limit</div><div class="bg">${t0(av2)}</div><div class="bar"><i style="width:${(used / lim * 100).toFixed(0)}%"></i></div><div class="t2"><span>Limit ${t0(lim)}</span><span>Kesim ${kes}</span></div>${dueTxt ? `<span class="due">${dueTxt}</span>` : ''}</div>`;
+  const cards = card('Marmara Bank', '4821', 27600, 40000, 12400, '26 Ocak', 'var(--blue)', 'Son ödeme 5 Ocak, 9 gün') + card('Ege Bank', '1093', 21885, 25000, 3115, '2 Ocak', 'var(--navy)', '', true);
+  const rec = `<div class="pnl"><h2 class="h2">Hangi kartla alayım?</h2><div class="g2 tight" style="margin-top:12px"><label class="fld"><span>Tutar</span><input value="6.000 ₺"></label><label class="fld"><span>Taksit</span><select><option>Tek çekim</option><option>3 taksit</option></select></label></div>
+   <div class="box soft" style="margin:0"><b style="font-size:18px">Marmara, 40 gün faizsiz</b><p style="margin:6px 0 0">Kesim dün geçti, 5 Şubat'ta ödersin. Ege kartında 16 gün olurdu. Marmara'da limit kullanımın %46'ya çıkar.</p></div></div>`;
+  const st = `<div class="sec"><div class="sh2"><h2 class="h2">Marmara ekstresi</h2>${go('ekstre', 'Ödeme seçenekleri')}</div><p class="sub" style="margin:0 0 6px">Son ödeme 5 Ocak</p>${lv('Ekstre borcu', '8.240,00 ₺')}${lv('Asgari ödeme', '1.648,00 ₺')}${lv('Yeni dönem harcaması', '4.160,00 ₺')}</div>`;
+  if (p === 'web') return `<div class="in"><h1 class="h1" style="margin-bottom:28px">Kartlar</h1><div class="g2"><div>${cards}${st}</div><div>${rec}</div></div></div>`;
+  return `${head('Kartlar', '', p, false)}${cards}${rec}${st}`;
+});
+def('ekstre', 'Kartlar', 'Ekstre ve ödeme seçenekleri', 'GET /cards/{id}/payment-plan · /installments/schedule', 'tab', '<b>Yeni ekran.</b> İskeletteki tek cümle ("tamamını ödeyebilirsin") seçenekleri ve maliyetleriyle açıldı; ödemeyi FinCopilot\'un yapmadığı açıkça yazıyor.', p => `${p === 'web' ? '<div class="in" style="max-width:860px">' : ''}${back('kartlar', 'Kartlar')}
+  <h1 class="h1" style="font-size:${p === 'web' ? 40 : 30}px">Marmara ekstresi</h1><p class="sub">Son ödeme 5 Ocak, 9 gün kaldı.</p>
+  <div class="big2" style="margin:18px 0 4px">8.240,00 ₺</div><p class="sub">Ekstre borcu, asgari 1.648,00 ₺</p>
+  <div class="box soft" style="margin-top:18px"><b style="font-size:18px">Ege Bank hesabından tamamını ödeyebilirsin.</b><p style="margin:6px 0 0">Kira aktarımı ve elektrik faturası dahil Ege Bank'ta yaklaşık 13.600 ₺ kalır; 12 Ocak'taki 3.115 ₺'lik Ege kartı ödemesi de rahat çıkar.</p></div>
+  <h2 class="h2" style="margin:22px 0 4px">Seçenekler</h2>${lv('Tamamını öde', '0 ₺ faiz')}${lv('Yalnız asgari', '<span class="neg">yaklaşık 279 ₺ faiz</span>')}${lv('Hiç ödeme', '<span class="neg">Gecikme faizi ve kayıt</span>')}
+  <p class="mut sm">Tahmini: kalan 6.592 ₺ için akdi faiz, üstüne BSMV ve KKDF. Ödemeyi bankanın uygulamasından yaparsın; FinCopilot para göndermez.</p>
+  <h2 class="h2" style="margin:22px 0 4px">Bu ekstredeki taksitler</h2>${lv('Teknosa, 3/6', '1.250,00 ₺')}${lv('IKEA, 9/12', '820,00 ₺')}${p === 'web' ? '</div>' : ''}`);
+
+def('plan', 'Plan', 'Nakit akışı', 'GET /forecast · POST /simulate/expense · GET /kmh', 'tab', '<b>Değişenler:</b> kırmızı çubukların ne demek olduğu yazıyor (maaştan önceki en sıkışık günler) ve en düşük gün işaretli; aktarım önerisinde önce ve sonra yan yana; simülasyonda cevap önce, ayrıntı sonra; KMH özeti detay ekranına bağlı.', p => {
+  const mx = Math.max(...FCD.map(x => x.v)), redFrom = 14, span = p === 'app' ? 6 : 2;
+  const lblB = Math.max(...FCD.slice(Math.max(0, LOW.o - span), LOW.o + 1).map(x => x.v)) / mx * 100 + 3;
+  const chart = `<div class="pnl"><h2 class="h2">Önümüzdeki 30 gün</h2><p class="sub">Tüm hesaplarının toplamı. En düşük gün ${dtl(LOW.d)}, ertesi gün maaşın yatıyor.</p>
+   <div class="bars" role="img" aria-label="30 günlük bakiye tahmini, en düşük yaklaşık ${t0(Math.round(LOW.v / 100) * 100)}">${FCD.map(x => `<i class="${x.o >= redFrom && x.o < PAYDAY ? 'r' : ''}" style="height:${Math.max(3, x.v / mx * 100).toFixed(1)}%"></i>`).join('')}<span class="ml" style="right:${(100 - (LOW.o + 1) / 30 * 100).toFixed(1)}%;bottom:${lblB.toFixed(0)}%">${t0(Math.round(LOW.v / 100) * 100)}</span></div>
+   <div class="bax"><span>27 Ara</span><span>1 Oca</span><span>5 Oca</span><span>10 Oca</span><span>15 Oca</span><span>20 Oca</span></div>
+   <p class="mut sm" style="margin:10px 0 0"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--red)"></span> Maaştan önceki en sıkışık 5 gün. Tahmin son 3 ayın günlük harcama ortalamasını (yaklaşık 178 ₺) kullanır.</p></div>`;
+  const tr = `<div class="sec"><h2 class="h2">Kiradan önce para aktar</h2><p style="margin:6px 0 10px">31 Aralık'a kadar Ege Bank'tan Anadolu Bank'a <b>3.600 ₺</b> gönderirsen kira KMH'ye düşmeden ödenir, hesapta 1.000 ₺ kalır.</p>
+   <div class="scroll"><table class="tb ${p === 'app' ? 'fit' : ''}"><thead><tr><th>Hesap</th><th class="r">Bugün</th><th class="r">Aktarmazsan</th><th class="r">Aktarırsan</th></tr></thead><tbody><tr><td><b>Anadolu Bank</b><small>1 Ocak sonrası</small></td><td class="r">11.900 ₺</td><td class="r neg">−2.600 ₺</td><td class="r">1.000 ₺</td></tr><tr><td><b>Ege Bank</b></td><td class="r">26.300 ₺</td><td class="r">26.300 ₺</td><td class="r">22.700 ₺</td></tr></tbody></table></div>
+   <p class="mut sm">Aktarımı bankanın uygulamasından yaparsın.</p></div>`;
+  const sim = `<div class="pnl"><h2 class="h2">Bu harcamayı kaldırır mıyım?</h2><div class="g2 tight" style="margin-top:12px"><label class="fld"><span>Tutar</span><input value="18.000 ₺"></label><label class="fld"><span>Taksit</span><select><option>6 ay</option><option>Tek çekim</option></select></label></div>
+   <div class="box soft" style="margin:0 0 6px"><b>Kaldırırsın.</b> Şubat'ın en düşük günü güvenlik payının üstünde kalıyor.</div>
+   ${lv('Aylık taksit', '3.000 ₺')}${lv('Kart', 'Marmara')}${lv('İlk ödeme', '5 Şubat')}${lv('Bugünkü günlük limit', 'Değişmiyor')}<button class="btn gh w" style="margin-top:10px">Başka tutar dene</button></div>`;
+  const kmh = `<div class="sec"><div class="sh2"><h2 class="h2">KMH</h2>${go('kmh', 'Detay')}</div><p class="sub" style="margin:0 0 6px">Son 12 ay</p>${lv('Kullanım', '3 kez, 17 gün')}${lv('Ödenen faiz', '214,60 ₺')}</div>`;
+  if (p === 'web') return `<div class="in"><h1 class="h1" style="margin-bottom:28px">Plan</h1>${chart}<div class="g21"><div>${tr}${kmh}</div><div>${sim}</div></div></div>`;
+  return `${head('Plan', '', p, false)}<div class="seg2"><button class="on">Nakit akışı</button><button data-go="takvim">Takvim</button></div>${chart}${tr}${sim}${kmh}`;
+});
+def('takvim', 'Plan', 'Takvim ve düzenli ödemeler', 'GET /obligations · /installments/schedule · /recurring · PUT /recurring/{id}', 'tab', '<b>Değişenler:</b> otomatik bulunan kalemlerde "Otomatik bulundu" etiketi, soru yok; "KMH\'ye düşer" etiketi aktarım önerisine götürüyor; zamlanan abonelikte eski ve yeni tutar.', p => {
+  const vt = `<div class="sec"><h2 class="h2">Önümüzdeki 30 gün</h2><p class="sub" style="margin:0 0 16px">Maaşa kadar ${t0(RESV)} ödeme var</p><div class="vt">${EV.map(e => `<div class="it"><span class="d">${dt(e.d)}</span><span class="c ${e.risk ? 'r' : e.inc ? 'f' : ''}"></span><div class="n"><b>${e.n}</b><span>${ACC.find(a => a.id === e.a).b}${e.est ? ', tahmini' : ''}</span><br>${e.risk ? `<button class="tag r" data-go="plan" style="border:0;cursor:pointer;margin-top:6px;min-height:32px">KMH'ye düşer, çözümü gör</button>` : e.inc ? '' : e.o > PAYDAY ? tag('Maaştan sonra') : tag('Karşılanıyor', 'b')}</div><span class="a ${e.inc ? 'pos' : ''}">${sg(e.v, 0)}</span></div>`).join('')}</div></div>`;
+  const inst = `<div class="pnl"><h2 class="h2">Taksit takvimi</h2><p class="sub">Aylık toplam</p><div class="mb">${[['Oca', 2070], ['Şub', 2070], ['Mar', 2070], ['Nis', 820], ['May', 0], ['Haz', 0]].map(([m, v]) => `<div><b>${v.toLocaleString('tr-TR')}</b><i class="${v ? '' : 'z'}" style="height:${(v / 2070 * 70).toFixed(0)}%"></i><span>${m}</span></div>`).join('')}</div>
+   <div class="row">${av('Teknosa')}<span class="t">Teknosa</span><span class="s">3/6 ödendi, kalan 3.750 ₺</span><span class="v">1.250 ₺/ay</span></div><div class="row">${av('IKEA')}<span class="t">IKEA</span><span class="s">9/12, kalan 3.280 ₺</span><span class="v">820 ₺/ay</span></div></div>`;
+  const rec = `<div class="sec"><div class="sh2"><h2 class="h2">Düzenli ödemeler</h2>${go('takvim', 'Ekle')}</div>${REC.map(r => `<div class="row">${av(r.n, r.st === 'zam' ? 'r' : '')}<span class="t">${esc(r.n)}</span><span class="s">${r.d}</span><span class="v ${r.v > 0 ? 'pos' : ''}">${sg(r.v, r.v % 1 ? 2 : 0)}<br>${r.st === 'auto' ? tag('Otomatik bulundu') : r.st === 'zam' ? tag('Fiyat arttı', 'r') : tag('Onaylı', 'b')}</span></div>`).join('')}</div>`;
+  if (p === 'web') return `<div class="in"><h1 class="h1" style="margin-bottom:28px">Takvim</h1><div class="g2"><div>${vt}</div><div>${inst}${rec}</div></div></div>`;
+  return `${head('Plan', '', p, false)}<div class="seg2"><button data-go="plan">Nakit akışı</button><button class="on">Takvim</button></div>${vt}${inst}${rec}`;
+});
+def('kmh', 'Plan', 'KMH detayı', 'GET /kmh', 'tab', '<b>Yeni.</b> İskeletteki iki satırlık özetin ayrıntısı: hangi ay ne kadar faiz ödendiği ve 1 Ocak riskinin bağlantısı.', p => `${p === 'web' ? '<div class="in" style="max-width:860px">' : ''}${back('plan', 'Plan')}
+  <h1 class="h1" style="font-size:${p === 'web' ? 40 : 30}px">KMH</h1><p class="sub">Şu an hiçbir hesabın eksi değil.</p>
+  <div class="big2" style="margin:18px 0 4px">214,60 ₺</div><p class="sub">son 12 ayda ödediğin KMH faizi, vergiler dahil</p>
+  <div style="margin-top:18px">${[['Kasım', 'Anadolu Bank, 6 gün', 96.3], ['Ağustos', 'Anadolu Bank, 8 gün', 88.0], ['Mayıs', 'Ege Bank, 3 gün', 30.3]].map(([m, s, v]) => `<div class="cat"><div class="l"><span>${m} <span class="mut" style="font-weight:400">${s}</span></span><b class="num">${tl(v)}</b></div>${bar(v / 96.3 * 100, 'background:var(--red)')}</div>`).join('')}</div>
+  <div class="box soft" style="margin-top:18px"><b>1 Ocak'ta yine KMH'ye düşebilirsin.</b><p style="margin:6px 0 10px">Kira yüzünden. 3.600 ₺ aktarırsan yaklaşık 67 ₺ faizden kurtulursun.</p>${go('plan', 'Aktarım önerisi')}</div>
+  <p class="mut sm">Hesap: gün sonu eksi bakiye üzerinden günlük KMH faizi, üstüne BSMV ve KKDF.</p>${p === 'web' ? '</div>' : ''}`);
+
+def('ben', 'Ben', 'Hesap', 'GET /me · /consents · /category-rules · DELETE /category-rules/{id}', 'tab', '<b>Değişenler:</b> her bankada son eşitleme saati; "yalnız okuma" cümlesi bankaların altında; bildirim ayarlarına giriş; web\'de iki sütun.', p => {
+  const banks = `<div class="sec"><h2 class="h2" style="margin-bottom:4px">Bağlı bankalar</h2>${[['Anadolu Bank', '24 Haziran 2027\'ye kadar, eşitleme 10:42', 'Bağlı', 'b'], ['Ege Bank', '3 Temmuz 2027\'ye kadar, eşitleme 10:42', 'Bağlı', 'b'], ['Marmara Bank', '12 gün sonra bitiyor, eşitleme 08:15', 'Yenile', 'r']].map(([b, s, t, c]) => `<div class="row" data-go="banka-detay"><span class="av" aria-hidden="true" style="grid-row:1/span 2">${ic('bank')}</span><span class="t">${b}</span><span class="s">${s}</span><span class="v" style="grid-row:1/span 2">${tag(t, c)}</span></div>`).join('')}<button class="btn w" data-go="banka-sec" style="margin-top:12px">${ic('plus')} Banka bağla</button><p class="mut sm" style="margin:10px 0 0">Bankalarına yalnız okuma izniyle bağlıyız; para gönderemeyiz.</p></div>`;
+  const rules = `<div class="sec"><h2 class="h2">Kategori kuralların</h2><p class="sub" style="margin:0 0 4px">Düzelttiğin işyerleri burada durur</p>${[['Köşebaşı Kahve', 'Yeme-içme, 23 işlem'], ['Yıldız Kırtasiye', 'Eğitim, 6 işlem']].map(([n, s]) => `<div class="row"><span class="av" aria-hidden="true" style="grid-row:1/span 2">${ic('tagi')}</span><span class="t">${n}</span><span class="s">${s}</span><span class="v" style="grid-row:1/span 2"><button class="lk" style="color:var(--redt);min-height:44px">Sil</button></span></div>`).join('')}</div>`;
+  const acct = `<div class="sec"><h2 class="h2">Hesap</h2>${lv('T.C. kimlik no', 'Kayıtlı')}${lv('PIN', go('pin-sifirla', 'SMS ile sıfırla'))}${lv('Yüz tanıma', 'Açık')}${lv('Bildirimler', go('bildirimler', 'Yakında'))}<button class="btn gh w" data-go="pin" style="margin-top:14px">${ic('out')} Çıkış yap</button></div>`;
+  const prof = `<div class="row" style="border:0;margin-bottom:8px">${av('Selin')}<span class="t" style="font-size:20px">${ME.ad}</span><span class="s">${ME.tel}</span></div>`;
+  if (p === 'web') return `<div class="in"><h1 class="h1" style="margin-bottom:20px">Hesap</h1>${prof}<div class="g2"><div>${banks}</div><div>${rules}${acct}</div></div></div>`;
+  return `${head('Ben', '', p, false)}${prof}${banks}${rules}${acct}`;
+});
+def('bildirimler', 'Ben', 'Bildirim ayarları', 'Uç yok (istemci ayarı)', 'tab', '<b>Yeni, şimdilik göstermelik.</b> Backend\'de ayarı kaydeden uç yok; düğmeler çalışmıyor. Zurb her bildirimin neden önemli olduğunun yazılmasını öneriyor. Burada her biri bir cümleyle açıklanıyor ve korumalar bilgilerden ayrı.', p => `${p === 'web' ? '<div class="in" style="max-width:760px">' : ''}${back('ben', p === 'web' ? 'Hesap' : 'Ben')}
+  <h1 class="h1" style="font-size:${p === 'web' ? 40 : 30}px">Bildirimler</h1><p class="sub">Yalnız bir şey yapman gerektiğinde yazarız.</p><p style="margin:10px 0 0">${tag('Yakında')} <span class="mut sm">Bu ayarlar henüz değiştirilemiyor.</span></p>
+  <h2 class="h2" style="margin:24px 0 2px">Seni korurlar</h2>
+  <div class="sw"><b>Hesabın eksiye düşecekse</b><span>Ödemeden 3 gün önce, aktarım önerisiyle</span><i class="tg na"></i></div>
+  <div class="sw"><b>Kart son ödemesinde para yetmeyecekse</b><span>Son ödemeden 3 gün önce</span><i class="tg na"></i></div>
+  <h2 class="h2" style="margin:24px 0 2px">Bilgi verirler</h2>
+  <div class="sw"><b>Abonelik zamlanınca</b><span>Eski ve yeni tutarla</span><i class="tg na"></i></div>
+  <div class="sw"><b>Banka izni bitmeden</b><span>Bitmeden 14 gün önce</span><i class="tg na"></i></div>
+  <div class="sw"><b>Haftalık özet</b><span>Pazartesi sabahı, geçen haftanın harcaması</span><i class="tg off na"></i></div>${p === 'web' ? '</div>' : ''}`);
+def('banka-detay', 'Ben', 'Banka izni', 'GET /consents/{id} · DELETE /consents/{id} · POST /sync', 'tab', '<b>Yeni.</b> İznin kapsamı, ne zaman bittiği ve kaldırınca ne olacağı tek ekranda.', p => `${p === 'web' ? '<div class="in" style="max-width:760px">' : ''}${back('ben', p === 'web' ? 'Hesap' : 'Ben')}
+  <h1 class="h1" style="font-size:${p === 'web' ? 40 : 30}px">Marmara Bank</h1><p class="sub">İzin 8 Ocak'ta bitiyor, 12 gün kaldı.</p>
+  <div style="margin-top:18px">${lv('Kapsam', '1 hesap, 1 kredi kartı')}${lv('Son eşitleme', 'Bugün 08:15')}${lv('İzin verildi', '8 Temmuz 2026')}${lv('Erişim', 'Yalnız okuma')}</div>
+  <div class="btns"><button class="btn w" data-go="gkd">İzni 6 ay yenile</button><button class="btn gh w">Şimdi eşitle</button></div>
+  <div class="box" style="margin-top:20px"><b>Bağlantıyı kaldırırsan</b><p class="mut" style="margin:6px 0 10px">Yeni hareketler gelmez ve bankanın izni iptal edilir.</p><button class="lk" style="color:var(--redt);min-height:44px">Bağlantıyı kaldır</button></div>${p === 'web' ? '</div>' : ''}`);
+
+/* ---------- kabuk ---------- */
+const TABS = [['bugun', 'Bugün', 'home'], ['hareketler', 'Hareketler', 'list'], ['kartlar', 'Kartlar', 'card'], ['plan', 'Plan', 'chart'], ['ben', 'Ben', 'user']];
+const WNAV = [['bugun', 'Bugün'], ['hareketler', 'Hareketler'], ['kartlar', 'Kartlar'], ['plan', 'Plan'], ['takvim', 'Takvim'], ['ben', 'Hesap']];
+const TP = { limit: 'bugun', uyarilar: 'bugun', islem: 'hareketler', kategori: 'hareketler', dagilim: 'hareketler', ekstre: 'kartlar', takvim: 'plan', kmh: 'plan', bildirimler: 'ben', 'banka-detay': 'ben' };
+const WP = { limit: 'bugun', uyarilar: 'bugun', islem: 'hareketler', kategori: 'hareketler', dagilim: 'hareketler', ekstre: 'kartlar', kmh: 'plan', bildirimler: 'ben', 'banka-detay': 'ben' };
+const US = `<svg class="us" viewBox="0 0 50 6" aria-hidden="true"><path d="M2 4.06C6 3.35 11 2.88 16 2.88C21 2.88 27 3.63 32 3.63C37 3.63 44 2.6 48 1.63" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function device(s, plat) {
+  let inner;
+  const body = s.r(plat);
+  if (s.kind === 'flow') inner = `<main class="ct">${body}</main>`;
+  else if (plat === 'app') { const cur = TP[s.id] || s.id; inner = `<div class="sh"><main class="ct">${body}</main><nav class="tabs" aria-label="Ana menü">${TABS.map(([id, t, i]) => `<button class="${id === cur ? 'on' : ''}" data-go="${id}" ${id === cur ? 'aria-current="page"' : ''}>${ic(i)}<span class="tl">${t}${id === cur ? US : ''}</span></button>`).join('')}</nav></div>`; }
+  else { const cur = WP[s.id] || s.id; inner = `<div class="sh"><div class="wnav"><span class="logo">FinCopilot</span><nav aria-label="Ana menü">${WNAV.map(([id, t]) => `<button class="${id === cur ? 'on' : ''}" data-go="${id}" ${id === cur ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="rt"><span>Son eşitleme 10:42</span><button class="ib" aria-label="Şimdi eşitle">${ic('sync')}</button><button class="ib" data-go="uyarilar" aria-label="Uyarılar, 3 yeni">${ic('bell')}<i class="dt"></i></button></div></div><main class="ct">${body}</main></div>`; }
+  return `<div class="dv p-${plat}${S.t === 'dark' ? ' dk' : ''}" role="region" aria-label="${s.t}, ${plat === 'web' ? 'web' : 'mobil'}">${plat === 'web' ? `<div class="bb" aria-hidden="true"><i></i><i></i><i></i><span>fincopilot · ${s.t}</span></div>` : ''}<div class="scr">${inner}</div></div>`;
+}
+
+/* ---------- sayfa ---------- */
+let S = { v: 'mock', p: 'both', s: 'bugun', all: false, t: 'light' };
+const $ = id => document.getElementById(id);
+function render() {
+  document.querySelectorAll('#segv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.v));
+  document.querySelectorAll('#segp button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.p));
+  document.querySelectorAll('#segt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.t));
+  document.querySelectorAll('#sega button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.a === '1') === S.all));
+  $('segp').hidden = $('sega').hidden = $('segt').hidden = S.v !== 'mock';
+  $('mockv').hidden = S.v !== 'mock'; $('resv').hidden = S.v !== 'res';
+  if (S.v !== 'mock') return;
+  const groups = [...new Set(SC.map(s => s.g))];
+  $('nav').innerHTML = groups.map(g => `<h4>${g}</h4>${SC.filter(s => s.g === g).map(s => `<button data-s="${s.id}" aria-current="${!S.all && s.id === S.s}"><span>${s.t}</span><small>${s.chg.startsWith('<b>Yeni') ? 'yeni' : 'geliştirildi'}</small></button>`).join('')}`).join('');
+  const plats = S.p === 'both' ? ['web', 'app'] : [S.p];
+  if (S.all) {
+    $('stage').className = 'stage all';
+    $('cap').innerHTML = `<h2>Tüm ekranlar</h2><p class="note2" style="margin:0">${SC.length} ekran sırayla. Ekran içindeki düğmeler de ilgili ekrana götürür.</p>`;
+    $('stage').innerHTML = SC.map((s, i) => `<div class="allrow"><h3>${i + 1}. ${s.t} <code>${esc(s.api)}</code></h3><p class="chg" style="flex-basis:100%;margin:0">${s.chg}</p>${plats.map(p => device(s, p)).join('')}</div>`).join('');
+  } else {
+    const s = SC.find(x => x.id === S.s) || SC[0];
+    $('stage').className = 'stage';
+    $('cap').innerHTML = `<h2>${SC.indexOf(s) + 1}. ${s.t}</h2><code>${esc(s.api)}</code><p class="chg">${s.chg}</p>`;
+    $('stage').innerHTML = plats.map(p => device(s, p)).join('');
+  }
+  document.querySelectorAll('.tlw.c').forEach(el => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; });
+}
+function setHash() { const h = S.v === 'res' ? 'arastirma' : S.s; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); }
+function fromHash() { const h = location.hash.slice(1); if (h === 'arastirma') S.v = 'res'; else if (SC.find(s => s.id === h)) { S.v = 'mock'; S.s = h; } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-v],[data-p],[data-t],[data-a],[data-s],[data-go]');
+  if (!t) return;
+  if (t.dataset.v) S.v = t.dataset.v;
+  else if (t.dataset.p) S.p = t.dataset.p;
+  else if (t.dataset.t) S.t = t.dataset.t;
+  else if (t.dataset.a) S.all = t.dataset.a === '1';
+  else if (t.dataset.s) { S.s = t.dataset.s; S.all = false; }
+  else if (t.dataset.go) { S.s = t.dataset.go; S.all = false; window.scrollTo({ top: 0 }); }
+  setHash(); render();
+});
+let DG = null;
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('.tlw.c'); if (!el || e.pointerType !== 'mouse') return; DG = { el, x: e.clientX, l: el.scrollLeft }; el.classList.add('drag'); });
+document.addEventListener('pointermove', e => { if (DG) DG.el.scrollLeft = DG.l - (e.clientX - DG.x); });
+document.addEventListener('pointerup', () => { if (DG) { DG.el.classList.remove('drag'); DG = null; } });
+window.addEventListener('hashchange', () => { fromHash(); render(); });
+
+/* ---------- araştırma tabloları ---------- */
+const FLOW = [
+  ['İlk açılış ve kayıt', 'Monzo, Wise, Copilot', 'Tek ekranda tek iş; her adımda bilginin neden istendiği; kurulumun kısa süreceği söyleniyor (Monzo beş dakikanın altında).', 'Karşılama, telefon, kod ve PIN ekranları; PIN\'in ne işe yaradığı baştan yazıyor.'],
+  ['Banka bağlama', 'Monarch, Lunch Money, Mint', '"Yalnız okuruz" sözü bağlama anında; bağlanırken canlı ilerleme ve ne yapıldığının anlatımı (Mint).', 'Banka seç ekranında görülecek ve görülmeyecek liste; ayrık onayda adım ve süre; ilk eşitlemede ne bulunduğu.'],
+  ['Ana ekran', 'PocketGuard, Copilot, Emma', 'Tek ana sayı (harcanabilir) ve en önemli tek uyarı; Zurb\'ün testinde de kullanıcılar tek öncelik istedi.', 'İskeletteki 225 ₺ korundu; altına hesabın dökümü ve tarihe orantılı ödeme çizgisi.'],
+  ['Hareketler', 'Monarch, Copilot', 'İnceleme durumu ("incelenmeli" kuyruğu); kural önerisi; görünür filtreler.', '"Senden bekleyen" kuyruğu denendi, şimdilik çıkarıldı; filtre çipleri; satıra dokununca ayrıntı ve "neden bu kategori".'],
+  ['Bütçe ve limit', 'Emma, Finanzguru, Bankin\'', 'Maaş gününden başlayan dönem; maaşa kadar kalan harcanabilir para; ay sonu bakiye tahmini.', 'Günlük limit maaş gününe göre; zarf bütçesi bilinçli olarak yok.'],
+  ['İçgörü ve uyarılar', 'Snoop, Monzo Trends, İşCep', 'Unutulmuş abonelik, yüksek fatura, geçmişe göre fark; fatura artış uyarısı.', 'Zam uyarısı eski ve yeni tutarla; dağılımda geçen ay çizgisi; uyarılar koruyucu ve bilgi diye ayrıldı.'],
+  ['Boş durumlar', 'Mint, YNAB', 'Bekleme anını öğretmeye çevirmek; ilk veriden hemen bir şey göstermek.', 'İlk eşitleme ekranı ilerleme ve ilk bulunanlarla; boş Bugün hiç görünmüyor.']
+];
+const TR = [
+  ['İşCep kişisel finans (İş Bankası)', 'Aylık harcama ve kategori yüzdeleri, 12 haftalık rapor, düzenli ödeme ve iade tespiti, fatura artış uyarısı, kategori düzeltme.', 'Yalnız İş Bankası verisi; bütçe yerine limit var, aşılsa da harcama sürüyor.', 'Fatura artış uyarısı ve kart ödemesi ile transferin harcamadan ayrılması Türk kullanıcıya tanıdık.'],
+  ['Garanti BBVA', 'Mart 2026\'dan beri başka banka kartlarının limit, harcama ve puanlarını gösteriyor; ileri tarihli ve düzenli transfer.', 'Banka uygulamasının içinde; bağımsız analiz yok.', 'Bankalar kart toplamayı hızla ekliyor; FinCopilot\'un farkı tahmin ve öneride olmalı.'],
+  ['Juzdan (Akbank)', 'Diğer banka kartları tek ekranda: limit, asgari, borç, puan.', 'Ödeme ve kampanya odaklı.', 'Kart ekranında banka terimlerini aynen kullanmak.'],
+  ['Ziraat Mobil', 'Tüm bankaların kartları tek uygulamada.', 'Analiz yok.', 'Aynı ders.'],
+  ['Enpara', '"En Özet": son ödeme, güncel dönem borcu, kullanılabilir limit satırları.', 'Eski görünüm; yorumlarda karanlık mod en çok istenenlerden.', 'Etiket ve değer satırları tanıdık; karanlık mod istenecek.'],
+  ['Monay', 'Ekstre analizi ve sohbetle koçluk.', 'Puan ve ödül sistemi 30 yaş üstüne çocukça gelebilir.', 'Koç tonu, ama puansız ve yargısız.'],
+  ['Obifin', 'Türk bankalarının hareketleri tek yerde.', 'İşletmelere yönelik.', 'Bireysel tarafta bağımsız bir toplayıcı hâlâ boş.']
+];
+const GLOB = [
+  ['Copilot Money', '"İncelenecekler" kartı, öneriyi onaylatma, sade ve hızlı arayüz.', 'Yalnız Apple ve web; abonelik şart.', 'Bekleyenler kuyruğu; şimdilik çıkarıldı, sonra konuşulacak.'],
+  ['Monarch', 'İşlem inceleme durumu, kurala bağlı otomatik inceleme, panel kartı.', 'Özellik yoğun.', 'Kategori düzeltince kural ("hepsine uygula").'],
+  ['YNAB', 'Zarf bütçesi, dostça mikro metinler.', 'Öğrenme eğrisi dik.', 'Zarf bütçesini alma; dilini al.'],
+  ['Emma', 'Maaş gününden başlayan bütçe, abonelik takibi.', 'Paywall şikâyetleri.', 'Maaş günü merkezli dönem.'],
+  ['Monzo Trends', 'Büyük "harcandı" sayısı, başka bankaların hesapları, geçmiş ay takvimi.', 'Asıl gücü Monzo hesabında.', 'Dağılımda geçen ay karşılaştırması.'],
+  ['Revolut Analytics', 'Gün, hafta, ay ve yıl arasında dönem geçişi.', 'Revolut dışını görmüyor.', 'Dönem çipleri.'],
+  ['Cleo', 'Sohbetle bütçe; düşük giriş eşiği.', 'Ton bir kesime fazla gündelik; avans teklifleri ve FTC uzlaşması.', 'Asistan gelince ölçülü ton, teklif yok.'],
+  ['Snoop', '"Snoop" içgörüleri: unutulan abonelik, yüksek fatura; fatura zaman çizelgesi; tasarruf dürtmeleri.', 'Bir kredi kuruluşuna ait; teklifler öne çıkabiliyor.', 'Zaman çizelgesi ve fatura artış içgörüsü.'],
+  ['Finanzguru', 'Sözleşme tespiti, iptal yardımı, maaşa kadar kalan para tahmini.', 'Paywall ve sigortaya kayma şikâyeti.', 'Ücretsiz özelliği sonradan kilitlememek.'],
+  ['Bankin\'', '350\'den fazla banka, ay sonu tahmini, eksiye düşmeden uyarı; yaklaşık 93 bin oyla 4,7.', 'Kapatılamayan fırsat bannerları, senkron boşlukları, iadeyi kategoriden düşememe.', 'İadeyi harcamadan düşmek (backend zaten yapıyor); banner koymamak.'],
+  ['PocketGuard', '"Leftover": faturalardan sonra harcanabilir tek sayı.', 'Sayının nasıl çıktığı görünmüyor.', 'Günlük limitin dökümü.'],
+  ['Rocket Money', 'Abonelik bulma ve iptal akışı.', 'Ücretli hizmete yönlendirme.', 'Zam uyarısı.']
+];
+const WEB = [
+  ['Copilot web', 'Liste ve detay paneli.', 'Abonelik şart.', 'Web Hareketler\'de sağ panel.'],
+  ['Monarch web', 'Özelleştirilebilir panel, raporlar, takvim.', 'Kalabalıklaşabiliyor.', 'Plan ve takvimi ayrı sekme yapmak.'],
+  ['Lunch Money', 'Masaüstü odaklı, kural motoru, takvim görünümü.', 'Süs ve maskot.', 'Kural ekranı ve takvim.'],
+  ['YNAB web', 'Yoğun bütçe tablosu, klavye kullanımı.', 'Öğrenme eğrisi.', 'Web tablolarında yoğunluk.'],
+  ['Simplifi', 'Harcama planı ve işlem inceleme.', 'Yalnız ABD.', 'İnceleme akışı.'],
+  ['Monzo web', 'Harcama ve bakiye eğilimleri web\'de.', 'Mobile göre sade.', 'Bakiye grafiği.'],
+  ['Actual Budget', 'Açık kaynak, hızlı, sade tablo.', 'Kurulum gerektiriyor.', 'Hız.'],
+  ['Empower', 'Net varlık ve yatırım görünümü.', 'Danışmanlık satışı.', 'Alınacak az şey.']
+];
+const row4 = r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`;
+$('tflow').innerHTML = FLOW.map(row4).join('');
+$('ttr').innerHTML = TR.map(row4).join('');
+$('tglob').innerHTML = GLOB.map(row4).join('');
+$('tweb').innerHTML = WEB.map(row4).join('');
+const SRC = ['TCMB açık bankacılık basın duyurusu, 17 Mart 2026', 'DORinsight açık bankacılık anketi, Bloomberg HT, Kasım 2023', 'Zurb: finans ürünleri çalışsa da neden güven kaybeder', 'Appcues: fintech onboarding örnekleri (Mint, Wise, Monzo)', 'UX Collective: AI tasarımı çirkin değil, fazla akıcı', 'App Store yorumları: Bankin\', Finanzguru, Enpara, Emma', 'Ürünlerin kendi yardım ve ürün sayfaları: Monarch, Copilot, Monzo, Revolut, İş Bankası, Snoop'];
+$('srcs').innerHTML = SRC.map(n => `<li>${esc(n)}</li>`).join('');
+
+fromHash(); render();
+}
+</script>
+<script>{const lab=()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}};lab();new MutationObserver(lab).observe(document.body,{childList:true,subtree:true})}</script>
+</body>
+</html>
