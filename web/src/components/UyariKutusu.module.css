@@ -1,0 +1,9 @@
+.kutu { border: 1px solid var(--cizgi); border-radius: 20px; padding: 20px; margin: 0 0 20px; background: var(--kart); }
+.risk { border: 2px solid var(--kirmizi); }
+.ic { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+.simge { color: var(--ikincil); padding-top: 2px; }
+.risk .simge { color: var(--kirmizi-yazi); }
+.baslik { display: block; font-size: 18px; line-height: 1.3; font-weight: 700; margin: 0; }
+.metin { margin: 6px 0 0; color: var(--ikincil); }
+.neden { display: block; margin-top: 8px; font-size: 14px; color: var(--ikincil); }
+.eylem { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }

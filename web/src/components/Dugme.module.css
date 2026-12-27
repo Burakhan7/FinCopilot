@@ -1,0 +1,17 @@
+.dugme {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border-radius: 14px;
+  border: 1px solid var(--mavi); background: var(--mavi); color: #fff;
+  font-weight: 600; font-size: 16px; line-height: 1.2; cursor: pointer; text-decoration: none;
+}
+.kirmizi { background: var(--kirmizi); border-color: var(--kirmizi-yazi); }
+.cerceveli { background: var(--kart); color: var(--yazi); border-color: var(--cerceve-dugme); }
+.kucuk { min-height: 40px; padding: 6px 16px; font-size: 15px; }
+.genis { width: 100%; }
+.dugme:disabled, .dugme[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.donme {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: don 0.8s linear infinite;
+}
+@keyframes don { to { transform: rotate(360deg); } }

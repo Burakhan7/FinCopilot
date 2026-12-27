@@ -1,0 +1,6 @@
+.secici { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--cizgi); border-radius: 14px; flex-wrap: wrap; }
+.secici button {
+  min-height: 40px; padding: 6px 14px; border: 0; border-radius: 10px; background: none; color: var(--ikincil);
+  cursor: pointer; font-weight: 600;
+}
+.secici button[aria-pressed="true"] { background: var(--mavi-zemin); color: var(--mavi-yazi); }

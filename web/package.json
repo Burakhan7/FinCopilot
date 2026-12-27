@@ -1,0 +1,44 @@
+{
+  "name": "fincopilot-web",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "eslint .",
+    "tip": "tsc --noEmit",
+    "test": "vitest run",
+    "test:izle": "vitest",
+    "test:sunucu": "vitest run --config vitest.sunucu.config.ts",
+    "ekran": "playwright test",
+    "api:tipler": "openapi-typescript http://localhost:8080/openapi/v1.json -o src/lib/api/sema.d.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.11",
+    "next": "16.5.3",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "type": "module"
+}

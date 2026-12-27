@@ -96,3 +96,4 @@ Write-Host '  Mock HHS       http://localhost:8090/docs   · test kullanıcılar
 Write-Host '  Banka uyg.     http://localhost:8090/banka-uygulamasi?hhsKod=9002   (ayrık GKD onayı)'
 Write-Host '  Sahte SMS kodu Api penceresinde "[SAHTE SMS]" satırında (Development: hep 123456)'
 Write-Host '  Mobil (web)    cd mobile; flutter run -d chrome --web-port 5555   (port 5555 şart: banka dönüş adresi)'
+Write-Host '  Web            cd web; npm run dev   (http://localhost:3000; ilk kez: npm ci)'

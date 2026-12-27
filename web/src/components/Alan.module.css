@@ -1,0 +1,9 @@
+.alan { display: block; margin: 0 0 16px; }
+.etiket { display: block; font-weight: 600; margin-bottom: 8px; }
+.giris {
+  width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--cizgi); border-radius: 14px;
+  background: var(--kart); color: var(--yazi); font-size: 17px;
+}
+.giris[aria-invalid="true"] { border: 2px solid var(--kirmizi); }
+.yardim { display: block; color: var(--ikincil); margin-top: 6px; font-size: 14px; }
+.hata { display: block; color: var(--kirmizi-yazi); margin-top: 6px; font-size: 14px; font-weight: 600; }

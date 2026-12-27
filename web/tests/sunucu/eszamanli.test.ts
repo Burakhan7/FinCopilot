@@ -1,0 +1,168 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { Kavanoz, KOKEN } from "../destek/kavanoz";
+import { PIN, type SahteArkaUc, TELEFON, sahteArkaUcBaslat } from "../destek/sahte-arka-uc";
+
+/**
+ * next build + next start: /api/auth/[...islem] ve /api/[...yol] ayrı derlenir. Tek uçuş durumu globalThis'te
+ * paylaşılmasaydı, kilit açma ile yenileme aynı eski token'ı gönderir ve backend oturumu kapatırdı.
+ */
+const KOK = fileURLToPath(new URL("../..", import.meta.url));
+/** "start" (varsayılan, önce npm run build) ya da "dev" (route'lar ayrı derlenir). */
+const KIP = process.env.SUNUCU_KIP === "dev" ? "dev" : "start";
+let arka: SahteArkaUc;
+let next: ChildProcess;
+let taban = "";
+const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function bosPort(): Promise<number> {
+  return new Promise((coz) => {
+    const s = createServer();
+    s.listen(0, "127.0.0.1", () => {
+      const p = (s.address() as { port: number }).port;
+      s.close(() => coz(p));
+    });
+  });
+}
+
+async function istek(k: Kavanoz, yol: string, s: { yontem?: string; govde?: unknown } = {}) {
+  const yontem = s.yontem ?? "GET";
+  const basliklar: Record<string, string> = {};
+  const c = k.baslik();
+  if (c) basliklar.cookie = c;
+  if (yontem !== "GET") basliklar.origin = KOKEN;
+  if (s.govde !== undefined) basliklar["content-type"] = "application/json";
+  return fetch(taban + yol, { method: yontem, headers: basliklar, body: s.govde === undefined ? undefined : JSON.stringify(s.govde), redirect: "manual" });
+}
+
+async function girisYap() {
+  const k = new Kavanoz();
+  const r = k.uygula(await istek(k, "/api/auth/login", { yontem: "POST", govde: { phone: TELEFON, pin: PIN } }));
+  expect(r.status).toBe(200);
+  arka.istekler.length = 0;
+  return k;
+}
+
+const reuse = () => [...arka.oturumlar.values()].filter((o) => o.kapali === "reuse_detected").length;
+const acik = () => [...arka.oturumlar.values()].filter((o) => !o.kapali).length;
+
+beforeAll(async () => {
+  arka = await sahteArkaUcBaslat();
+  const port = await bosPort();
+  taban = `http://127.0.0.1:${port}`;
+  next = spawn(process.execPath, ["node_modules/next/dist/bin/next", KIP, "-p", String(port), "-H", "127.0.0.1"], {
+    cwd: KOK,
+    env: {
+      ...process.env,
+      NODE_ENV: KIP === "dev" ? "development" : "production",
+      API_BASE_URL: arka.adres,
+      WEB_ORIGIN: KOKEN,
+      WEB_SESSION_SECRET: "sunucu-testi-gizli-anahtar-otuz-iki-karakterden-uzun",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let cikti = "";
+  next.stdout?.on("data", (d) => (cikti += d));
+  next.stderr?.on("data", (d) => (cikti += d));
+  for (let i = 0; i < 120; i++) {
+    try {
+      const r = await fetch(`${taban}/api/auth/durum`);
+      if (r.ok) return;
+    } catch {
+      // henüz açılmadı
+    }
+    await bekle(500);
+  }
+  throw new Error(`next start açılmadı (önce npm run build):\n${cikti}`);
+});
+
+afterAll(async () => {
+  next?.kill();
+  await arka?.kapat();
+});
+
+beforeEach(() => arka.sifirla());
+
+describe("next start üzerinde eşzamanlılık", () => {
+  it("süresi dolmuş access ile 10 eşzamanlı istek → 1 yenileme, 10 başarılı", async () => {
+    const k = await girisYap();
+    arka.erisimleriBitir();
+    arka.gecikme.yenileme = 150;
+    const y = await Promise.all(Array.from({ length: 10 }, () => istek(k, "/api/me")));
+    expect(y.map((r) => r.status)).toEqual(Array(10).fill(200));
+    expect(arka.sayi("/auth/refresh")).toBe(1);
+    expect(reuse()).toBe(0);
+  });
+
+  it("yenileme (vekil dosyası) + kilit açma (auth dosyası) aynı anda → oturum kapanmaz", async () => {
+    const k = await girisYap();
+    k.cerezler.delete("fc_at");
+    arka.gecikme.yenileme = 300;
+    const veriler = Array.from({ length: 9 }, () => istek(k, "/api/me"));
+    await bekle(40);
+    const ac = istek(k, "/api/auth/unlock", { yontem: "POST", govde: { pin: PIN } });
+    const y = await Promise.all([...veriler, ac]);
+    expect(y.map((r) => r.status)).toEqual(Array(10).fill(200));
+    expect(arka.sayi("/auth/refresh")).toBe(1);
+    expect(arka.sayi("/auth/unlock")).toBe(1);
+    const gonderilen = arka.istekler.filter((i) => i.yol.startsWith("/auth/")).map((i) => JSON.parse(i.govde).refreshToken);
+    expect(new Set(gonderilen).size).toBe(2); // unlock yenilemenin verdiği yeni token'la
+    expect(reuse()).toBe(0);
+    expect(acik()).toBe(1);
+  });
+
+  it("aynı anda 2 kilit açma → oturum kapanmaz", async () => {
+    const k = await girisYap();
+    arka.gecikme.kilitAcma = 150;
+    const y = await Promise.all([1, 2].map(() => istek(k, "/api/auth/unlock", { yontem: "POST", govde: { pin: PIN } })));
+    expect(y.map((r) => r.status)).toEqual([200, 200]);
+    expect(reuse()).toBe(0);
+    expect(acik()).toBe(1);
+  });
+
+  it("çıkış (auth dosyası) sırasında süren istek (vekil dosyası) → çerez geri gelmez", async () => {
+    const k = await girisYap();
+    k.cerezler.delete("fc_at");
+    arka.gecikme.yenileme = 300;
+    const veri = istek(k, "/api/me");
+    await bekle(60);
+    const cikis = await istek(k, "/api/auth/logout", { yontem: "POST" });
+    const v = await veri;
+    expect(cikis.status).toBe(204);
+    k.uygula(cikis);
+    k.uygula(v);
+    expect(k.cerezler.has("fc_rt")).toBe(false);
+    expect(k.cerezler.has("fc_at")).toBe(false);
+    expect(acik()).toBe(0);
+  });
+
+  it("listede olmayan ve kodlanmış yollar 404, /stil üretimde 404", async () => {
+    const k = await girisYap();
+    for (const [yontem, yol] of [
+      ["POST", "/api/olay-dinleme"],
+      ["POST", "/api/sistem-olay-dinleme"],
+      ["POST", "/api/auth/refresh"],
+      ["GET", "/api/me%2f..%2f..%2folay-dinleme"],
+      ["GET", "/api/..%2folay-dinleme"],
+      ["GET", "/api/hangfire"],
+      ["PATCH", "/api/me"],
+    ] as const) {
+      const r = await istek(k, yol, { yontem, govde: yontem === "GET" ? undefined : {} });
+      expect(r.status, `${yontem} ${yol}`).toBe(404);
+    }
+    // Çift eğik çizgi: Next vekile ulaştırmadan 308 ile tek çizgiye yönlendirir; hedef yine açık listeden geçer.
+    for (const [yol, hedef] of [
+      ["/api//olay-dinleme", "/api/olay-dinleme"],
+      ["/api//me", "/api/me"],
+    ] as const) {
+      const r = await istek(k, yol, { yontem: "POST", govde: {} });
+      expect(r.status, yol).toBe(308);
+      expect(new URL(r.headers.get("location")!, taban).pathname).toBe(hedef);
+    }
+    expect((await istek(k, "/api/olay-dinleme", { yontem: "POST", govde: {} })).status).toBe(404);
+    expect(arka.istekler).toHaveLength(0);
+    if (KIP === "start") expect((await fetch(`${taban}/stil`)).status).toBe(404);
+  });
+});

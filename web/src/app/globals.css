@@ -1,0 +1,70 @@
+/* Tasarım değerleri: docs/istemci-web-plani.md §3. Açık/koyu: light-dark() + data-theme (elle seçim). */
+:root {
+  color-scheme: light dark;
+
+  --zemin: light-dark(#ffffff, #0b1220);
+  --kart: light-dark(#ffffff, #131c2e);
+  --yazi: light-dark(#10203a, #e8edf5);
+  --ikincil: light-dark(#53617a, #a3aec2);
+  --cizgi: light-dark(#e5ebf5, #26324a);
+  --mavi: #2b6be4;
+  --mavi-yazi: light-dark(#2b6be4, #8ab0f7);
+  --mavi-zemin: light-dark(#e8f0fe, #17284a);
+  --kirmizi: #d92b55;
+  --kirmizi-yazi: light-dark(#d92b55, #ff7a95);
+  --kirmizi-etiket-yazi: light-dark(#b4183f, #ff9aaf);
+  --kirmizi-etiket-zemin: light-dark(#fde9ee, #3a1624);
+  --lacivert: light-dark(#10203a, #2a3a5e);
+
+  /* mock.html'deki yardımcı tonlar */
+  --simge-zemin: light-dark(#f2f6fd, #1a2540);
+  --etiket-zemin: light-dark(#eef2f8, #1c2740);
+  --mavi-etiket-yazi: light-dark(#1f55c2, #a9c3f8);
+  --cerceve-dugme: light-dark(#3f4c63, #5a6884);
+  --pasif: light-dark(#c9d3e3, #3a4660);
+  --ortu: light-dark(rgb(16 32 58 / 0.5), rgb(0 0 0 / 0.6));
+
+  --icerik-genislik: 1180px;
+  --yan-bosluk: clamp(16px, 5vw, 80px);
+}
+:root[data-theme="acik"] { color-scheme: light; }
+:root[data-theme="koyu"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background: var(--zemin);
+  color: var(--yazi);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  font-stretch: 100%;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--mavi-yazi); }
+:focus-visible { outline: 3px solid var(--mavi); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Ortak sınıflar */
+.num { font-variant-numeric: tabular-nums; }
+.ikincil { color: var(--ikincil); }
+.risk { color: var(--kirmizi-yazi); }
+.gorunmez {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.baslik1 {
+  font-weight: 800; font-stretch: 125%; letter-spacing: -0.015em; line-height: 1.05;
+  font-size: clamp(30px, 6vw, 46px); margin: 0;
+}
+.baslik2 { font-weight: 700; font-size: 21px; line-height: 1.2; margin: 0 0 4px; }
+.buyuk-tutar {
+  font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

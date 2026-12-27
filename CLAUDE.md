@@ -17,7 +17,8 @@ Bitirme projesi (Manisa Celal Bayar Üniv., teslim Haziran 2027). Geliştirici: 
 ## Alınan kararlar
 | Konu | Karar |
 |---|---|
-| Mobil | Flutter + Riverpod |
+| Mobil | Flutter + Riverpod (`mobile/`); **web bitene kadar dokunulmaz** (C2, C3: önce web'in tamamı) |
+| Web (27.12.2026) | Next.js 16 (App Router) + TypeScript strict, `web/`, port 3000. BFF: tarayıcı yalnız `/api/*`, token httpOnly çerezde, yöntem + yol açık listesi, token hatasında (401 `code`'suz) tek uçuşlu yenileme, 5 dk hareketsizlikte kilit. CSS değişkenleri + CSS Modules, TanStack Query, `openapi-fetch` + üretilen tipler, Vitest + Playwright. Plan ve C1–C11: [docs/istemci-web-plani.md](docs/istemci-web-plani.md), ayrıntı [web/README.md](web/README.md). D10 istemcide de geçerli: kategori/"düzenli mi?" sorusu yok (C4) |
 | Ana API | .NET 10 LTS, Clean Architecture, CQRS/MediatR **12.5.0** (13+ ticari, yükseltme), EF Core 10 |
 | Veritabanı | Microsoft SQL Server 2022 |
 | Arka plan işleri | Hangfire (SQL Server deposu) |
@@ -80,7 +81,8 @@ docs/        mimari.md, veritabani.md (ER + tablolar), backend-fonksiyon-listesi
 mock-hhs/    Sahte banka (bitti, 39 test)
 api/         .NET backend (Faz 2 – iskelet + ilk migration hazır, bkz. api/README.md)
 ai-service/  Yerel kategorizasyon modeli (BERTurk) + değerlendirme (bkz. ai-service/README.md)
-mobile/      Flutter (Faz 2 sonu – boş)
+mobile/      Flutter (web bitene kadar dondurulmuş)
+web/         Next.js web istemcisi + BFF (bkz. web/README.md, plan docs/istemci-web-plani.md)
 ```
 Önce ilgili `docs/` dosyasını oku; tasarım orada.
 
@@ -146,6 +148,8 @@ mobile/      Flutter (Faz 2 sonu – boş)
 **İP5-7 ✅ Uyarılar** (`Application/Alerts`: `AlertLifecycle` saf, `AlertRules`, `AlertEvaluator`; `Infrastructure/Jobs/AlertJobs` 08:00 TR): olay bazlı yaşam döngüsü (`group_key` başına bir açık uyarı, `dedupe_key` = anahtar#sıra, 2 değerlendirme ya da 24 saat yoksa `resolved_at`, şiddet yalnız yükselir + `escalated_at` + yeniden okunmamış), beş tip: `card_due_insufficient` (İP5-3 planı), `negative_forecast` (bilinen olaylar → warning/critical, yalnız tam tahmin → info `trend`), `kmh_in_use` (İP5-4 önerisi bağlanır, `kmh_recommendations.alert_id`), `subscription_price_increase` (yıllık etki), `salary_missing`; kategorizasyon işinin sonunda + günlük (HHS çağrısı yok), push yerine warning/critical'da `sent_at` + log, `user_settings.disabled_alert_types`; `GET /alerts`, `PUT /alerts/{id}/read`. Migration `AlertLifecycle`. Config `Alerts:*` (critical eşiği 5.000 TL, KMH yükselmesi 7 gün / 100 TL, maaş 5 gün) — toplam 624 birim + 188 integration + 10 E2E, Mock 93, ai-service 68. Ek (23.12): `payment_failure` critical, KMH yükselmesi kesintisiz eksi gün serisiyle (`KmhCalculator.NegativeStreak`) — 625 birim + 188 integration + 10 E2E.
 
 **İP5-6 ✅ Taksit takvimi ve yükümlülükler** (`Application/Obligations`, `ObligationsController`): `GET /installments/schedule` (`InstallmentMap`: alışverişin son görülen taksiti açık dönemdeyse sıradaki 1. döneme, iptaller yok; 08 `card_installment_schedule` esas, yoksa `calculated`; > 1 TL fark `unexplained` + not + log, sayı yanıtta `unexplainedCount`; RuleEval 08 verisi görmediği için sayıyı oradan veremez), nakit akışı tahmini de 08 yokken aynı türetilen taksitleri kullanır; `GET /obligations` (İP5-5 olaylarından: `CashEvent` kaynak kimliği/tipi; karşılama bilinen projeksiyondan, gelir hariç projeksiyonla `covered` ↔ `covered_after_income`; `kmh`/`short` uyarıların `kmh_risk`/`payment_failure`'ıyla aynı kaynak) — toplam 626 birim + 195 integration + 10 E2E, Mock 93, ai-service 68. Sıradaki: 26.12 tam test turu ve hata düzeltme; 27.12 dondurma.
+
+**Web istemcisi** (plan: [docs/istemci-web-plani.md](docs/istemci-web-plani.md), sonraya kalanlar: [docs/sonraya-kalanlar.md](docs/sonraya-kalanlar.md)) · **W0 ✅ İskelet** (27.12): Next.js 16.5 + TS 5.9 strict (TS 7 `eslint-config-next`/`openapi-typescript` ile uyumsuz), sürümler sabit; tasarım değerleri CSS değişkeni, açık/koyu tema (sistem + elle, `fc_tema`); Archivo değişken woff2 (wght + wdth, Türkçe + ₺ alt kümesi) `next/font/local`; temel bileşenler + `/stil` vitrini (üretimde 404); üst menü kabuğu (sayfalar boş hâl, eşitle/uyarı düğmeleri W3'e kadar pasif, "Son eşitleme —"); BFF (`src/bff`): açık liste yöntem + yol (kodlanmış/çift eğik çizgili yol geçmez; Next `//`'yi 308'le düzeltir, hedef yine listeden), Origin denetimi, SMS bileti httpOnly çerezde, 401'de `code` varsa yenileme/tekrar yok, tek uçuş `globalThis`'te (refresh + unlock aynı kuyruk, 30 sn eski → yeni kaydı, çıkış/PIN sıfırlamada zincir iptal), kilit istemci etkileşim başlığı + imzalı `fc_etkin`; API tipleri `npm run api:tipler` (belirsizlikler web/README'de, karar bekliyor); `bicim` (tr-TR, Europe/Istanbul), `ApiHatasi`. Backend: `AllowedRedirectUris` + `http://localhost:3000/gkd-donus`. CI `web` işi (lint, tip, test, build, `next start` eşzamanlılık, Playwright taşma) — web 59 birim + 5 sunucu (`next start`) + 11 ekran testi.
 
 **Backend'i çalıştırma:** bkz. [api/README.md](api/README.md) (`docker compose up -d sqlserver` → `dotnet ef database update` → Api `http://localhost:8080`).
 
