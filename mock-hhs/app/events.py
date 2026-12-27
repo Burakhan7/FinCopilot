@@ -18,7 +18,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config
+from . import clock, config
 from .config import TR_TZ
 from .db import Consent, Event, ScanState, SessionLocal, Subscription
 
@@ -84,9 +84,10 @@ def scan_balances(db: Session) -> int:
             db.add(ScanState(riza_no=c.riza_no, last_scan=t))
             continue
         since = aware(st.last_scan)
+        upto = min(t, clock.data_now(c.kmlk_vrs))  # veri saati sabitlenmişse (yalnız test) o ana kadar
         for ref in c.secili_hesaplar:
             view = store.account_view(c.kmlk_vrs, ref, db)
-            if any(since < tx["islGrckZaman"] <= t for tx in view.txs):
+            if any(since < tx["islGrckZaman"] <= upto for tx in view.txs):
                 emit(db, c, "KAYNAK_GUNCELLENDI", "BAKIYE", ref)
                 count += 1
         st.last_scan = t

@@ -1,0 +1,7086 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "FinCopilot.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/{id}/read": {
+      "put": {
+        "tags": [
+          "Alerts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOtpResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOtpResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOtpResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/unlock": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/pin/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPinCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPinCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPinCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/overview": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/cycles": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardCycleDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardCycleDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardCycleDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kmh": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KmhOverviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KmhOverviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KmhOverviewDto"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/recommend": {
+      "post": {
+        "tags": [
+          "BankData"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendCardRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendCardRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRecommendationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRecommendationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRecommendationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/payment-plan": {
+      "get": {
+        "tags": [
+          "BankData"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/banks": {
+      "get": {
+        "tags": [
+          "Banks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consents": {
+      "get": {
+        "tags": [
+          "Consents"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsentRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsentRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateConsentResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateConsentResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateConsentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consents/{id}": {
+      "get": {
+        "tags": [
+          "Consents"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Consents"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consents/{id}/callback": {
+      "post": {
+        "tags": [
+          "Consents"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GkdCallbackRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GkdCallbackRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GkdCallbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/olay-dinleme": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OlayBildirimi"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OlayBildirimi"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OlayBildirimi"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sistem-olay-dinleme": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/forecast": {
+      "get": {
+        "tags": [
+          "Forecast"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/safe-to-spend": {
+      "get": {
+        "tags": [
+          "Forecast"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeToSpendDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeToSpendDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeToSpendDto"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulate/expense": {
+      "post": {
+        "tags": [
+          "Forecast"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/tckn": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTcknRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTcknRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTcknRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/installments/schedule": {
+      "get": {
+        "tags": [
+          "Obligations"
+        ],
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentScheduleDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentScheduleDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentScheduleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/obligations": {
+      "get": {
+        "tags": [
+          "Obligations"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          },
+          {
+            "name": "includeEstimates",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObligationsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObligationsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObligationsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync": {
+      "post": {
+        "tags": [
+          "Sync"
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshRequestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshRequestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshRequestDto"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNodeDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNodeDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNodeDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cardId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lowConfidence",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "uncategorized",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{kind}/{id}/category": {
+      "put": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryCorrectionResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryCorrectionResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryCorrectionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category-rules": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryRuleDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryRuleDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryRuleDto"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category-rules/{id}": {
+      "delete": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryRuleDeleteResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryRuleDeleteResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryRuleDeleteResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spending/breakdown": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingBreakdownDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingBreakdownDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingBreakdownDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurring": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "includeRejected",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Transactions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRecurringBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRecurringBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRecurringBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurring/{id}": {
+      "put": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Transactions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Doğrulama hatası (errors) ya da iş kuralı hatası (code).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountBalanceDto": {
+        "required": [
+          "accountId",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "AccountDto": {
+        "required": [
+          "id",
+          "hhsKod",
+          "bankName",
+          "hspNoMasked",
+          "name",
+          "paraBirimi",
+          "hspTip",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hhsKod": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "hspNoMasked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paraBirimi": {
+            "type": "string"
+          },
+          "hspTip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "balance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BalanceDto"
+              }
+            ]
+          }
+        }
+      },
+      "AccountRiskDto": {
+        "required": [
+          "accountId",
+          "name",
+          "bankName",
+          "kind",
+          "firstNegative",
+          "lowest",
+          "lowestDate",
+          "kmhInterest",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "firstNegative": {
+            "type": "string",
+            "format": "date"
+          },
+          "lowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "kmhInterest": {
+            "type": "number",
+            "format": "double"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "AlertDto": {
+        "required": [
+          "id",
+          "type",
+          "subtype",
+          "severity",
+          "title",
+          "payload",
+          "createdAt",
+          "updatedAt",
+          "escalatedAt",
+          "resolvedAt",
+          "readAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "consent_expiring",
+              "card_due_insufficient",
+              "negative_forecast",
+              "kmh_in_use",
+              "subscription_price_increase",
+              "salary_missing"
+            ],
+            "type": "string"
+          },
+          "subtype": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "escalatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AuthTokens": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BalanceDto": {
+        "required": [
+          "bkyTtr",
+          "kulKrdTtr",
+          "paraBirimi",
+          "bkyZmn"
+        ],
+        "type": "object",
+        "properties": {
+          "bkyTtr": {
+            "type": "number",
+            "format": "double"
+          },
+          "kulKrdTtr": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "paraBirimi": {
+            "type": "string"
+          },
+          "bkyZmn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BankDto": {
+        "required": [
+          "hhsKod",
+          "name",
+          "logoUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "hhsKod": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CardChoiceDto": {
+        "required": [
+          "cardId",
+          "bankName",
+          "cardName",
+          "sonNo",
+          "statementDate",
+          "dueDate",
+          "interestFreeDays",
+          "availableLimit",
+          "limitSource",
+          "limitAfter",
+          "utilizationAfter",
+          "highUtilization",
+          "reason",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "interestFreeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitSource": {
+            "type": "string"
+          },
+          "limitAfter": {
+            "type": "number",
+            "format": "double"
+          },
+          "utilizationAfter": {
+            "type": "number",
+            "format": "double"
+          },
+          "highUtilization": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CardCycleDto": {
+        "required": [
+          "cardId",
+          "bankName",
+          "cardName",
+          "sonNo",
+          "statementDate",
+          "dueDate",
+          "periodDebt",
+          "minPayment",
+          "minPaymentSource",
+          "creditLimit",
+          "usedLimit",
+          "availableLimit",
+          "nextStatementDate",
+          "nextDueDate",
+          "upcomingDueDate",
+          "daysUntilDue",
+          "interestIfMinPaid",
+          "parametersApproximate",
+          "nextDatesSource",
+          "remainingDebt",
+          "remainingMinPayment",
+          "remainingMinPaymentSource",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "minPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "minPaymentSource": {
+            "type": "string"
+          },
+          "creditLimit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "usedLimit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "availableLimit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "nextStatementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "nextDueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "upcomingDueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysUntilDue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "interestIfMinPaid": {
+            "$ref": "#/components/schemas/InterestEstimateDto"
+          },
+          "parametersApproximate": {
+            "type": "boolean"
+          },
+          "nextDatesSource": {
+            "type": "string"
+          },
+          "remainingDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingMinPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingMinPaymentSource": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "CardDto": {
+        "required": [
+          "id",
+          "hhsKod",
+          "bankName",
+          "sonNo",
+          "kartTipi",
+          "name",
+          "lastStatement"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hhsKod": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kartTipi": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastStatement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatementDto"
+              }
+            ]
+          }
+        }
+      },
+      "CardExclusionDto": {
+        "required": [
+          "cardId",
+          "bankName",
+          "cardName",
+          "sonNo",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CardRecommendationDto": {
+        "required": [
+          "amount",
+          "date",
+          "installments",
+          "recommended",
+          "alternatives",
+          "excluded",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "installments": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "recommended": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardChoiceDto"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardChoiceDto"
+            }
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardExclusionDto"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "CashAccountDto": {
+        "required": [
+          "accountId",
+          "name",
+          "bankName",
+          "balance",
+          "hasKmh",
+          "variableDaily"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasKmh": {
+            "type": "boolean"
+          },
+          "variableDaily": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CashDayDto": {
+        "required": [
+          "date",
+          "total",
+          "unattributed",
+          "accounts"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "unattributed": {
+            "type": "number",
+            "format": "double"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountBalanceDto"
+            }
+          }
+        }
+      },
+      "CashEventDto": {
+        "required": [
+          "date",
+          "accountId",
+          "amount",
+          "kind",
+          "label",
+          "estimated"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "estimated": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CashTotalDto": {
+        "required": [
+          "paraBirimi",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "paraBirimi": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CategoryBody": {
+        "required": [
+          "categoryId"
+        ],
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "applyToMerchant": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CategoryCorrectionResult": {
+        "required": [
+          "updated",
+          "ruleId"
+        ],
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ruleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CategoryNodeDto": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "icon",
+          "isIncome",
+          "isTransfer",
+          "children"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isIncome": {
+            "type": "boolean"
+          },
+          "isTransfer": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryNodeDto"
+            }
+          }
+        }
+      },
+      "CategoryRefDto": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "icon",
+          "parentId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CategoryRuleDeleteResult": {
+        "required": [
+          "reset"
+        ],
+        "type": "object",
+        "properties": {
+          "reset": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CategoryRuleDto": {
+        "required": [
+          "id",
+          "keyType",
+          "label",
+          "direction",
+          "category",
+          "rows",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keyType": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryRefDto"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConsentDto": {
+        "required": [
+          "id",
+          "hhsKod",
+          "bankName",
+          "rizaDrm",
+          "durum",
+          "gkdYontem",
+          "rizaIptDtyKod",
+          "iptalNedeni",
+          "izinTurleri",
+          "erisimIzniSonTrh",
+          "createdAt",
+          "updatedAt",
+          "lastSync",
+          "syncedUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hhsKod": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "rizaDrm": {
+            "enum": [
+              "B",
+              "Y",
+              "K",
+              "S",
+              "I"
+            ],
+            "type": "string"
+          },
+          "durum": {
+            "type": "string"
+          },
+          "gkdYontem": {
+            "type": "string"
+          },
+          "rizaIptDtyKod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "iptalNedeni": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "izinTurleri": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "erisimIzniSonTrh": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSync": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastSyncDto"
+              }
+            ]
+          },
+          "syncedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateConsentRequest": {
+        "required": [
+          "hhsKod",
+          "gkdYontem",
+          "redirectUri"
+        ],
+        "type": "object",
+        "properties": {
+          "hhsKod": {
+            "type": "string"
+          },
+          "gkdYontem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "redirectUri": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateConsentResult": {
+        "required": [
+          "consentId",
+          "gkdYontem",
+          "gkdUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "consentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gkdYontem": {
+            "type": "string"
+          },
+          "gkdUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CurrencyTotalDto": {
+        "required": [
+          "currency",
+          "total",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DailyLimitDto": {
+        "required": [
+          "dailyLimit",
+          "spentToday",
+          "remainingToday",
+          "until",
+          "deficit",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "spentToday": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingToday": {
+            "type": "number",
+            "format": "double"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          },
+          "deficit": {
+            "type": "number",
+            "format": "double"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "ForecastDto": {
+        "required": [
+          "from",
+          "to",
+          "startBalance",
+          "accounts",
+          "days",
+          "events",
+          "lowest",
+          "lowestDate",
+          "firstNegative",
+          "risks",
+          "transfers",
+          "notes",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "startBalance": {
+            "type": "number",
+            "format": "double"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashAccountDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashDayDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashEventDto"
+            }
+          },
+          "lowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstNegative": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountRiskDto"
+            }
+          },
+          "transfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreventiveTransferDto"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "GkdCallbackRequest": {
+        "required": [
+          "rizaNo",
+          "drmKod",
+          "yetKod"
+        ],
+        "type": "object",
+        "properties": {
+          "rizaNo": {
+            "type": "string"
+          },
+          "drmKod": {
+            "type": "string"
+          },
+          "yetKod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InstallmentDto": {
+        "required": [
+          "no",
+          "count",
+          "total",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "InstallmentLineDto": {
+        "required": [
+          "purchaseId",
+          "merchant",
+          "no",
+          "count",
+          "amount",
+          "remaining",
+          "remainingAmount",
+          "lastDueDate"
+        ],
+        "type": "object",
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "merchant": {
+            "type": "string"
+          },
+          "no": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remainingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastDueDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "InstallmentMonthDto": {
+        "required": [
+          "year",
+          "month",
+          "total",
+          "cards"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentPeriodDto"
+            }
+          }
+        }
+      },
+      "InstallmentPeriodDto": {
+        "required": [
+          "cardId",
+          "cardName",
+          "bankName",
+          "period",
+          "statementDate",
+          "dueDate",
+          "total",
+          "source",
+          "derivedTotal",
+          "unexplained",
+          "unexplainedNote",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "source": {
+            "type": "string"
+          },
+          "derivedTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "unexplained": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unexplainedNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentLineDto"
+            }
+          }
+        }
+      },
+      "InstallmentScheduleDto": {
+        "required": [
+          "from",
+          "to",
+          "total",
+          "unexplainedCount",
+          "months",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "unexplainedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentMonthDto"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InterestEstimateDto": {
+        "required": [
+          "carriedAmount",
+          "monthlyRate",
+          "days",
+          "interest",
+          "taxes",
+          "total",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "carriedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "monthlyRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxes": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "JsonElement": { },
+      "KatilimciBlg": {
+        "required": [
+          "hhsKod",
+          "yosKod"
+        ],
+        "type": "object",
+        "properties": {
+          "hhsKod": {
+            "type": "string"
+          },
+          "yosKod": {
+            "type": "string"
+          }
+        }
+      },
+      "KmhAccountDto": {
+        "required": [
+          "accountId",
+          "bankName",
+          "accountName",
+          "balance",
+          "kmhUsed",
+          "inKmh",
+          "current",
+          "history",
+          "paid",
+          "rescue",
+          "approximateReason",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "kmhUsed": {
+            "type": "number",
+            "format": "double"
+          },
+          "inKmh": {
+            "type": "boolean"
+          },
+          "current": {
+            "$ref": "#/components/schemas/KmhPeriodDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmhHistoryDto"
+            }
+          },
+          "paid": {
+            "$ref": "#/components/schemas/KmhPaidDto"
+          },
+          "rescue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KmhRescueDto"
+              }
+            ]
+          },
+          "approximateReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "negativeStreakDays": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "KmhHistoryDto": {
+        "required": [
+          "estimate",
+          "actualInterest",
+          "actualTaxes",
+          "actual"
+        ],
+        "type": "object",
+        "properties": {
+          "estimate": {
+            "$ref": "#/components/schemas/KmhPeriodDto"
+          },
+          "actualInterest": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "actualTaxes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "actual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "KmhOverviewDto": {
+        "required": [
+          "inKmh",
+          "pastUse",
+          "paidTotal",
+          "paidIncludesEstimate",
+          "formula",
+          "parametersApproximate"
+        ],
+        "type": "object",
+        "properties": {
+          "inKmh": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmhAccountDto"
+            }
+          },
+          "pastUse": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmhAccountDto"
+            }
+          },
+          "paidTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidIncludesEstimate": {
+            "type": "boolean"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "parametersApproximate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KmhPaidDto": {
+        "required": [
+          "from",
+          "to",
+          "interest",
+          "taxes",
+          "total",
+          "source",
+          "approximate"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxes": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "source": {
+            "type": "string"
+          },
+          "approximate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KmhPeriodDto": {
+        "required": [
+          "from",
+          "to",
+          "negativeDays",
+          "averageNegative",
+          "monthlyRate",
+          "interest",
+          "taxes",
+          "total",
+          "approximate"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "negativeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageNegative": {
+            "type": "number",
+            "format": "double"
+          },
+          "monthlyRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxes": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "approximate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KmhRescueDto": {
+        "required": [
+          "kind",
+          "recommendationId",
+          "transfer",
+          "horizon",
+          "days",
+          "horizonAssumed",
+          "interestIfNothing",
+          "gain",
+          "steps",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "transfer",
+              "wait_income",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "recommendationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "transfer": {
+            "type": "number",
+            "format": "double"
+          },
+          "horizon": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "horizonAssumed": {
+            "type": "boolean"
+          },
+          "interestIfNothing": {
+            "type": "number",
+            "format": "double"
+          },
+          "gain": {
+            "type": "number",
+            "format": "double"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmhStepDto"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "KmhStepDto": {
+        "required": [
+          "accountId",
+          "accountName",
+          "bankName",
+          "amount",
+          "fast",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "fast": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "LastSyncDto": {
+        "required": [
+          "kind",
+          "status",
+          "startedAt",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "backfill",
+              "scheduled",
+              "event",
+              "user_refresh"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "quota",
+              "revoked"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LoginCommand": {
+        "required": [
+          "phone",
+          "pin",
+          "deviceId",
+          "platform"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "pin": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "challengeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MeDto": {
+        "required": [
+          "id",
+          "phone",
+          "fullName",
+          "hasTckn",
+          "tcknMasked",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasTckn": {
+            "type": "boolean"
+          },
+          "tcknMasked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NewRecurringBody": {
+        "required": [
+          "name",
+          "type",
+          "amount",
+          "periodDays",
+          "nextExpectedDate",
+          "direction"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "subscription",
+              "rent",
+              "dues",
+              "salary",
+              "bill",
+              "loan",
+              "transfer_in",
+              "transfer_out",
+              "other"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "periodDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextExpectedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "direction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ObligationDto": {
+        "required": [
+          "date",
+          "kind",
+          "type",
+          "label",
+          "known",
+          "estimated",
+          "accountId",
+          "accountName",
+          "cardId",
+          "recurringItemId",
+          "coverage",
+          "balance",
+          "shortAmount",
+          "kmhInterest",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "subscription",
+              "rent",
+              "dues",
+              "salary",
+              "bill",
+              "loan",
+              "transfer_in",
+              "transfer_out",
+              "other",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "known": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimated": {
+            "type": "number",
+            "format": "double"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cardId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "recurringItemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "coverage": {
+            "enum": [
+              "covered",
+              "covered_after_income",
+              "kmh",
+              "short",
+              "unknown_account"
+            ],
+            "type": "string"
+          },
+          "balance": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "shortAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "kmhInterest": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ObligationsDto": {
+        "required": [
+          "from",
+          "to",
+          "totalKnown",
+          "totalEstimated",
+          "peakDay",
+          "peakAmount",
+          "totalLowest",
+          "totalLowestDate",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totalKnown": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalEstimated": {
+            "type": "number",
+            "format": "double"
+          },
+          "peakDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "peakAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalLowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalLowestDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObligationDto"
+            }
+          }
+        }
+      },
+      "OlayBildirimi": {
+        "required": [
+          "olayNo",
+          "olayAbonelikNo",
+          "olayTipi",
+          "kaynakTipi",
+          "kaynakNo",
+          "olayZamani",
+          "katilimciBlg"
+        ],
+        "type": "object",
+        "properties": {
+          "olayNo": {
+            "type": "string"
+          },
+          "olayAbonelikNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "olayTipi": {
+            "type": "string"
+          },
+          "kaynakTipi": {
+            "type": "string"
+          },
+          "kaynakNo": {
+            "type": "string"
+          },
+          "olayZamani": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "katilimciBlg": {
+            "$ref": "#/components/schemas/KatilimciBlg"
+          }
+        }
+      },
+      "OverviewDto": {
+        "required": [
+          "connectedBanks",
+          "cash",
+          "kmhUsed",
+          "cardDebt",
+          "upcomingPayments",
+          "recentTransactions"
+        ],
+        "type": "object",
+        "properties": {
+          "connectedBanks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cash": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashTotalDto"
+            }
+          },
+          "kmhUsed": {
+            "type": "number",
+            "format": "double"
+          },
+          "cardDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "upcomingPayments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingPaymentDto"
+            }
+          },
+          "recentTransactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentTransactionDto"
+            }
+          },
+          "dailyLimit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DailyLimitDto"
+              }
+            ]
+          }
+        }
+      },
+      "PaymentPlanDto": {
+        "required": [
+          "cardId",
+          "bankName",
+          "cardName",
+          "sonNo",
+          "statementDate",
+          "dueDate",
+          "periodDebt",
+          "remainingDebt",
+          "minPayment",
+          "remainingMinPayment",
+          "overdue",
+          "status",
+          "severity",
+          "payAmount",
+          "shortfall",
+          "remainingAfter",
+          "payFrom",
+          "steps",
+          "interestIfMinPaid",
+          "interest",
+          "lateInterest",
+          "safetyBuffer",
+          "notes",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statementDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "minPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingMinPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "paid",
+              "full",
+              "full_after_income",
+              "partial",
+              "shortfall"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "payAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shortfall": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingAfter": {
+            "type": "number",
+            "format": "double"
+          },
+          "payFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentStepDto"
+            }
+          },
+          "interestIfMinPaid": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterestEstimateDto"
+              }
+            ]
+          },
+          "interest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterestEstimateDto"
+              }
+            ]
+          },
+          "lateInterest": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "safetyBuffer": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentStepDto": {
+        "required": [
+          "accountId",
+          "accountName",
+          "bankName",
+          "amount",
+          "transfer",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "transfer": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "PreventiveTransferDto": {
+        "required": [
+          "accountId",
+          "accountName",
+          "before",
+          "needed",
+          "amount",
+          "shortfall",
+          "steps",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string",
+            "format": "date"
+          },
+          "needed": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shortfall": {
+            "type": "number",
+            "format": "double"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentStepDto"
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "required": [
+          "title",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "İş kuralı hatasının sabit anahtarı (ör. invalid_pin, account_locked, concurrent_request, bank_error); istemci buna göre dallanır, başlık metni değişebilir. Yetki, bulunamadı ve model bağlama hatalarında yoktur."
+          },
+          "bankErrorCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Yalnız bank_error: bankanın döndürdüğü hata kodu."
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "description": "RFC 9457 hata yanıtı (application/problem+json)."
+      },
+      "RecentTransactionDto": {
+        "required": [
+          "occurredAt",
+          "description",
+          "amount",
+          "currency",
+          "direction",
+          "source",
+          "bankName",
+          "sourceName"
+        ],
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "installmentNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "installmentCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "installmentTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecommendCardRequest": {
+        "required": [
+          "amount",
+          "date",
+          "installments"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "installments": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecurringBody": {
+        "required": [
+          "action",
+          "expectedAmount",
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "enum": [
+              "subscription",
+              "rent",
+              "dues",
+              "salary",
+              "bill",
+              "loan",
+              "transfer_in",
+              "transfer_out",
+              "other",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecurringItemDto": {
+        "required": [
+          "id",
+          "type",
+          "name",
+          "direction",
+          "expectedAmount",
+          "forecastAmount",
+          "amountVariable",
+          "previousAmount",
+          "amountChangedAt",
+          "priceIncrease",
+          "periodDays",
+          "dayOfMonth",
+          "nextExpectedDate",
+          "lastSeenAt",
+          "occurrences",
+          "status",
+          "activity",
+          "autoDetected",
+          "inForecast",
+          "merchantId",
+          "amountUserSet",
+          "nameUserSet",
+          "typeUserSet"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "subscription",
+              "rent",
+              "dues",
+              "salary",
+              "bill",
+              "loan",
+              "transfer_in",
+              "transfer_out",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "expectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "forecastAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "amountVariable": {
+            "type": "boolean"
+          },
+          "previousAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "amountChangedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "priceIncrease": {
+            "type": "boolean"
+          },
+          "periodDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dayOfMonth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "nextExpectedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "occurrences": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "enum": [
+              "suggested",
+              "confirmed",
+              "rejected",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "activity": {
+            "enum": [
+              "active",
+              "overdue",
+              "inactive"
+            ],
+            "type": "string"
+          },
+          "autoDetected": {
+            "type": "boolean"
+          },
+          "inForecast": {
+            "type": "boolean"
+          },
+          "merchantId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "amountUserSet": {
+            "type": "boolean"
+          },
+          "nameUserSet": {
+            "type": "boolean"
+          },
+          "typeUserSet": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RefreshRequestDto": {
+        "required": [
+          "queued",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "RefreshTokenCommand": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterCommand": {
+        "required": [
+          "phone",
+          "fullName",
+          "pin",
+          "deviceId",
+          "platform"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pin": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "challengeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RequestOtpCommand": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "RequestOtpResult": {
+        "required": [
+          "challengeId",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResetPinCommand": {
+        "required": [
+          "phone",
+          "verificationToken",
+          "newPin",
+          "deviceId",
+          "platform"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "verificationToken": {
+            "type": "string"
+          },
+          "newPin": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          }
+        }
+      },
+      "SafeToSpendDto": {
+        "required": [
+          "until",
+          "paydaySource",
+          "days",
+          "cashStartOfDay",
+          "reserved",
+          "safetyBuffer",
+          "dailyLimit",
+          "spentToday",
+          "remainingToday",
+          "deficit",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date"
+          },
+          "paydaySource": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cashStartOfDay": {
+            "type": "number",
+            "format": "double"
+          },
+          "reserved": {
+            "type": "number",
+            "format": "double"
+          },
+          "safetyBuffer": {
+            "type": "number",
+            "format": "double"
+          },
+          "dailyLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "spentToday": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingToday": {
+            "type": "number",
+            "format": "double"
+          },
+          "deficit": {
+            "type": "number",
+            "format": "double"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "SetTcknRequest": {
+        "required": [
+          "tckn"
+        ],
+        "type": "object",
+        "properties": {
+          "tckn": {
+            "type": "string"
+          },
+          "pin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SimulateExpenseRequest": {
+        "required": [
+          "amount",
+          "type",
+          "installments",
+          "startDate",
+          "cardId",
+          "accountId"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "type": {
+            "enum": [
+              "one_off",
+              "monthly",
+              "installment"
+            ],
+            "type": "string"
+          },
+          "installments": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "cardId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SimulationDto": {
+        "required": [
+          "status",
+          "type",
+          "amount",
+          "installments",
+          "startDate",
+          "card",
+          "cardReason",
+          "payments",
+          "before",
+          "after",
+          "lowestChange",
+          "months",
+          "riskyMonths",
+          "notes",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "one_off",
+              "monthly",
+              "installment"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "installments": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "card": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardChoiceDto"
+              }
+            ]
+          },
+          "cardReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashEventDto"
+            }
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SimulationScenarioDto"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SimulationScenarioDto"
+              }
+            ]
+          },
+          "lowestChange": {
+            "type": "number",
+            "format": "double"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimulationMonthDto"
+            }
+          },
+          "riskyMonths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "SimulationMonthDto": {
+        "required": [
+          "year",
+          "month",
+          "reliability",
+          "lowestBefore",
+          "lowestAfter",
+          "expense",
+          "risky"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reliability": {
+            "type": "string"
+          },
+          "lowestBefore": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestAfter": {
+            "type": "number",
+            "format": "double"
+          },
+          "expense": {
+            "type": "number",
+            "format": "double"
+          },
+          "risky": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SimulationScenarioDto": {
+        "required": [
+          "lowest",
+          "lowestDate",
+          "firstNegative",
+          "dailyLimit",
+          "deficit",
+          "risks"
+        ],
+        "type": "object",
+        "properties": {
+          "lowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstNegative": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dailyLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "deficit": {
+            "type": "number",
+            "format": "double"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountRiskDto"
+            }
+          }
+        }
+      },
+      "SpendingBreakdownDto": {
+        "required": [
+          "from",
+          "to",
+          "groupBy",
+          "currency",
+          "total",
+          "pendingTotal",
+          "refundTotal",
+          "previous",
+          "changePercent",
+          "groups",
+          "otherCurrencies"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "pendingTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/SpendingPeriodDto"
+          },
+          "changePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpendingGroupDto"
+            }
+          },
+          "otherCurrencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTotalDto"
+            }
+          }
+        }
+      },
+      "SpendingGroupDto": {
+        "required": [
+          "key",
+          "name",
+          "icon",
+          "amount",
+          "percent",
+          "count",
+          "pendingAmount",
+          "refundAmount",
+          "lowConfidenceShare",
+          "children"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowConfidenceShare": {
+            "type": "number",
+            "format": "double"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpendingGroupDto"
+            }
+          }
+        }
+      },
+      "SpendingPeriodDto": {
+        "required": [
+          "from",
+          "to",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "StatementDto": {
+        "required": [
+          "statementDate",
+          "dueDate",
+          "periodDebt",
+          "minPayment",
+          "creditLimit",
+          "usedLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "statementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "minPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "creditLimit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "usedLimit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "TransactionDto": {
+        "required": [
+          "kind",
+          "id",
+          "accountId",
+          "cardId",
+          "bankCode",
+          "occurredAt",
+          "amount",
+          "currency",
+          "direction",
+          "description",
+          "merchantName",
+          "title",
+          "category",
+          "categorySource",
+          "categoryConfidence",
+          "categoryReason",
+          "lowConfidence",
+          "mcc",
+          "isTransfer",
+          "spendingAmount",
+          "spendingAt",
+          "isProvisional",
+          "installment",
+          "isRefund",
+          "refundOf",
+          "recurringItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "cardId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "merchantName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoryRefDto"
+              }
+            ]
+          },
+          "categorySource": {
+            "enum": [
+              "rule",
+              "user",
+              "islAmc",
+              "islTur",
+              "alias",
+              "mcc",
+              "fusion",
+              "match",
+              "ml",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoryConfidence": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "categoryReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lowConfidence": {
+            "type": "boolean"
+          },
+          "mcc": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isTransfer": {
+            "type": "boolean"
+          },
+          "spendingAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "spendingAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isProvisional": {
+            "type": "boolean"
+          },
+          "installment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InstallmentDto"
+              }
+            ]
+          },
+          "isRefund": {
+            "type": "boolean"
+          },
+          "refundOf": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TransactionRefDto"
+              }
+            ]
+          },
+          "recurringItemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "TransactionPageDto": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TransactionRefDto": {
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "UnlockCommand": {
+        "required": [
+          "refreshToken",
+          "pin",
+          "deviceId"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          },
+          "pin": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          }
+        }
+      },
+      "UpcomingPaymentDto": {
+        "required": [
+          "bankName",
+          "cardName",
+          "sonNo",
+          "dueDate",
+          "periodDebt",
+          "minPayment"
+        ],
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "sonNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodDebt": {
+            "type": "number",
+            "format": "double"
+          },
+          "minPayment": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ValidationProblemDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProblemDetails"
+          },
+          {
+            "required": [
+              "errors"
+            ],
+            "type": "object",
+            "properties": {
+              "errors": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "description": "Doğrulama hatası: alan adı → mesajlar. code alanı yoktur."
+      },
+      "VerifyOtpCommand": {
+        "required": [
+          "phone",
+          "challengeId",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifyOtpResult": {
+        "required": [
+          "verificationToken",
+          "expiresAt",
+          "registered"
+        ],
+        "type": "object",
+        "properties": {
+          "verificationToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registered": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Alerts"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "BankData"
+    },
+    {
+      "name": "Banks"
+    },
+    {
+      "name": "Consents"
+    },
+    {
+      "name": "Events"
+    },
+    {
+      "name": "Forecast"
+    },
+    {
+      "name": "Me"
+    },
+    {
+      "name": "Obligations"
+    },
+    {
+      "name": "Sync"
+    },
+    {
+      "name": "Transactions"
+    }
+  ]
+}

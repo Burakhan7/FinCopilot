@@ -44,6 +44,41 @@ jobs:
       # .NET ile eşlik testleri (normalizer, kategori listesi) repo kökündeki api/ dosyalarını okur.
       - run: python -m pytest -q
 
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # API tipleri repodaki api/openapi.json'dan üretilir (o dosyanın güncelliğini api işindeki OpenApiDocumentTests denetler).
+      - name: API tipleri güncel mi
+        run: |
+          npm run api:tipler
+          git diff --exit-code -- src/lib/api/sema.d.ts
+      - run: npm run lint
+      - run: npm run tip
+      - run: npm test
+      - run: npm run build
+      # Derlenmiş uygulama (next start) + sahte backend: tek uçuşlu yenileme route paketleri arasında.
+      - run: npm run test:sunucu
+      # 360–1440 px yatay taşma, Archivo genişlik ekseni, ekran görüntüleri (backend yok: BFF 502).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run ekran
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-ekran
+          path: web/tests/ekran/cikti
+
   api:
     name: Backend (.NET)
     runs-on: ubuntu-latest

@@ -16,6 +16,7 @@ public sealed class AlertsController(ISender mediator) : ControllerBase
         mediator.Send(new ListAlertsQuery(User.GetUserId(), unread, string.Equals(include, "resolved", StringComparison.OrdinalIgnoreCase)), ct);
 
     [HttpPut("alerts/{id:guid}/read")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Read(Guid id, CancellationToken ct) =>
         await mediator.Send(new MarkAlertReadCommand(User.GetUserId(), id), ct) ? NoContent() : NotFound();
 }

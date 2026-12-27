@@ -1,0 +1,7 @@
+.etiket {
+  display: inline-flex; align-items: center; font-size: 13px; line-height: 1.2;
+  padding: 4px 9px; border-radius: 8px; font-weight: 600; white-space: nowrap;
+  background: var(--etiket-zemin); color: var(--ikincil);
+}
+.mavi { background: var(--mavi-zemin); color: var(--mavi-etiket-yazi); }
+.kirmizi { background: var(--kirmizi-etiket-zemin); color: var(--kirmizi-etiket-yazi); }

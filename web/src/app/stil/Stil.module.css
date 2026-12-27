@@ -1,0 +1,11 @@
+.sayfa { padding: 32px var(--yan-bosluk) 64px; max-width: 1180px; margin: 0 auto; }
+.bolum { margin: 0 0 40px; }
+.bolum > h2 { font-weight: 800; font-stretch: 115%; font-size: 22px; margin: 0 0 14px; }
+.sira { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.renk { border: 1px solid var(--cizgi); border-radius: 14px; overflow: hidden; font-size: 13px; }
+.renk i { display: block; height: 52px; }
+.renk span { display: block; padding: 6px 10px; }
+.iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 32px; }
+.ornek { font-size: 15px; color: var(--ikincil); margin: 6px 0 0; }
+.kod { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }

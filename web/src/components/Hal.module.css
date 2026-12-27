@@ -1,0 +1,14 @@
+.hal { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 48px 16px; max-width: 520px; margin: 0 auto; }
+.simge {
+  width: 56px; height: 56px; border-radius: 16px; background: var(--simge-zemin); color: var(--mavi-yazi);
+  display: grid; place-items: center; margin-bottom: 6px;
+}
+.hata .simge { color: var(--ikincil); }
+.baslik { font-weight: 700; font-size: 21px; line-height: 1.25; margin: 0; }
+.metin { color: var(--ikincil); margin: 0; }
+.eylem { margin-top: 10px; }
+.iskelet { display: grid; gap: 12px; }
+.blok { height: 14px; border-radius: 7px; background: var(--simge-zemin); animation: nabiz 1.4s ease-in-out infinite; }
+.blok:nth-child(3n) { width: 60%; }
+.blok:nth-child(3n + 2) { width: 85%; }
+@keyframes nabiz { 50% { opacity: 0.55; } }

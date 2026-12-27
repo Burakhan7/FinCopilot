@@ -106,13 +106,22 @@ class CardState:
 
 # ------------------------------------------------------------------ motor
 class Simulator:
-    def __init__(self, tckn: str, persona: dict, end: date, days: int = 365):
+    def __init__(self, tckn: str, persona: dict, end: date, days: int = 365, *, birthday: date | None = None,
+                 attempt: int = 0):
+        """`birthday` verilirse (D17, sabit geçmiş): simülasyon `birthday - days`'ten başlar, tohum bitiş gününü içermez
+        (tckn + doğum günü + deneme no); `end` (bugün) ilerledikçe yalnız yeni günler eklenir, önceki günler aynı kalır.
+        `birthday` yoksa eski davranış (eğitim verisi dışa aktarımı, `scripts/export_labels.py`): son `days` gün, tohum
+        tckn + bitiş günü. İkisinde de `birthday == end` iken tohum dışında her şey aynıdır."""
         self.tckn = tckn
         self.p = persona
         self.end = end
-        self.start = end - timedelta(days=days)
-        seed = int(hashlib.sha256(f"{tckn}:{end.isoformat()}".encode()).hexdigest()[:12], 16)
+        self.start = (birthday or end) - timedelta(days=days)
+        self.span = days  # kur yolunun uzunluğu: başlangıçtan doğum gününe; sonrası aynı eğimle sürer
+        seed_text = f"{tckn}:{end.isoformat()}" if birthday is None else f"{tckn}:{birthday.isoformat()}:{attempt}"
+        seed = int(hashlib.sha256(seed_text.encode()).hexdigest()[:12], 16)
         self.rng = random.Random(seed)
+        # bakiye yetmediği için yapılamayan düzenli kalemler (gün, hesap, etiket, karşı taraf)
+        self.missed: list[tuple[date, str, str, str]] = []
         self.seq = 0
         self.accounts = {a["ref"]: AccountState(a, a["initial"], a["kmh_limit"]) for a in persona["accounts"]}
         self.cards = {c["ref"]: CardState(c, c.get("limit", D("0"))) for c in persona["cards"] if c["kartTipi"] != "B"}
@@ -138,7 +147,7 @@ class Simulator:
 
     def fx(self, ccy: str, d: date) -> D:
         a, b = FX_PATH[ccy]
-        frac = D((d - self.start).days) / D(max(1, (self.end - self.start).days))
+        frac = D((d - self.start).days) / D(max(1, self.span))
         return (a + (b - a) * frac).quantize(D("0.0001"))
 
     def ts(self, d: date, lo=8, hi=23) -> datetime:
@@ -404,6 +413,8 @@ class Simulator:
             masked = f"{iban[:4]}***************{iban[-4:]}" if iban else None
             ok = self.acc_tx(f["account"], when, amt, "B", f["islTur"], desc, islAmc=self.purpose_code(f, d), kanal=kanal,
                              karsi=f["to"], karsi_iban=masked, label=f["label"])
+            if not ok and amt > 0:
+                self.missed.append((d, f["account"], f["label"], f["to"]))
             if ok and f.get("own_transfer_to"):
                 self.acc_tx(f["own_transfer_to"], when + timedelta(seconds=5), amt, "A", f["islTur"],
                             f"{f['islTur']} - {f['to']} - {f['desc']}", kanal="K", karsi=f["to"], label=f["label"])

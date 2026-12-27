@@ -1,9 +1,11 @@
 using System.Globalization;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Cards;
+using FinCopilot.Application.Common;
 using FinCopilot.Application.Forecast;
 using FinCopilot.Application.Rules;
 using FinCopilot.Domain.BankData;
+using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Rules;
 using FluentValidation;
 using MediatR;
@@ -193,8 +195,8 @@ public static class CoverageStatus
 /// <param name="ShortAmount">Karşılanamayan tutar (kmh/short).</param>
 /// <param name="KmhInterest">KMH'ye düşerek ödenirse ufuk boyunca tahmini faiz.</param>
 public sealed record ObligationDto(
-    DateOnly Date, string Kind, string? Type, string Label, decimal Known, decimal Estimated, Guid? AccountId, string? AccountName, Guid? CardId,
-    Guid? RecurringItemId, string Coverage, decimal? Balance, decimal ShortAmount, decimal? KmhInterest, string? Note);
+    DateOnly Date, string Kind, [property: ValuesFrom(typeof(RecurringTypes))] string? Type, string Label, decimal Known, decimal Estimated, Guid? AccountId, string? AccountName,
+    Guid? CardId, Guid? RecurringItemId, [property: ValuesFrom(typeof(CoverageStatus))] string Coverage, decimal? Balance, decimal ShortAmount, decimal? KmhInterest, string? Note);
 
 /// <param name="TotalLowest">Hesabı bilinmeyenler için genel toplamın ufuktaki en düşük değeri (bilinen olaylarla).</param>
 public sealed record ObligationsDto(

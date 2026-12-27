@@ -80,6 +80,8 @@ public sealed class E2EEnvironment : IAsyncLifetime
             .WithEnvironment("MOCK_HHS_YOS_EVENT_URL", $"http://host.testcontainers.internal:{_apiPort}/olay-dinleme")
             .WithEnvironment("MOCK_HHS_EVENT_TICK_SEC", "1")
             .WithEnvironment("MOCK_HHS_EVENT_RETRY_SCALE", "0.01")
+            // D17 testi (HistoryE2ETests): kişi başına veri saati; yalnız veri uçları, rıza/token/kota gerçek saatle.
+            .WithEnvironment("MOCK_HHS_TEST_CLOCK", "1")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(8090).ForPath("/_mock/health")))
             .Build();
         await _mock.StartAsync();

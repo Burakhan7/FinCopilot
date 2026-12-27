@@ -52,6 +52,9 @@ python scripts/export_labels.py      # → ../ai-service/data/labels_synthetic.c
 (`_label`, `_group`) tutar; bunlar API yanıtlarına çıkmaz (`tests/test_labels.py`). Persona'daki düzenli
 kalemlerin etiketi `personas.py`'deki `label` alanıdır. Şablon/persona değişince betiği tekrar çalıştır.
 
+Dışa aktarım eski tohumu kullanır (tckn + bitiş günü, sabit `--ends`, geçmiş denetimi yok): API'nin sabit geçmişinden
+(aşağıda, D17) bağımsızdır, eğitim dosyaları aynı kalır.
+
 ### Ayrık GKD ve olay bildirimi demosu
 
 ```bash
@@ -91,7 +94,30 @@ Demo yardımcıları:
 
 ## Sentetik veri
 
-Veri `app/generator/` altında günlük simülasyonla üretilir: son 365 gün, her gün için deterministik.
+Veri `app/generator/` altında günlük simülasyonla üretilir.
+
+**Sabit geçmiş (D17): geçmiş sabittir, her gün yalnız yeni gün eklenir** (`app/generator/history.py`).
+- Veritabanı ilk oluştuğunda o gün **doğum günü** olarak `mock_state` tablosuna yazılır. Simülasyon doğum gününden 365 gün
+  önce başlar, bugüne kadar sürer. Tohum = tckn + doğum günü + deneme no, bugünü içermez; dün görülen hareket bugün de
+  aynıdır (islNo, tutar, açıklama, bakiye). Kur yolu 365 günlük paydayla sabit, doğum gününden sonra aynı eğimle sürer.
+- Doğum gününde her kişi için **deneme no** seçilir: doğum gününe kadarki geçmişte hiçbir düzenli gider (kira, Bağ-Kur,
+  fatura, kendi hesapları arası…) bakiye yetmediği için atlanmamış olmalı (hesabın ilk gelirinden önceki gün hariç),
+  Zeynep'in Marmara esnek hesabında en az 3 KMH faiz tahakkuku olmalı (`min_kmh_accruals`). Geçmeyen tohumda deneme no
+  artar, en çok 50 (`MOCK_HHS_HISTORY_MAX_ATTEMPTS`); aşılırsa açılış hata verir. Doğum günü ve deneme no'ları tek
+  işlemde yazılır, açılışta yeniden seçilmez: denetim kuralı sonradan değişse de var olan geçmiş değişmez.
+- Doğum günü kaydı olmayan eski bir `mock_hhs.db` açılınca bugün doğum günü olur (rızalar, tokenlar korunur) ve bir uyarı
+  loglanır: backend'deki eski senkron verisi her gün değişen eski geçmişten, `.\scripts\dev-baslat.ps1 -Sifirla` önerilir.
+- **Olaylar ay numarasıyla tanımlı** (zam, taksitli alışveriş, burs ayları, yıllık ücret: başlangıçtan kaçıncı ay).
+  Zaman geçtikçe bunlar geçmişte kalır, son aylarda olay olmaz; bir yıldan sonra ay listesine bağlı kalemler
+  (`months_active`, ör. Zeynep'in geçici vergisi) de durur.
+  **Demodan birkaç gün önce `-Sifirla`** ile yeni doğum günü al: senaryolar yeniden son 12 aya yayılır.
+- Doğal olarak değişenler (şimdiye göre hesaplanır): kesim günü bugünse ekstre gün bitince kesilir (ertesi gün ekstre
+  satırları), banka kartı 09 satırı hesap satırından 1 ya da 3 gün önce tarihlidir (hesap satırı gelince geçmiş tarihli
+  09 satırı eklenir), 99 provizyon kesinleşir/iptal olur, 08 kart detayı ve 09 `donemDegeri` etiketi kayar
+  (`tests/test_history.py`).
+- Yalnız test (E2E): `MOCK_HHS_TEST_CLOCK=1` ile `PUT/DELETE /_mock/test/saat/{tckn}` kişinin veri saatini sabitler,
+  `GET /_mock/test/islemler/{tckn}?bas=&bts=` Mock'un kendi hareket listesini verir. Veri saati yalnız veri uçlarını
+  etkiler; rıza, token, GKD ve kota gerçek saatle çalışır. Ayar kapalıyken uçlar 404, `/docs`'ta hiç görünmez.
 Faiz, asgari ödeme, limit tavanı ve vergiler BDDK/TCMB parametrelerinden gelir
 (bkz. [docs/mock-veri-parametreleri.md](../docs/mock-veri-parametreleri.md)).
 

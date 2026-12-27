@@ -16,6 +16,7 @@ public sealed class SyncController(ISender mediator) : ControllerBase
     /// kullanıcı tetikli olarak arka planda güncellenir. İlerleme: GET /consents/{id} → lastSync (kind: user_refresh).
     /// </summary>
     [HttpPost]
+    [ProducesResponseType<RefreshRequestDto>(StatusCodes.Status202Accepted)]
     public async Task<ActionResult<RefreshRequestDto>> Refresh(CancellationToken ct) =>
         Accepted(await mediator.Send(new RequestRefreshCommand(User.GetUserId()), ct));
 }

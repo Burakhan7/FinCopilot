@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Cards;
+using FinCopilot.Application.Common;
 using FinCopilot.Application.Enrichment;
 using FinCopilot.Application.Rules;
 using FinCopilot.Application.Sync;
@@ -46,7 +47,7 @@ public sealed record KmhStepDto(Guid AccountId, string AccountName, string BankN
 /// <param name="Kind"><see cref="KmhRescueKind"/>; <c>hidden</c> ise mobil göstermez.</param>
 /// <param name="RecommendationId">Gösterilen aktarım önerisinin kimliği (kazanç kaydı buna bağlanır).</param>
 public sealed record KmhRescueDto(
-    string Kind, Guid? RecommendationId, decimal Transfer, DateOnly Horizon, int Days, bool HorizonAssumed, decimal InterestIfNothing,
+    [property: ValuesFrom(typeof(KmhRescueKind))] string Kind, Guid? RecommendationId, decimal Transfer, DateOnly Horizon, int Days, bool HorizonAssumed, decimal InterestIfNothing,
     decimal Gain, IReadOnlyList<KmhStepDto> Steps, string Explanation);
 
 /// <param name="Balance">Güncel bakiye (eksi: KMH kullanımı).</param>

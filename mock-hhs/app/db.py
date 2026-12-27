@@ -132,6 +132,14 @@ class InjectedTx(Base):
     karsi_unvan: Mapped[str | None] = mapped_column(String(140), nullable=True)
 
 
+class MockState(Base):
+    """Mock'un kalıcı ayarları (D17): `birthday` (geçmişin sabitlendiği gün), `attempt:{tckn}` (seçilen tohum denemesi)."""
+    __tablename__ = "mock_state"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(String(40))
+
+
 class AppSession(Base):
     """Sahte banka mobil uygulaması oturumu (ayrık GKD)."""
     __tablename__ = "app_sessions"

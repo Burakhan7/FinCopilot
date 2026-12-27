@@ -353,7 +353,7 @@ public sealed record SimulationMonthDto(
 /// <param name="Status"><c>ok</c> ya da <c>card_limit_insufficient</c> (sonuç hesaplanmadı).</param>
 /// <param name="Card">Kullanılan kart (verilen ya da önerilen) ve gerekçe.</param>
 public sealed record SimulationDto(
-    string Status, string Type, decimal Amount, int? Installments, DateOnly StartDate, CardChoiceDto? Card, string? CardReason,
+    string Status, [property: ValuesFrom(typeof(SimulationTypes))] string Type, decimal Amount, int? Installments, DateOnly StartDate, CardChoiceDto? Card, string? CardReason,
     IReadOnlyList<CashEventDto> Payments, SimulationScenarioDto? Before, SimulationScenarioDto? After, decimal LowestChange,
     IReadOnlyList<SimulationMonthDto> Months, IReadOnlyList<string> RiskyMonths, IReadOnlyList<string> Notes, string Explanation);
 

@@ -8,6 +8,7 @@ using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Identity;
+using FinCopilot.Domain.Outputs;
 using FinCopilot.Domain.Rules;
 using FluentValidation;
 using MediatR;
@@ -205,7 +206,7 @@ public sealed record PaymentStepDto(Guid AccountId, string AccountName, string B
 public sealed record PaymentPlanDto(
     Guid CardId, string BankName, string CardName, string? SonNo, DateOnly? StatementDate, DateOnly? DueDate, decimal PeriodDebt,
     decimal RemainingDebt, decimal MinPayment, decimal RemainingMinPayment, bool Overdue,
-    string Status, string Severity, decimal PayAmount, decimal Shortfall, decimal RemainingAfter, DateOnly PayFrom,
+    [property: ValuesFrom(typeof(PaymentPlanStatus))] string Status, [property: ValuesFrom(typeof(AlertSeverity))] string Severity, decimal PayAmount, decimal Shortfall, decimal RemainingAfter, DateOnly PayFrom,
     IReadOnlyList<PaymentStepDto> Steps, InterestEstimateDto? InterestIfMinPaid, InterestEstimateDto? Interest, decimal? LateInterest,
     decimal SafetyBuffer, IReadOnlyList<string> Notes, string Explanation);
 
@@ -227,7 +228,7 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
 
         if (card.Statement is not { } s || card.Cycle is not { } cycle)
             return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, null, null, 0, 0, 0, 0, false,
-                PaymentPlanStatus.Paid, "info", 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
+                PaymentPlanStatus.Paid, AlertSeverity.Info, 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
 
         var notes = new List<string>();
         var due = s.DueDate;

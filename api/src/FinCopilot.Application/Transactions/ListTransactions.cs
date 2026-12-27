@@ -43,7 +43,7 @@ public sealed record TransactionRefDto(string Kind, Guid Id);
 public sealed record TransactionDto(
     string Kind, Guid Id, Guid? AccountId, Guid? CardId, string BankCode, DateTimeOffset OccurredAt,
     decimal Amount, string Currency, string Direction, string? Description, string? MerchantName, string Title,
-    CategoryRefDto? Category, string? CategorySource, decimal? CategoryConfidence, string? CategoryReason, bool LowConfidence,
+    CategoryRefDto? Category, [property: ValuesFrom(typeof(CategorySource))] string? CategorySource, decimal? CategoryConfidence, string? CategoryReason, bool LowConfidence,
     string? Mcc, bool IsTransfer, decimal? SpendingAmount, DateTimeOffset SpendingAt, bool IsProvisional,
     InstallmentDto? Installment, bool IsRefund, TransactionRefDto? RefundOf, Guid? RecurringItemId);
 

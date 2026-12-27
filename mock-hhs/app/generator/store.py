@@ -1,6 +1,8 @@
 """Üretilen veriyi önbellekler ve ÖHVPS alan adlarına çevirir.
 
-Veri her gün için bir kez üretilir (bitiş günü = bugün, son 365 gün).
+Veri (D17, `history.py`) doğum gününden 365 gün önce başlar ve kişinin veri saatine (`clock.data_now`, varsayılan bugün)
+kadar üretilir; önceki günler her gün aynıdır. `simulate()` eski davranıştır (son 365 gün, tohum bitiş günü): yalnız
+eğitim verisi dışa aktarımı ve üretecin kendi testleri kullanır.
 Alan adları tek yerde (bu dosya) olduğu için spesifikasyonla farklılık
 bulunursa sadece burası değişir.
 """
@@ -14,22 +16,29 @@ from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal as D
 from functools import lru_cache
 
+from .. import clock
 from ..config import TR_TZ
+from . import history
 from .engine import Simulator
 from .personas import PERSONAS
 
 
-def today_tr() -> date:
-    return datetime.now(TR_TZ).date()
-
-
 @lru_cache(maxsize=16)
 def simulate(tckn: str, end: date) -> Simulator:
+    """Eski tohum (tckn + bitiş günü), son 365 gün: eğitim verisi bu tohumla üretildi (labels_synthetic.csv aynı kalır)."""
     return Simulator(tckn, PERSONAS[tckn], end).run()
 
 
-def dataset(tckn: str) -> Simulator:
-    return simulate(tckn, today_tr())
+@lru_cache(maxsize=64)
+def simulate_history(tckn: str, birthday: date, attempt: int, end: date) -> Simulator:
+    """Sabit geçmiş (D17): `birthday - 365`'ten `end`'e."""
+    return Simulator(tckn, PERSONAS[tckn], end, birthday=birthday, attempt=attempt).run()
+
+
+def dataset(tckn: str, end: date | None = None) -> Simulator:
+    """Kişinin sabit geçmişi, veri saatinin gününe kadar (`end` verilirse o güne kadar)."""
+    h = history.load()
+    return simulate_history(tckn, h.birthday, h.attempts[tckn], end or clock.data_now(tckn).date())
 
 
 class AccountView:

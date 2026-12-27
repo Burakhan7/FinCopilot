@@ -146,7 +146,8 @@ PERSONAS = {
             {"bank": "9002", "ref": "A9002-ZD-01", "product": "Vadesiz TL", "hspTip": "VADESIZ",
              "currency": "TRY", "opened": "2018-06-11", "initial": D("62000"), "kmh_limit": D("0"), "sube": "ALSANCAK/IZMIR"},
             {"bank": "9003", "ref": "A9003-ZD-01", "product": "Esnek Hesap", "hspTip": "KREDILI_MEVDUAT_HESABI",
-             "currency": "TRY", "opened": "2021-01-19", "initial": D("4500"), "kmh_limit": D("10000"), "sube": "BORNOVA/IZMIR"},
+             "currency": "TRY", "opened": "2021-01-19", "initial": D("4500"), "kmh_limit": D("10000"), "sube": "BORNOVA/IZMIR",
+             "min_kmh_accruals": 3},  # D17: KMH altın testi en az 3 aylık tahakkuk ister (geçmiş denetimi)
         ],
         "cards": [
             {"bank": "9002", "ref": "K9002-ZD-01", "product": "Gold Kart", "kartTipi": "K", "kartSema": "M",

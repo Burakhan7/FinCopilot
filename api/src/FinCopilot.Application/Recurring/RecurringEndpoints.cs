@@ -12,9 +12,10 @@ namespace FinCopilot.Application.Recurring;
 /// mobil yalnız "otomatik bulundu" etiketi gösterir.</param>
 /// <param name="InForecast">Nakit akışı tahminine giriyor mu (<see cref="RecurringForecast.Includes"/>).</param>
 public sealed record RecurringItemDto(
-    Guid Id, string Type, string Name, string Direction, decimal ExpectedAmount, decimal ForecastAmount, bool AmountVariable,
+    Guid Id, [property: ValuesFrom(typeof(RecurringTypes))] string Type, string Name, string Direction, decimal ExpectedAmount, decimal ForecastAmount, bool AmountVariable,
     decimal? PreviousAmount, DateTimeOffset? AmountChangedAt, bool PriceIncrease, int PeriodDays, int? DayOfMonth,
-    DateOnly? NextExpectedDate, DateTimeOffset? LastSeenAt, int Occurrences, string Status, string Activity, bool AutoDetected,
+    DateOnly? NextExpectedDate, DateTimeOffset? LastSeenAt, int Occurrences,
+    [property: ValuesFrom(typeof(RecurringStatus))] string Status, [property: ValuesFrom(typeof(RecurringActivity))] string Activity, bool AutoDetected,
     bool InForecast, Guid? MerchantId, bool AmountUserSet, bool NameUserSet, bool TypeUserSet)
 {
     public static RecurringItemDto Of(RecurringItem r) => new(

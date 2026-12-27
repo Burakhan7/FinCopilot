@@ -64,3 +64,9 @@ MASK_WORDS = {"FAIZ", "FAIZI", "KOMISYON", "KOMISYONU"}
 CASH_ADVANCE_LIMIT_RATIO = float(os.getenv("MOCK_HHS_CASH_ADVANCE_LIMIT_RATIO", "0.4"))
 DEBIT_PERIODS = {0, -1}  # ÖHVPS v2.0.0 Tablo 24: banka kartı 0 (bu ay) ve -1 (önceki ay)
 DEBIT_UNMATCHED_RATE = float(os.getenv("MOCK_HHS_DEBIT_UNMATCHED_RATE", "0.04"))  # sentetik: 2b test verisi
+
+# Yalnız test (E2E): kişi başına veri saatini sabitleyen /_mock/test/saat uçları. Kapalıyken uçlar 404, /docs'ta yok.
+# Veri saati yalnız veri uçlarını etkiler; rıza, token, GKD ve kota gerçek saatle çalışır.
+TEST_CLOCK = os.getenv("MOCK_HHS_TEST_CLOCK", "0") == "1"
+# Geçmiş üretiminde (D17) denetimi geçen tohum için en çok deneme.
+HISTORY_MAX_ATTEMPTS = int(os.getenv("MOCK_HHS_HISTORY_MAX_ATTEMPTS", "50"))

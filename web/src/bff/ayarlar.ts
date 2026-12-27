@@ -1,0 +1,43 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+
+/** BFF ayarları; istek anında okunur (testler ve `next start` ortamı değiştirebilsin). */
+export interface Ayarlar {
+  /** .NET API kökü, sonda eğik çizgi yok. */
+  apiTabani: string;
+  /** Durum değiştiren isteklerde kabul edilen Origin değerleri. */
+  kokenler: string[];
+  /** Kilit çerezinin HMAC anahtarı. */
+  gizli: Buffer;
+  /** Bu kadar işlem yapılmazsa kilitlenir. */
+  kilitMs: number;
+  /** Çerezlerde Secure. */
+  guvenli: boolean;
+  /** .NET API'ye istek zaman aşımı. */
+  zamanAsimiMs: number;
+}
+
+const g = globalThis as typeof globalThis & { __fincopilotGeciciGizli?: Buffer };
+
+export function ayarlar(): Ayarlar {
+  const uretim = process.env.NODE_ENV === "production";
+  const metin = process.env.WEB_SESSION_SECRET ?? "";
+  let gizli: Buffer;
+  if (metin.length >= 32) gizli = Buffer.from(metin, "utf8");
+  else if (uretim) throw new Error("WEB_SESSION_SECRET en az 32 karakter olmalı.");
+  // Geliştirme: süreç başına rastgele (sunucu yeniden başlayınca kilit açılması istenir).
+  else gizli = g.__fincopilotGeciciGizli ??= randomBytes(32);
+
+  const dakika = Number(process.env.WEB_LOCK_MINUTES ?? "5");
+  return {
+    apiTabani: (process.env.API_BASE_URL ?? "http://localhost:8080").replace(/\/+$/, ""),
+    kokenler: (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean),
+    gizli,
+    kilitMs: (Number.isFinite(dakika) && dakika > 0 ? dakika : 5) * 60_000,
+    guvenli: uretim,
+    zamanAsimiMs: 30_000,
+  };
+}

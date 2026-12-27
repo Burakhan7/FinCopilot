@@ -1,0 +1,5 @@
+.yakinda { position: relative; }
+.ic { opacity: 0.6; pointer-events: none; user-select: none; }
+.etiket { margin-top: 8px; display: flex; align-items: center; gap: 8px; color: var(--ikincil); font-size: 14px; }
+.satirIci { display: inline-flex; align-items: center; gap: 8px; }
+.satirIci .etiket { margin-top: 0; }

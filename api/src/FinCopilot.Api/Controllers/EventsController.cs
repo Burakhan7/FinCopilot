@@ -26,6 +26,7 @@ public sealed class EventsController(ISender mediator) : ControllerBase
         KatilimciBlg KatilimciBlg);
 
     [HttpPost("olay-dinleme")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Olay(OlayBildirimi olay, CancellationToken ct)
     {
         await mediator.Send(new ReceiveEventCommand(
@@ -36,6 +37,7 @@ public sealed class EventsController(ISender mediator) : ControllerBase
     }
 
     [HttpPost("sistem-olay-dinleme")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> SistemOlay(JsonElement payload, CancellationToken ct)
     {
         await mediator.Send(new ReceiveSystemEventCommand(payload), ct);

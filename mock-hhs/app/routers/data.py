@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import config, errors
+from .. import clock, config, errors
 from .. import consent_service as svc
 from ..config import TR_TZ
 from ..db import QueryLog, get_db
@@ -31,7 +31,8 @@ class Ctx:
         self.request = request
         self.db = db
         self.persona = PERSONAS.get(consent.kmlk_vrs)
-        self.now = datetime.now(TR_TZ)
+        self.now = datetime.now(TR_TZ)  # gerçek saat: kota ve sorgu kaydı
+        self.data_now = clock.data_now(consent.kmlk_vrs)  # veri saati: bakiye, işlem, kart (test dışında = now)
 
     def need(self, izin: str):
         if izin not in self.c.izin_tur:
@@ -155,7 +156,7 @@ def account(hspRef: str, cx: Ctx = Depends(ctx)):
 @router.get("/bakiye")
 def balances(cx: Ctx = Depends(ctx)):
     cx.need("03")
-    out = [store.map_balance(a, cx.now) for a in cx.accounts()]
+    out = [store.map_balance(a, cx.data_now) for a in cx.accounts()]
     cx.log_success()
     return out
 
@@ -163,7 +164,7 @@ def balances(cx: Ctx = Depends(ctx)):
 @router.get("/hesaplar/{hspRef}/bakiye")
 def balance(hspRef: str, cx: Ctx = Depends(ctx)):
     cx.need("03")
-    out = store.map_balance(cx.account(hspRef), cx.now)
+    out = store.map_balance(cx.account(hspRef), cx.data_now)
     cx.log_success()
     return out
 
@@ -187,7 +188,7 @@ def transactions(
     cx.need("04")
     acc = cx.account(hspRef)
     bsl, bts = cx.window(hesapIslemBslTrh, hesapIslemBtsTrh)
-    bts = min(bts, cx.now)
+    bts = min(bts, cx.data_now)
     items = [t for t in acc.txs if bsl <= t["islGrckZaman"] <= bts]
     if minIslTtr is not None:
         items = [t for t in items if t["islTtr"] >= minIslTtr]
@@ -227,9 +228,9 @@ def card_detail(kartRef: str, ekstreTuru: str = Query("TRY"), cx: Ctx = Depends(
         raise errors.invalid_field("Bu kartın yalnızca TRY ekstresi var.")
     debit = cx.debit_moves(kartRef)
     if debit is not None:
-        out = store.map_debit_card_detail(debit, kartRef, cx.now, cx.c.riza_no, ekstreTuru)
+        out = store.map_debit_card_detail(debit, kartRef, cx.data_now, cx.c.riza_no, ekstreTuru)
     else:
-        out = store.map_card_detail(cx.credit_card(kartRef), cx.now, cx.c.riza_no, ekstreTuru)
+        out = store.map_card_detail(cx.credit_card(kartRef), cx.data_now, cx.c.riza_no, ekstreTuru)
     cx.log_success()
     return out
 
@@ -254,11 +255,11 @@ def card_transactions(
     if debit is not None:
         if donemDegeri not in config.DEBIT_PERIODS:
             raise errors.invalid_field("donemDegeri banka kartında 0 ya da -1 olmalı.")
-        view = store.debit_period(debit, kartRef, donemDegeri, cx.now)
+        view = store.debit_period(debit, kartRef, donemDegeri, cx.data_now)
     else:
         if donemDegeri not in config.CREDIT_PERIODS:
             raise errors.invalid_field("donemDegeri kredi kartında -12…18 ya da 99 olmalı.")
-        view = store.card_period(cx.credit_card(kartRef), donemDegeri, cx.now)
+        view = store.card_period(cx.credit_card(kartRef), donemDegeri, cx.data_now)
     items = [m for m in view["items"] if brcAlc is None or m["borcAlacak"] == brcAlc]
     items.sort(key=lambda m: m["islemTarihi"], reverse=(srlmYon == "A"))
     page = paginate(items, response, syfKytSayi, syfNo)
