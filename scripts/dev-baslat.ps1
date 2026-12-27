@@ -22,14 +22,37 @@ Set-Location $root
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Docker çalışmıyor. Docker Desktop''ı açıp tekrar dene.' }
 
-# Önceki oturum açıksa kapat (pencereler, süreçler, portlar): betik tekrar çalıştırılabilir olsun.
-Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
-    Where-Object { $_.CommandLine -match "WindowTitle = '(Mock HHS|FinCopilot Api|FinCopilot Worker)" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Get-Process FinCopilot.Api, FinCopilot.Worker -ErrorAction SilentlyContinue | Stop-Process -Force
+# Önceki oturum açıksa kapat: betik tekrar çalıştırılabilir olsun. Yalnız bizim süreçlerimiz kapatılır (pencereler,
+# FinCopilot.Api/Worker, FinCopilot'u çalıştıran dotnet, bu repodaki Mock HHS'nin uvicorn'u). Port başka bir programdaysa
+# (ör. başka projenin Docker container'ı: com.docker.backend) ona dokunulmaz, betik durur.
+$all = @(Get-CimInstance Win32_Process)
+$byId = @{}; foreach ($p in $all) { $byId[[int]$p.ProcessId] = $p }
+$repo = [regex]::Escape($root)
+function Test-Ours($p) {
+    $cmd = [string]$p.CommandLine
+    if ($p.Name -eq 'powershell.exe') { return $cmd -match "WindowTitle = '(Mock HHS|FinCopilot Api|FinCopilot Worker)" }
+    if ($p.Name -in 'FinCopilot.Api.exe', 'FinCopilot.Worker.exe') { return $true }
+    if ($p.Name -eq 'dotnet.exe') { return $cmd -match 'FinCopilot\.(Api|Worker)' }
+    if ($p.Name -eq 'python.exe' -and $cmd -match 'uvicorn\s+app\.main:app') {
+        # venv python.exe asıl yorumlayıcıyı alt süreç olarak başlatır; alt sürecin komut satırında repo yolu yok, üstünde var.
+        $parent = $byId[[int]$p.ParentProcessId]
+        return $cmd -match $repo -or ($parent -and [string]$parent.CommandLine -match $repo)
+    }
+    return $false
+}
+$all | Where-Object { Test-Ours $_ } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 foreach ($port in 8080, 8090) {
-    Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-        ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+    $owner = $null
+    for ($i = 0; $i -lt 10; $i++) {
+        $owner = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $owner) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($owner) {
+        $proc = Get-Process -Id $owner.OwningProcess -ErrorAction SilentlyContinue
+        $name = if ($proc) { $proc.ProcessName } else { 'bilinmeyen süreç' }
+        throw "$port portu $name (PID $($owner.OwningProcess)) tarafından kullanılıyor; kapatmıyorum. O programı kapatıp tekrar dene."
+    }
 }
 
 Write-Host '1) SQL Server başlatılıyor...' -ForegroundColor Cyan
