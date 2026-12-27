@@ -35,7 +35,6 @@ public static class CategorySource
     /// <summary>Eşleştirme: KK ödemesi, iade (orijinalin kategorisi), taksit (ilk taksitin kategorisi); İP4-3d-10.</summary>
     public const string Match = "match";
     public const string Ml = "ml";
-    public const string Llm = "llm";
 }
 
 public class Merchant

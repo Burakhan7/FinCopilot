@@ -3690,7 +3690,7 @@ export interface components {
             title: string;
             category: null | components["schemas"]["CategoryRefDto"];
             /** @enum {null|string} */
-            categorySource: "rule" | "user" | "islAmc" | "islTur" | "alias" | "mcc" | "fusion" | "match" | "ml" | "llm" | null;
+            categorySource: "rule" | "user" | "islAmc" | "islTur" | "alias" | "mcc" | "fusion" | "match" | "ml" | null;
             /** Format: double */
             categoryConfidence: null | number;
             categoryReason: null | string;
