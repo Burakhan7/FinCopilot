@@ -228,7 +228,7 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
 
         if (card.Statement is not { } s || card.Cycle is not { } cycle)
             return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, null, null, 0, 0, 0, 0, false,
-                PaymentPlanStatus.Paid, "info", 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
+                PaymentPlanStatus.Paid, AlertSeverity.Info, 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
 
         var notes = new List<string>();
         var due = s.DueDate;

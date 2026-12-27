@@ -1,4 +1,5 @@
 using System.Globalization;
+using FinCopilot.Domain.Outputs;
 
 namespace FinCopilot.Domain.Rules;
 
@@ -68,7 +69,7 @@ public static class CardPaymentPlanner
             KmhNote(p),
         };
         if (input.RemainingDebt <= 0)
-            return new PaymentPlan(PaymentPlanStatus.Paid, "info", 0, 0, 0, input.Today, [], null, null, notes,
+            return new PaymentPlan(PaymentPlanStatus.Paid, AlertSeverity.Info, 0, 0, 0, input.Today, [], null, null, notes,
                 "Bu ekstrenin ödenecek borcu yok.");
 
         var reserve = input.SafetyBuffer + input.UnattributedObligations;
@@ -80,7 +81,7 @@ public static class CardPaymentPlanner
         if (today.Sum(c => c.Free) - reserve >= input.RemainingDebt)
         {
             var steps = Allocate(today, input.RemainingDebt, input);
-            return new PaymentPlan(PaymentPlanStatus.Full, "info", input.RemainingDebt, 0, 0, input.Today, steps, null, null, notes,
+            return new PaymentPlan(PaymentPlanStatus.Full, AlertSeverity.Info, input.RemainingDebt, 0, 0, input.Today, steps, null, null, notes,
                 string.Format(Tr, "{0:N2} TL borç {1} hesaptan son ödeme günü {2:dd.MM.yyyy}'e kadar ödenebilir; güvenli tampon ({3:N2} TL) korunur.",
                     input.RemainingDebt, steps.Count, input.DueDate, input.SafetyBuffer));
         }
@@ -95,7 +96,7 @@ public static class CardPaymentPlanner
             if (caps.Sum(c => c.Free) - reserve < input.RemainingDebt) continue;
             var income = input.Accounts.SelectMany(a => a.Incomes).Where(i => i.Date == day).OrderByDescending(i => i.Amount).First();
             var steps = Allocate(caps, input.RemainingDebt, input);
-            return new PaymentPlan(PaymentPlanStatus.FullAfterIncome, "info", input.RemainingDebt, 0, 0, day, steps, null, null, notes,
+            return new PaymentPlan(PaymentPlanStatus.FullAfterIncome, AlertSeverity.Info, input.RemainingDebt, 0, 0, day, steps, null, null, notes,
                 string.Format(Tr, "Bugünkü bakiye yetmiyor. {0} {1:dd.MM.yyyy}'de gelince yeterli; {1:dd.MM.yyyy}–{2:dd.MM.yyyy} arasında öde.",
                     income.Name, day, input.DueDate));
         }
@@ -113,7 +114,7 @@ public static class CardPaymentPlanner
         {
             var interest = CardCycleCalculator.Interest(remaining, input.PeriodDebt, input.StatementDate, input.NextStatementDate, p);
             notes.Add("Asgari ödemeyi yapmak gecikme faizinden ve kayıttan korur.");
-            return new PaymentPlan(PaymentPlanStatus.Partial, "warning", payable, remaining, remaining, payDay, partialSteps, interest, null, notes,
+            return new PaymentPlan(PaymentPlanStatus.Partial, AlertSeverity.Warning, payable, remaining, remaining, payDay, partialSteps, interest, null, notes,
                 string.Format(Tr, "Tamamı yetmiyor: en çok {0:N2} TL ödenebilir (asgari {1:N2} TL). Kalan {2:N2} TL'ye aylık %{3:0.##} akdi faiz, " +
                     "vergilerle tahmini {4:N2} TL bir sonraki ekstreye yansır.",
                     payable, input.RemainingMinPayment, remaining, interest.MonthlyRate * 100, interest.Total));
@@ -125,7 +126,7 @@ public static class CardPaymentPlanner
         var days = Math.Max(0, input.NextStatementDate.DayNumber - input.DueDate.DayNumber);
         var lateInterest = Money(Money(shortfall * lateRate * days / 30) * p.CardTaxFactor);
         notes.Add("Bankanızla iletişime geçin: asgari ödeme yapılmazsa gecikme faizi işler ve kart kullanıma kapanabilir.");
-        return new PaymentPlan(PaymentPlanStatus.Shortfall, "critical", payable, shortfall, remaining, payDay, partialSteps, null, lateInterest, notes,
+        return new PaymentPlan(PaymentPlanStatus.Shortfall, AlertSeverity.Critical, payable, shortfall, remaining, payDay, partialSteps, null, lateInterest, notes,
             string.Format(Tr, "Asgari ödeme ({0:N2} TL) bile karşılanamıyor: {1:N2} TL eksik. Eksik kısma aylık %{2:0.##} gecikme faizi, " +
                 "vergilerle {3} gün için tahmini {4:N2} TL.",
                 input.RemainingMinPayment, shortfall, lateRate * 100, days, lateInterest));
