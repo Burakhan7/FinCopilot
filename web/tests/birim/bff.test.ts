@@ -86,6 +86,58 @@ describe("tek uçuşlu yenileme", () => {
   });
 });
 
+describe("yenilemeden sonra veri isteği düşerse yeni token'lar kaybolmaz", () => {
+  // Eski token tarayıcıda kalırsa 30 sn kaydı bitince backend'e gider: reuse_detected, kullanıcı atılır.
+  const otuzSaniyeSonra = () => durumuSifirla();
+
+  it("access çerezi yok → yenileme → veri isteği kopuyor: yeni token'lar yazılır", async () => {
+    const k = await girisYap();
+    const eskiRt = k.cerezler.get("fc_rt");
+    k.cerezler.delete("fc_at");
+    arka.kopar.add("/me");
+    const r = await getir(k, "/api/me");
+    expect(r.status).toBe(502);
+    expect((await govde(r)).code).toBe("backend_unavailable");
+    expect(k.cerezler.get("fc_rt")).not.toBe(eskiRt);
+    arka.kopar.clear();
+    otuzSaniyeSonra();
+    k.cerezler.delete("fc_at");
+    expect((await getir(k, "/api/me")).status).toBe(200);
+    expect(acikOturumVar()).toBe(true);
+  });
+
+  it("access reddedildi → yenileme → ikinci deneme kopuyor: yeni token'lar yazılır", async () => {
+    const k = await girisYap();
+    const eskiRt = k.cerezler.get("fc_rt");
+    arka.erisimleriBitir();
+    arka.kopar.add("/me");
+    const r = await getir(k, "/api/me");
+    expect(r.status).toBe(502);
+    expect(arka.sayi("/auth/refresh")).toBe(1);
+    expect(k.cerezler.get("fc_rt")).not.toBe(eskiRt);
+    arka.kopar.clear();
+    otuzSaniyeSonra();
+    arka.erisimleriBitir();
+    expect((await getir(k, "/api/me")).status).toBe(200);
+    expect(acikOturumVar()).toBe(true);
+  });
+
+  it("çıkış sırasında kopan istek iptal edilmiş zincirin token'larını yazmaz", async () => {
+    const k = await girisYap();
+    k.cerezler.delete("fc_at");
+    arka.gecikme.yenileme = 150;
+    arka.kopar.add("/me");
+    const veri = vekil(istek("/api/me", k));
+    await bekle(30);
+    const cikis = await kimlikIslemi(istek("/api/auth/logout", k, { yontem: "POST" }));
+    const v = await veri;
+    k.uygula(cikis);
+    k.uygula(v);
+    expect(v.headers.getSetCookie().some((s) => /^fc_(rt|at)=[^;]+;/.test(s) && !s.includes("Max-Age=0"))).toBe(false);
+    expect(k.cerezler.has("fc_rt")).toBe(false);
+  });
+});
+
 describe("401'de code varsa yenileme yok", () => {
   it("yanlış PIN ile unlock → backend'e 1 istek, hata aynen", async () => {
     const k = await girisYap();

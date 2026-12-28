@@ -39,6 +39,10 @@ function bileteEkle(govde: string | undefined, bilet: string | undefined): strin
  * /api/* → .NET API. Yalnız açık listedeki yöntem + yol. Token çerezden eklenir; süresi dolmuşsa tek uçuşta
  * yenilenir. 401 gövdesinde "code" varsa (yanlış PIN, kullanıcı yok…) yenileme ve tekrar yok, yanıt aynen gider;
  * yalnız invalid_refresh_token oturumu bitirir.
+ *
+ * Yenileme başarılı olduysa yeni token'lar, sonraki istek ne olursa olsun (zaman aşımı, bağlantı kopması, ikinci deneme)
+ * yanıta yazılır: eski refresh token backend'de artık geçersiz, tarayıcıda kalırsa 30 sn kaydı bitince backend'e gider ve
+ * oturum reuse_detected ile kapanır. Zincir iptal edildiyse (çıkış, yeniden giriş) `Cerezler.tokenlar` yazmaz.
  */
 export async function vekil(istek: Request): Promise<Response> {
   const a = ayarlar();
@@ -84,6 +88,12 @@ export async function vekil(istek: Request): Promise<Response> {
   };
 
   let yeni: Tokenlar | null = null;
+  /** Yanıt: o ana kadar alınmış yeni token'lar her çıkışta yazılır. */
+  const yanitla = (r: ArkaYanit) => {
+    if (yeni) c.tokenlar(yeni);
+    return c.yanit(r);
+  };
+
   let erisim = cerez[CEREZ.erisim];
   if (!erisim) {
     const s = await yenile(rt);
@@ -94,7 +104,7 @@ export async function vekil(istek: Request): Promise<Response> {
   }
 
   let r: ArkaYanit | null = await arkayaGonder(istek.method, hedef, { govde, erisim, icerik });
-  if (!r) return c.yanit(ULASILAMADI());
+  if (!r) return yanitla(ULASILAMADI());
 
   if (r.durum === 401) {
     const kod = kodu(r.govde);
@@ -103,10 +113,10 @@ export async function vekil(istek: Request): Promise<Response> {
       // Access token reddedildi (süresi doldu): bir kez yenile, bir kez tekrarla.
       const s = await yenile(yeni?.yenileme ?? rt);
       if (s.tur === "gecersiz") return bitti(yeni?.yenileme ?? rt);
-      if (s.tur !== "tamam") return c.yanit(ULASILAMADI());
+      if (s.tur !== "tamam") return yanitla(ULASILAMADI());
       yeni = s.tokenlar;
       r = await arkayaGonder(istek.method, hedef, { govde, erisim: yeni.erisim, icerik });
-      if (!r) return c.yanit(ULASILAMADI());
+      if (!r) return yanitla(ULASILAMADI());
       if (r.durum === 401 && !kodu(r.govde)) {
         kaydet("warn", "yeni_token_reddedildi", { yol: kural.sablon });
         return bitti(yeni.yenileme);
@@ -114,9 +124,8 @@ export async function vekil(istek: Request): Promise<Response> {
     }
   }
 
-  if (yeni) c.tokenlar(yeni);
   const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi);
   if (kayan !== null) c.etkin(kayan);
   if (kural.bilet && r.durum < 300) c.sil(CEREZ.bilet);
-  return c.yanit(r);
+  return yanitla(r);
 }

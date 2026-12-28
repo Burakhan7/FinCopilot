@@ -31,6 +31,8 @@ export interface SahteArkaUc {
   gecikme: { yenileme: number; kilitAcma: number; veri: number };
   /** /me 401 + code döndürsün (ör. user_not_found). */
   meKodlu401: boolean;
+  /** Bu yollara geçerli access token'la gelen istekte bağlantı yanıtsız kopar (zaman aşımı / ağ kopması). */
+  kopar: Set<string>;
   erisimleriBitir(): void;
   oturumlariKapat(neden: string): void;
   sayi(yol: string): number;
@@ -110,6 +112,7 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
     sirlar,
     gecikme: { yenileme: 0, kilitAcma: 0, veri: 0 },
     meKodlu401: false,
+    kopar: new Set(),
     erisimleriBitir() {
       for (const e of erisimler.values()) e.gecerli = false;
     },
@@ -125,6 +128,7 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
       erisimler.clear();
       durum.gecikme = { yenileme: 0, kilitAcma: 0, veri: 0 };
       durum.meKodlu401 = false;
+      durum.kopar.clear();
     },
     kapat: () => new Promise((r) => sunucu.close(() => r())),
   };
@@ -136,6 +140,10 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
     istekler.push({ yontem: q.method ?? "GET", yol, govde: ham });
     const g = (ham ? JSON.parse(ham) : {}) as Record<string, string>;
     const anahtar = `${q.method} ${yol.split("?")[0]}`;
+    if (durum.kopar.has(yol.split("?")[0]!) && kimlik(q)) {
+      q.socket.destroy();
+      return;
+    }
 
     switch (anahtar) {
       case "GET /health":
