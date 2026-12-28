@@ -4,7 +4,10 @@ import { ayarlar } from "./ayarlar";
 import { CEREZ, cerezleriOku } from "./cerezler";
 import { ETKINLIK_BASLIGI, kaydir, kilitliMi, sonEtkinlik } from "./kilit";
 import { kaydet } from "./log";
-import { iptalMi, yenile } from "./oturum";
+import { iptalMi, oluIsaretle, oluMu, yenile } from "./oturum";
+
+/** Ölü zincirle gelen yanıtlar bu süre içinde çerezleri yine siler (istek zaman aşımı 30 sn). */
+const OLU_SILME_MS = 60_000;
 import { apiYolu, kuralBul } from "./yollar";
 import {
   BULUNAMADI,
@@ -81,9 +84,17 @@ export async function vekil(istek: Request): Promise<Response> {
     govde = yeni;
   }
 
-  /** Oturum bitti: zincir BFF'de iptal edildiyse (çıkış/yeniden giriş) çerezlere dokunulmaz. */
+  /**
+   * Oturum bitti: zincir BFF'de iptal edildiyse (çıkış/yeniden giriş) çerezlere dokunulmaz. Değilse çerezler silinir ve
+   * zincir BFF'de de ölü işaretlenir: silme yanıtı tarayıcıya ulaşmasa da proxy bu çerezi oturum saymaz (döngü yok).
+   */
   const bitti = (t: string) => {
-    if (!iptalMi(t)) c.oturumuTemizle();
+    // Aynı anda reddedilen isteklerin hepsi siler (en çok istek zaman aşımı kadar sonra gelirler); çıkıştan ya da
+    // yeni girişten sonra gelen eski istek yeni oturumun çerezlerine dokunmaz.
+    if (!iptalMi(t) || oluMu(t, OLU_SILME_MS)) {
+      c.oturumuTemizle();
+      oluIsaretle(t);
+    }
     return c.yanit(OTURUM_BITTI());
   };
 

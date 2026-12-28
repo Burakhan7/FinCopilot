@@ -163,6 +163,7 @@ describe("kayıt ve giriş akışı", () => {
     const j = await json(ilk);
     expect(Date.parse(j.yenidenGonderim as string) - t0).toBe(60_000);
     expect(Date.parse(j.kodBitis as string) - t0).toBe(180_000);
+    expect(j).toMatchObject({ kodKalanMs: 180_000, yenidenMs: 60_000 });
     const erken = await kimlik(k, "otp", {});
     expect(erken.status).toBe(429);
     expect((await json(erken)).code).toBe("otp_cooldown");
@@ -211,6 +212,42 @@ describe("kayıt ve giriş akışı", () => {
     expect(r.status).toBe(423);
     expect((await json(r)).code).toBe("account_locked");
     expect(k.cerezler.has("fc_akis")).toBe(true); // akış sürer: PIN sıfırlamaya geçilebilir
+  });
+});
+
+describe("dönüş adresi ve aynı numaraya tekrar", () => {
+  it("dönüş akışta saklanır; girişte hedef, kayıtta Bugün; dış adres kabul edilmez", async () => {
+    const k = new Kavanoz();
+    await kimlik(k, "otp", { phone: TELEFON, donus: "/kartlar" });
+    await kimlik(k, "otp/verify", { code: OTP });
+    expect(await json(await kimlik(k, "login", { pin: PIN }))).toEqual({ ok: true, hedef: "/kartlar" });
+
+    const k2 = new Kavanoz();
+    await kimlik(k2, "otp", { phone: YENI, donus: "//kotu.example" });
+    expect(akisi(k2)?.donus).toBeUndefined();
+    await kimlik(k2, "otp/verify", { code: OTP });
+    expect(await json(await kimlik(k2, "register", { fullName: "Test Kullanıcı", pin: "482915" }))).toEqual({ ok: true, hedef: "/" });
+  });
+
+  it("kilit açmada hedef istemcinin dönüşü, yalnız kendi yolumuzsa", async () => {
+    const k = new Kavanoz();
+    await kimlik(k, "otp", { phone: TELEFON });
+    await kimlik(k, "otp/verify", { code: OTP });
+    await kimlik(k, "login", { pin: PIN });
+    expect((await json(await kimlik(k, "unlock", { pin: PIN, donus: "/plan" }))).hedef).toBe("/plan");
+    expect((await json(await kimlik(k, "unlock", { pin: PIN, donus: "/\\kotu.example" }))).hedef).toBe("/");
+  });
+
+  it("60 sn içinde aynı numara: yeni SMS yok, gönderilmiş kod geçerli; başka numara bekleme hatası alır", async () => {
+    const k = new Kavanoz();
+    await kimlik(k, "otp", { phone: TELEFON });
+    const ikinci = await kimlik(k, "otp", { phone: "0555 000 00 01" });
+    expect(ikinci.status).toBe(200);
+    expect(arka.sayi("/auth/otp")).toBe(1);
+    expect((await kimlik(k, "otp/verify", { code: OTP })).status).toBe(200);
+    // Doğrulanmış akışta aynı numara: yeni kod istenir (backend bekleme süresi uygular).
+    const ucuncu = await kimlik(k, "otp", { phone: TELEFON });
+    expect((await json(ucuncu)).code).toBe("otp_cooldown");
   });
 });
 

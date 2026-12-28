@@ -30,12 +30,34 @@ describe("istemci oturum yönlendirmesi", () => {
     expect(git).toHaveBeenCalledWith("/kilit");
   });
 
-  it("yanlış PIN, hesap kilidi ve kodlu 401 yönlendirmez; hata çağırana döner", async () => {
-    const yanitlar = [problem(401, "invalid_pin"), problem(423, "account_locked"), problem(401, "user_not_found")];
+  it("yanlış PIN ve hesap kilidi (backend 423) yönlendirmez; hata çağırana döner", async () => {
+    const yanitlar = [problem(401, "invalid_pin"), problem(423, "account_locked"), problem(403, "invalid_pin")];
     const api = istemciOlustur("http://localhost/api", async () => yanitlar.shift()!);
     const sonuc = await Promise.all([api.GET("/me"), api.GET("/me"), api.GET("/me")]);
     expect(git).not.toHaveBeenCalled();
-    expect(sonuc.map((s) => (s.error as unknown as { code?: string }).code)).toEqual(["invalid_pin", "account_locked", "user_not_found"]);
+    expect(sonuc.map((s) => (s.error as unknown as { code?: string }).code)).toEqual(["invalid_pin", "account_locked", "invalid_pin"]);
+  });
+
+  it("user_not_found (silinmiş kullanıcı) oturumu bitirir: /giris", async () => {
+    const api = istemciOlustur("http://localhost/api", async () => problem(401, "user_not_found"));
+    await api.GET("/me");
+    expect(git).toHaveBeenCalledWith("/giris");
+  });
+
+  it("kilitte dönüş adresi şu anki sayfa; oturum bitince önce BFF'den çerez temizliği istenir", async () => {
+    window.history.pushState({}, "", "/kartlar");
+    const cagri = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", cagri);
+    const kilitli = istemciOlustur("http://localhost/api", async () => problem(423, "locked"));
+    await kilitli.GET("/me");
+    expect(git).toHaveBeenCalledWith("/kilit?donus=%2Fkartlar");
+    yonlendirmeAyarla(git);
+    const bitti = istemciOlustur("http://localhost/api", async () => problem(401, "session_expired"));
+    await bitti.GET("/me");
+    expect(cagri).toHaveBeenCalledWith("/api/auth/temizle", expect.objectContaining({ method: "POST" }));
+    expect(git).toHaveBeenLastCalledWith("/giris?donus=%2Fkartlar");
+    vi.unstubAllGlobals();
+    window.history.pushState({}, "", "/");
   });
 
   it("zaten /giris'teyken yönlendirmez", async () => {

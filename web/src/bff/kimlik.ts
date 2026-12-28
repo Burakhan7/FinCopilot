@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { guvenliDonus } from "@/lib/donus";
 import { ilkAd, telefonuMaskele, telefonuNormallestir } from "@/lib/kimlikKurallari";
 import { ADIM_YOLU, AKIS_OMRU_SN, type Akis, type AkisAmaci, YENIDEN_GONDERME_MS, adim, akisCoz, akisSifrele } from "./akis";
 import { type ArkaYanit, type Sonuc, arkayaGonder, kodu, tokenIste } from "./arka";
 import { type Ayarlar, ayarlar } from "./ayarlar";
 import { CEREZ, CIHAZ_OMRU_SN, cerezleriOku } from "./cerezler";
 import { ETKINLIK_BASLIGI, kaydir, kilitliMi, sonEtkinlik } from "./kilit";
-import { bekleVeGuncel, iptalEt, iptalMi, kilidiAc } from "./oturum";
+import { bekleVeGuncel, iptalEt, iptalMi, kilidiAc, oluIsaretle, oluMu } from "./oturum";
 import { apiYolu } from "./yollar";
 import {
   AKIS_BITTI,
@@ -80,8 +81,15 @@ async function adGetir(erisim: string): Promise<string | null> {
   }
 }
 
-/** Oturum açan uçların ortak sonu (kayıt, giriş, PIN sıfırlama, kilit açma). */
-function oturumAcildi(s: Sonuc, c: Cerezler, eskiRt: string | undefined, yeniGiris: boolean, ad?: string | null): Response {
+/** Oturum açan uçların ortak sonu (kayıt, giriş, PIN sıfırlama, kilit açma). `hedef`: istemcinin gideceği sayfa. */
+function oturumAcildi(
+  s: Sonuc,
+  c: Cerezler,
+  eskiRt: string | undefined,
+  yeniGiris: boolean,
+  ad?: string | null,
+  hedef = "/",
+): Response {
   if (s.tur === "tamam") {
     // Yeni oturum: eski zincir BFF'de de biter, süren eski istekler çerez yazamaz.
     if (yeniGiris && eskiRt) iptalEt(eskiRt);
@@ -92,11 +100,14 @@ function oturumAcildi(s: Sonuc, c: Cerezler, eskiRt: string | undefined, yeniGir
       c.sil(CEREZ.akis);
       adYaz(c, ad ?? null, (s.tokenlar.yenilemeBitis - Date.now()) / 1000);
     }
-    return c.yanit(JSON_YANIT(200, { ok: true }));
+    return c.yanit(JSON_YANIT(200, { ok: true, hedef }));
   }
   if (s.tur === "red") return c.yanit(s.yanit);
   if (s.tur === "gecersiz") {
-    if (!eskiRt || !iptalMi(eskiRt)) c.oturumuTemizle();
+    if (!eskiRt || !iptalMi(eskiRt)) {
+      c.oturumuTemizle();
+      if (eskiRt) oluIsaretle(eskiRt);
+    }
     return c.yanit(OTURUM_BITTI());
   }
   return c.yanit(ULASILAMADI());
@@ -171,7 +182,7 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
     // Oturum bitti yanıtından sonra istemci çağırır: çerezdeki zincir BFF'de iptal edildiyse (çıkış/yeni giriş başka
     // yanıtta kaybolduysa) çerezler burada silinir; yoksa /giris ↔ / arasında döngü olurdu. Geçerli zincire dokunmaz.
     const rt = cerez[CEREZ.yenileme];
-    if (rt && iptalMi(rt)) c.oturumuTemizle();
+    if (rt && (iptalMi(rt) || oluMu(rt))) c.oturumuTemizle();
     return c.yanit(BOS());
   }
 
@@ -185,29 +196,51 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
       // Yeni akış (telefon verildi) ya da aynı numaraya yeniden gönderim (telefon yok, akıştan).
       let telefon: string;
       let amac: AkisAmaci;
-      if (typeof g.phone === "string") {
+      let donus: string | undefined;
+      const yeniden = typeof g.phone !== "string";
+      if (!yeniden) {
         amac = g.amac === "sifirla" ? "sifirla" : "giris";
-        telefon = telefonuNormallestir(g.phone) ?? g.phone;
+        telefon = telefonuNormallestir(metin(g.phone)) ?? metin(g.phone);
+        donus = guvenliDonus(metin(g.donus)) ?? undefined;
       } else if (akis) {
-        telefon = akis.telefon;
-        amac = akis.amac;
+        ({ telefon, amac, donus } = akis);
       } else return c.yanit(AKIS_BITTI());
+
+      const simdi = Date.now();
+      const yanitla = (x: Akis) =>
+        c.yanit(
+          JSON_YANIT(200, {
+            kodBitis: new Date(x.kodBitis).toISOString(),
+            yenidenGonderim: new Date(x.gonderim + YENIDEN_GONDERME_MS).toISOString(),
+            // İstemci saatinden bağımsız geri sayım için kalan süreler (sunucu saatine göre).
+            kodKalanMs: Math.max(0, x.kodBitis - simdi),
+            yenidenMs: Math.max(0, x.gonderim + YENIDEN_GONDERME_MS - simdi),
+            telefon: telefonuMaskele(x.telefon),
+            sonraki: ADIM_YOLU[x.amac].kod,
+          }),
+        );
+      // "Numarayı değiştir"den aynı numarayla 60 sn içinde dönüldü: gönderilmiş kod hâlâ geçerli, yeni SMS yok.
+      if (
+        !yeniden &&
+        akis &&
+        akis.telefon === telefon &&
+        !akis.dogrulama &&
+        akis.kodBitis > simdi &&
+        simdi - akis.gonderim < YENIDEN_GONDERME_MS
+      ) {
+        const x: Akis = { ...akis, amac, donus };
+        akisYaz(c, a, x);
+        return yanitla(x);
+      }
 
       const r = await arkayaGonder("POST", "/auth/otp", { govde: JSON.stringify({ phone: telefon }), icerik: "application/json" });
       if (!r) return c.yanit(ULASILAMADI());
       if (r.durum !== 200) return c.yanit(r);
       const j = JSON.parse(r.govde) as { challengeId: string; expiresAt: string };
-      const simdi = Date.now();
-      akisYaz(c, a, { amac, telefon, challengeId: j.challengeId, kodBitis: Date.parse(j.expiresAt), gonderim: simdi });
+      const x: Akis = { amac, telefon, challengeId: j.challengeId, kodBitis: Date.parse(j.expiresAt), gonderim: simdi, donus };
+      akisYaz(c, a, x);
       c.sil(CEREZ.bilet);
-      return c.yanit(
-        JSON_YANIT(200, {
-          kodBitis: j.expiresAt,
-          yenidenGonderim: new Date(simdi + YENIDEN_GONDERME_MS).toISOString(),
-          telefon: telefonuMaskele(telefon),
-          sonraki: ADIM_YOLU[amac].kod,
-        }),
-      );
+      return yanitla(x);
     }
     case "otp/verify": {
       if (!akis) return c.yanit(AKIS_BITTI());
@@ -252,7 +285,8 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
       }
       const ad =
         s.tur !== "tamam" ? null : islem === "register" ? metin(g.fullName).trim() : await adGetir(s.tokenlar.erisim);
-      return oturumAcildi(s, c, cerez[CEREZ.yenileme], true, ad);
+      // Kayıttan sonra Bugün (W2'ye kadar); giriş ve sıfırlamada istenen sayfa.
+      return oturumAcildi(s, c, cerez[CEREZ.yenileme], true, ad, islem === "register" ? "/" : (akis.donus ?? "/"));
     }
     case "unlock": {
       const rt = cerez[CEREZ.yenileme];
@@ -261,7 +295,7 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
         c.oturumuTemizle();
         return c.yanit(OTURUM_BITTI());
       }
-      return oturumAcildi(await kilidiAc(rt, metin(g.pin), deviceId), c, rt, false);
+      return oturumAcildi(await kilidiAc(rt, metin(g.pin), deviceId), c, rt, false, null, guvenliDonus(metin(g.donus)) ?? "/");
     }
   }
   return c.yanit(BULUNAMADI());

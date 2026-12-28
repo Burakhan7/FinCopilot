@@ -20,6 +20,8 @@ export interface Akis {
   gonderim: number;
   /** SMS kodu doğrulandı: numara kayıtlı mı, biletin sonu (ms). */
   dogrulama?: { kayitli: boolean; biletBitis: number };
+  /** Girişten sonra dönülecek kendi yolumuz (guvenliDonus'tan geçmiş). */
+  donus?: string;
 }
 
 export const AKIS_OMRU_SN = 15 * 60;
@@ -43,6 +45,7 @@ function akisMi(j: unknown): j is Akis & { v: number } {
     typeof a.challengeId === "string" &&
     typeof a.kodBitis === "number" &&
     typeof a.gonderim === "number" &&
+    (a.donus === undefined || typeof a.donus === "string") &&
     (a.dogrulama === undefined ||
       (typeof a.dogrulama === "object" && typeof a.dogrulama.kayitli === "boolean" && typeof a.dogrulama.biletBitis === "number"))
   );

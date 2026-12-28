@@ -1,5 +1,8 @@
 import createClient, { type Middleware } from "openapi-fetch";
+import { kilitle, oturumBitti } from "../oturumOlaylari";
 import type { paths } from "./sema";
+
+export { yonlendirmeAyarla } from "../oturumOlaylari";
 
 /**
  * Tarayıcı istemcisi: yalnız /api/* (BFF). Token yok; çerezleri tarayıcı gönderir.
@@ -7,7 +10,8 @@ import type { paths } from "./sema";
  *    değişse de doğru); kilit süresi yalnız bununla uzar.
  *  - İstek gitmese de (okuma, kaydırma) etkin kullanıcı en çok dakikada bir hafif bildirim gönderir (POST
  *    /api/auth/etkin, backend'e gitmez). Yalnız oturum açıkken (uygulama kabuğu açar); giriş ekranlarında kapalı.
- *  - 401 session_expired → bir kez /giris, 423 locked → bir kez /kilit (döngü yok).
+ *  - 401 session_expired ya da user_not_found → bir kez /giris, 423 locked → bir kez /kilit (döngü yok; önbellek
+ *    temizlenir, diğer sekmeler izler: oturumOlaylari.ts).
  */
 export const ETKINLIK_BASLIGI = "x-fc-etkinlik-once";
 
@@ -42,6 +46,31 @@ async function etkinlikBildir() {
   }
 }
 
+export interface OturumDurumu {
+  oturum: boolean;
+  kilitli: boolean;
+  kalanMs: number;
+}
+
+/**
+ * Kilit zamanlayıcısı ve uyanma denetimi: BFF'ye sorar (backend'e gitmez). Bu sekmede etkileşim olduysa bildirir
+ * (kilit uzar); olmadıysa yalnız sorar: başka sekmedeki etkinlik çerezi uzattıysa bu sekme kilitlenmez.
+ * Ağ hatası fırlatır (çağıran içeriği kapalı tutar).
+ */
+export async function oturumDurumuSor(): Promise<OturumDurumu> {
+  const gecen = gecenSure();
+  const r = await fetch("/api/auth/etkin", {
+    method: "POST",
+    headers: gecen === null ? {} : { [ETKINLIK_BASLIGI]: gecen },
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (r.status === 423) return { oturum: true, kilitli: true, kalanMs: 0 };
+  if (r.status === 401) return { oturum: false, kilitli: false, kalanMs: 0 };
+  if (!r.ok) throw new Error(`durum ${r.status}`);
+  return (await r.json()) as OturumDurumu;
+}
+
 /** Tıklama/tuş/dokunma/kaydırma (Saglayicilar dinler). `ms`: `performance.now()` birimi. */
 export function etkinlikKaydet(ms = performance.now()) {
   sonEtkinlik = ms;
@@ -49,25 +78,6 @@ export function etkinlikKaydet(ms = performance.now()) {
     bildirim.son = ms;
     void etkinlikBildir();
   }
-}
-
-type Git = (yol: string) => void;
-const yonlendirme: { git: Git; yapildi: boolean } = {
-  git: (yol) => window.location.assign(yol),
-  yapildi: false,
-};
-
-/** Testler için. */
-export function yonlendirmeAyarla(git: Git) {
-  yonlendirme.git = git;
-  yonlendirme.yapildi = false;
-}
-
-function birKezGit(yol: string) {
-  if (yonlendirme.yapildi) return;
-  if (typeof window !== "undefined" && window.location.pathname === yol) return;
-  yonlendirme.yapildi = true;
-  yonlendirme.git(yol);
 }
 
 async function koduOku(r: Response): Promise<string | null> {
@@ -81,12 +91,15 @@ async function koduOku(r: Response): Promise<string | null> {
   }
 }
 
-/** BFF'nin oturum yanıtları: yalnız BFF kodlarına bakılır; yanlış PIN gibi 401'ler yönlendirmez. */
+/**
+ * BFF'nin oturum yanıtları: yalnız oturum kodlarına bakılır; yanlış PIN (invalid_pin) ya da hesap kilidi
+ * (account_locked, backend'in 423'ü) yönlendirmez, hata çağırana döner.
+ */
 export async function oturumYanitiniIsle(r: Response): Promise<void> {
   if (r.status !== 401 && r.status !== 423) return;
   const kod = await koduOku(r);
-  if (r.status === 401 && kod === "session_expired") birKezGit("/giris");
-  else if (r.status === 423 && kod === "locked") birKezGit("/kilit");
+  if (r.status === 401 && (kod === "session_expired" || kod === "user_not_found")) await oturumBitti();
+  else if (r.status === 423 && kod === "locked") kilitle();
 }
 
 export const oturumAraKatmani: Middleware = {

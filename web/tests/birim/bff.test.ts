@@ -451,6 +451,8 @@ describe("token ve bilet tarayıcıya ve loglara çıkmaz", () => {
     expect(JSON.parse(govdeler[0]!)).toEqual({
       kodBitis: expect.any(String),
       yenidenGonderim: expect.any(String),
+      kodKalanMs: expect.any(Number),
+      yenidenMs: expect.any(Number),
       telefon: "+90 555 ••• 00 01",
       sonraki: "/giris/kod",
     });
