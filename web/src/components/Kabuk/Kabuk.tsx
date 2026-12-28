@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Ikon } from "../Ikon";
+import { EtkinlikBildirimi } from "./EtkinlikBildirimi";
 import { MenuBaglantilari } from "./MenuBaglantilari";
 import s from "./Kabuk.module.css";
 
@@ -9,6 +10,7 @@ import s from "./Kabuk.module.css";
 export function Kabuk({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <EtkinlikBildirimi />
       <header className={s.ust}>
         <Link href="/" className={s.logo} aria-label="FinCopilot, Bugün">
           FinCopilot

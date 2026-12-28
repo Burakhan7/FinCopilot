@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ETKINLIK_BASLIGI, etkinlikKaydet, istemciOlustur, yonlendirmeAyarla } from "@/lib/api/istemci";
+import { ETKINLIK_BASLIGI, etkinlikBildirimiAc, etkinlikKaydet, istemciOlustur, yonlendirmeAyarla } from "@/lib/api/istemci";
 
 const problem = (durum: number, code: string) =>
   new Response(JSON.stringify({ status: durum, title: "x", code }), {
@@ -44,6 +44,35 @@ describe("istemci oturum yönlendirmesi", () => {
     await api.GET("/me");
     expect(git).not.toHaveBeenCalled();
     window.history.pushState({}, "", "/");
+  });
+
+  it("etkin kullanıcı dakikada en çok bir hafif bildirim gönderir; kapalıyken (giriş ekranları) hiç", async () => {
+    const cagri = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", cagri);
+    const t0 = 1_800_000_000_000;
+    etkinlikKaydet(t0);
+    expect(cagri).not.toHaveBeenCalled();
+    etkinlikBildirimiAc(true);
+    for (const t of [t0, t0 + 10_000, t0 + 59_000]) etkinlikKaydet(t);
+    expect(cagri).toHaveBeenCalledTimes(1);
+    etkinlikKaydet(t0 + 61_000);
+    expect(cagri).toHaveBeenCalledTimes(2);
+    const [adres, secenek] = cagri.mock.calls[0] as unknown as [string, RequestInit];
+    expect(adres).toBe("/api/auth/etkin");
+    expect(secenek.method).toBe("POST");
+    etkinlikBildirimiAc(false);
+    etkinlikKaydet(t0 + 200_000);
+    expect(cagri).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("bildirim kilitli yanıt alırsa /kilit", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => problem(423, "locked")));
+    etkinlikBildirimiAc(true);
+    etkinlikKaydet(1_900_000_000_000);
+    await vi.waitFor(() => expect(git).toHaveBeenCalledWith("/kilit"));
+    etkinlikBildirimiAc(false);
+    vi.unstubAllGlobals();
   });
 
   it("son kullanıcı etkileşimi başlıkla gider", async () => {

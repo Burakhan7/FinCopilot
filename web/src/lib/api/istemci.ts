@@ -4,15 +4,43 @@ import type { paths } from "./sema";
 /**
  * Tarayıcı istemcisi: yalnız /api/* (BFF). Token yok; çerezleri tarayıcı gönderir.
  *  - Son kullanıcı etkileşimi her istekte bildirilir; kilit süresi yalnız bununla uzar.
+ *  - İstek gitmese de (okuma, kaydırma) etkin kullanıcı en çok dakikada bir hafif bildirim gönderir (POST
+ *    /api/auth/etkin, backend'e gitmez). Yalnız oturum açıkken (uygulama kabuğu açar); giriş ekranlarında kapalı.
  *  - 401 session_expired → bir kez /giris, 423 locked → bir kez /kilit (döngü yok).
  */
 export const ETKINLIK_BASLIGI = "x-fc-son-etkinlik";
 
 let sonEtkinlik = 0;
 
-/** Tıklama/tuş/dokunma (Saglayicilar dinler). */
+export const BILDIRIM_ARALIGI_MS = 60_000;
+const bildirim = { acik: false, son: Number.NEGATIVE_INFINITY };
+
+/** Uygulama kabuğu açar (oturum varken), kilit ve giriş ekranlarında kapalı. */
+export function etkinlikBildirimiAc(acik: boolean) {
+  bildirim.acik = acik;
+  bildirim.son = Number.NEGATIVE_INFINITY;
+}
+
+async function etkinlikBildir() {
+  try {
+    const r = await fetch("/api/auth/etkin", {
+      method: "POST",
+      headers: { [ETKINLIK_BASLIGI]: String(sonEtkinlik) },
+      credentials: "same-origin",
+    });
+    await oturumYanitiniIsle(r);
+  } catch {
+    // Ağ yok: sonraki etkileşimde ya da istekte yeniden denenir.
+  }
+}
+
+/** Tıklama/tuş/dokunma/kaydırma (Saglayicilar dinler). */
 export function etkinlikKaydet(ms = Date.now()) {
   sonEtkinlik = ms;
+  if (bildirim.acik && ms - bildirim.son >= BILDIRIM_ARALIGI_MS) {
+    bildirim.son = ms;
+    void etkinlikBildir();
+  }
 }
 
 type Git = (yol: string) => void;

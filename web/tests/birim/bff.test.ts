@@ -259,6 +259,41 @@ describe("kilit", () => {
   });
 });
 
+describe("hafif etkinlik bildirimi (POST /api/auth/etkin)", () => {
+  const bildir = async (k: Kavanoz, etkilesim: number, koken?: string | null) =>
+    k.uygula(await kimlikIslemi(istek("/api/auth/etkin", k, { yontem: "POST", baslik: { "x-fc-son-etkinlik": String(etkilesim) }, koken })));
+  afterEach(() => vi.useRealTimers());
+
+  it("5 dakikadan uzun okuyan (istek atmayan) kullanıcı bildirimle kilitlenmez; backend'e gidilmez", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const t0 = Date.now();
+    const k = await girisYap();
+    vi.setSystemTime(t0 + 4 * 60_000);
+    const r = await bildir(k, Date.now() - 10_000);
+    expect(r.status).toBe(204);
+    expect(arka.istekler).toHaveLength(0);
+    vi.setSystemTime(t0 + 6 * 60_000);
+    const v = await getir(k, "/api/me", { baslik: { "x-fc-son-etkinlik": String(Date.now() - 10_000) } });
+    expect(v.status).toBe(200);
+  });
+
+  it("süresi geçmiş kilit bildirimle açılmaz", async () => {
+    const k = await girisYap();
+    k.cerezler.set("fc_etkin", etkinlikDegeri(Date.now() - 6 * 60_000, GIZLI));
+    const r = await bildir(k, Date.now());
+    expect(r.status).toBe(423);
+    expect((await govde(r)).code).toBe("locked");
+    expect(r.headers.getSetCookie().some((s) => s.startsWith("fc_etkin="))).toBe(false);
+    expect(arka.istekler).toHaveLength(0);
+  });
+
+  it("oturum yoksa 401, Origin yoksa 403", async () => {
+    expect((await bildir(new Kavanoz(), Date.now())).status).toBe(401);
+    const k = await girisYap();
+    expect((await bildir(k, Date.now(), null)).status).toBe(403);
+  });
+});
+
 describe("çıkış ve yeni giriş", () => {
   it("çıkış sırasında süren istek (yenileme sürerken) → çerez geri gelmez", async () => {
     const k = await girisYap();

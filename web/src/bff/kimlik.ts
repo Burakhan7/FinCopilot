@@ -3,17 +3,17 @@ import { randomUUID } from "node:crypto";
 import { type ArkaYanit, type Sonuc, arkayaGonder, kodu, tokenIste } from "./arka";
 import { type Ayarlar, ayarlar } from "./ayarlar";
 import { CEREZ, CIHAZ_OMRU_SN, cerezleriOku } from "./cerezler";
-import { kilitliMi, sonEtkinlik } from "./kilit";
+import { ETKINLIK_BASLIGI, kaydir, kilitliMi, sonEtkinlik } from "./kilit";
 import { bekleVeGuncel, iptalEt, iptalMi, kilidiAc } from "./oturum";
 import { apiYolu } from "./yollar";
-import { BULUNAMADI, Cerezler, KOKEN_RED, OTURUM_BITTI, ULASILAMADI, kokenUygun, problem } from "./yanit";
+import { BULUNAMADI, Cerezler, KILITLI, KOKEN_RED, OTURUM_BITTI, ULASILAMADI, kokenUygun, problem } from "./yanit";
 
 /**
  * /api/auth/* : token ve bilet veren uçlar. Token'lar ve SMS bileti yanıt gövdesinden çıkarılıp httpOnly
  * çereze yazılır; tarayıcıya yalnız sonuç döner. Cihaz kimliği ve platform ("web") BFF'den eklenir.
  * /auth/refresh dışarı açık değil (yalnız BFF içinden).
  */
-const ISLEMLER = new Set(["otp", "otp/verify", "register", "login", "unlock", "pin/reset", "logout"]);
+const ISLEMLER = new Set(["otp", "otp/verify", "register", "login", "unlock", "pin/reset", "logout", "etkin"]);
 
 type Govde = Record<string, unknown>;
 
@@ -68,6 +68,26 @@ function oturumAcildi(s: Sonuc, c: Cerezler, eskiRt: string | undefined, yeniGir
   return c.yanit(ULASILAMADI());
 }
 
+/**
+ * Hafif etkinlik bildirimi: kullanıcı okuyup kaydırıyor ama istek gitmiyorsa istemci en çok dakikada bir gönderir.
+ * Backend'e gitmez. Kilit önce çerezden denetlenir; süresi geçmiş kilit bildirimle açılmaz.
+ */
+function etkinlikBildirimi(istek: Request, cerez: Record<string, string>, c: Cerezler, a: Ayarlar): Response {
+  if (!cerez[CEREZ.yenileme]) {
+    c.oturumuTemizle();
+    return c.yanit(OTURUM_BITTI());
+  }
+  const simdi = Date.now();
+  const son = sonEtkinlik(cerez[CEREZ.etkin], a.gizli);
+  if (kilitliMi(son, simdi, a.kilitMs)) {
+    c.sil(CEREZ.erisim);
+    return c.yanit(KILITLI());
+  }
+  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi);
+  if (kayan !== null) c.etkin(kayan);
+  return c.yanit({ durum: 204, govde: "", icerik: null });
+}
+
 async function cikis(cerez: Record<string, string>, c: Cerezler): Promise<Response> {
   const rt = cerez[CEREZ.yenileme];
   if (rt) {
@@ -106,6 +126,7 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
   if (!kokenUygun(istek, a)) return c.yanit(KOKEN_RED());
 
   if (islem === "logout") return cikis(cerez, c);
+  if (islem === "etkin") return etkinlikBildirimi(istek, cerez, c, a);
 
   const g = await jsonGovde(istek);
   if (!g) return c.yanit(problem(400, "invalid_body", "İstek gövdesi okunamadı."));
