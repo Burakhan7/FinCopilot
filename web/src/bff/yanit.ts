@@ -21,6 +21,8 @@ export const KILITLI = () => problem(423, "locked", "Uygulama kilitli. Devam etm
 export const ULASILAMADI = () => problem(502, "backend_unavailable", "Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.");
 export const BULUNAMADI = () => problem(404, "not_found", "Bulunamadı.");
 export const KOKEN_RED = () => problem(403, "origin_rejected", "İstek reddedildi.");
+export const AKIS_BITTI = () =>
+  problem(400, "flow_expired", "Doğrulamanın süresi doldu. Telefon numaranı yeniden girip yeni kod iste.");
 
 /** Yanıta eklenecek çerezleri toplar. */
 export class Cerezler {
@@ -48,7 +50,7 @@ export class Cerezler {
   }
 
   etkin(ms: number) {
-    this.yaz(CEREZ.etkin, etkinlikDegeri(ms, this.a.gizli));
+    this.yaz(CEREZ.etkin, etkinlikDegeri(ms, this.a.anahtar.etkinlik));
   }
 
   oturumuTemizle() {
@@ -56,6 +58,7 @@ export class Cerezler {
     this.sil(CEREZ.yenileme);
     this.sil(CEREZ.etkin);
     this.sil(CEREZ.bilet);
+    this.sil(CEREZ.ad);
   }
 
   yanit(r: ArkaYanit): Response {

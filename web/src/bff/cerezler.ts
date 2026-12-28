@@ -12,6 +12,10 @@ export const CEREZ = {
   etkin: "fc_etkin",
   /** SMS doğrulama bileti (10 dk). */
   bilet: "fc_bilet",
+  /** Şifreli giriş/PIN sıfırlama akışı (15 dk; akis.ts). */
+  akis: "fc_akis",
+  /** Kilit ekranı için yalnız ilk ad (kilitliyken /me kapalı); çıkışta silinir. */
+  ad: "fc_ad",
 } as const;
 
 export const CIHAZ_OMRU_SN = 365 * 24 * 3600;

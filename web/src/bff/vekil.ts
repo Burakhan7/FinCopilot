@@ -68,7 +68,7 @@ export async function vekil(istek: Request): Promise<Response> {
     c.oturumuTemizle();
     return c.yanit(OTURUM_BITTI());
   }
-  const son = sonEtkinlik(cerez[CEREZ.etkin], a.gizli);
+  const son = sonEtkinlik(cerez[CEREZ.etkin], a.anahtar.etkinlik);
   if (kilitliMi(son, simdi, a.kilitMs)) {
     // Kilitliyken yenileme yok, 30 sn kaydı kullanılmaz; access çerezi de silinir.
     c.sil(CEREZ.erisim);
@@ -109,6 +109,11 @@ export async function vekil(istek: Request): Promise<Response> {
   if (r.durum === 401) {
     const kod = kodu(r.govde);
     if (kod === "invalid_refresh_token") return bitti(yeni?.yenileme ?? rt);
+    if (kod === "user_not_found") {
+      // Kullanıcı silinmiş: oturum biter, yanıt (backend'in mesajı) aynen gider; istemci girişe döner.
+      if (!iptalMi(yeni?.yenileme ?? rt)) c.oturumuTemizle();
+      return c.yanit(r);
+    }
     if (!kod) {
       // Access token reddedildi (süresi doldu): bir kez yenile, bir kez tekrarla.
       const s = await yenile(yeni?.yenileme ?? rt);
