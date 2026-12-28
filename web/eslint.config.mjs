@@ -7,6 +7,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
+    ".next-ekran/**",
     "out/**",
     "next-env.d.ts",
     "src/lib/api/sema.d.ts",

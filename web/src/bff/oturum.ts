@@ -12,6 +12,8 @@ import { kaydet } from "./log";
  *  - ucan: token özeti → süren işlem. Aynı token için ikinci işlem başlamaz, sonucu bekler.
  *  - donen: eski token özeti → yeni token'lar (30 sn). Eski çerezle gecikmiş gelen istek backend'e gitmez.
  *  - iptal: çıkış / yeniden giriş / PIN sıfırlamada zincir iptal edilir; süren istekler artık çerez yazamaz.
+ *  - olu: backend'in reddettiği refresh token (invalid_refresh_token). Sayfa kapısı oturum saymaz; silme yanıtı
+ *    tarayıcıya ulaşmasa da giriş ↔ uygulama döngüsü olmaz.
  *
  * Durum globalThis üzerinde: /api/auth/[...islem] ve /api/[...yol] ayrı derlenir, modül değişkeni iki kopya
  * olabilir. Tek süreç içindir (README: sınırlar).
@@ -28,17 +30,18 @@ interface Durum {
   ucan: Map<string, Promise<Sonuc>>;
   donen: Map<string, Kayit>;
   iptal: Map<string, number>;
+  olu: Map<string, number>;
 }
 
 const g = globalThis as typeof globalThis & { __fincopilotOturum?: Durum };
 
 function durum(): Durum {
-  return (g.__fincopilotOturum ??= { ucan: new Map(), donen: new Map(), iptal: new Map() });
+  return (g.__fincopilotOturum ??= { ucan: new Map(), donen: new Map(), iptal: new Map(), olu: new Map() });
 }
 
 /** Yalnız testler için. */
 export function durumuSifirla() {
-  g.__fincopilotOturum = { ucan: new Map(), donen: new Map(), iptal: new Map() };
+  g.__fincopilotOturum = { ucan: new Map(), donen: new Map(), iptal: new Map(), olu: new Map() };
 }
 
 export const ozet = (token: string) => createHash("sha256").update(token).digest("base64url");
@@ -46,6 +49,21 @@ export const ozet = (token: string) => createHash("sha256").update(token).digest
 function temizle(d: Durum, simdi: number) {
   for (const [k, v] of d.donen) if (v.bitis <= simdi) d.donen.delete(k);
   for (const [k, v] of d.iptal) if (v <= simdi) d.iptal.delete(k);
+  for (const [k, v] of d.olu) if (v + IPTAL_MS <= simdi) d.olu.delete(k);
+}
+
+/** Backend bu refresh token'ı reddetti. */
+export function oluIsaretle(rt: string) {
+  const d = durum();
+  if (!d.olu.has(ozet(rt))) d.olu.set(ozet(rt), Date.now());
+}
+
+/** Backend'in reddettiği token mı; `icindeMs` verilirse yalnız son o kadar sürede işaretlendiyse. */
+export function oluMu(rt: string, icindeMs = IPTAL_MS): boolean {
+  const d = durum();
+  temizle(d, Date.now());
+  const t = d.olu.get(ozet(rt));
+  return t !== undefined && Date.now() - t < icindeMs;
 }
 
 /** rt ve 30 sn kayıtlarındaki halefleri: [rt, rt', rt'', …]. */

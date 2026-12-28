@@ -89,6 +89,9 @@ Her adım ayrı commit. Bitti demek için: testler geçti, gerçek backend + Moc
 **W1**
 - SMS kodu 3 dakika geçerli, yeniden gönderme 60 saniyede bir. `VerifyOtpResult.registered` kayıt mı giriş mi olduğunu söyler.
 - 5 yanlış PIN → 15 dakika bekleme. Yüz tanıma web'de gösterilmez, mobilde gelecek.
+- ✅ 28.12.2026: akış BFF'de şifreli çerezde (numara/challengeId/bilet tarayıcıya inmez), kayıtta PIN iki kez, kayıt ve sıfırlamada kutu
+  + "Devam et", tuş takımı yalnız giriş ve kilitte, "Başka hesapla gir" çıkış onayıyla; sayfa kapısı `proxy.ts` (yalnız çerez),
+  oturum koruyucusu (uyku, sekmeler, önbellek temizliği). Ayrıntı web/README.
 
 **W2**
 - "Bildirim gelmedi, bağlantıyla aç" → yeni rıza `gkdYontem: "Y"`. Önce bekleyen `A` rızasına ne olduğunu koddan doğrula.

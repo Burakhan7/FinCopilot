@@ -29,7 +29,7 @@ export type Sonuc =
 export async function arkayaGonder(
   yontem: string,
   yol: string,
-  s: { govde?: string; erisim?: string; icerik?: string | null } = {},
+  s: { govde?: string; erisim?: string; icerik?: string | null; zamanAsimiMs?: number } = {},
 ): Promise<ArkaYanit | null> {
   const a = ayarlar();
   const basliklar: Record<string, string> = { accept: "application/json", "x-request-id": randomUUID() };
@@ -42,7 +42,7 @@ export async function arkayaGonder(
       body: s.govde === undefined || s.govde === "" ? undefined : s.govde,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(a.zamanAsimiMs),
+      signal: AbortSignal.timeout(s.zamanAsimiMs ?? a.zamanAsimiMs),
     });
     return { durum: r.status, govde: await r.text(), icerik: r.headers.get("content-type") };
   } catch (e) {

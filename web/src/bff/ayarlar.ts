@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { hkdfSync, randomBytes } from "node:crypto";
 
 /** BFF ayarları; istek anında okunur (testler ve `next start` ortamı değiştirebilsin). */
 export interface Ayarlar {
@@ -7,8 +7,11 @@ export interface Ayarlar {
   apiTabani: string;
   /** Durum değiştiren isteklerde kabul edilen Origin değerleri. */
   kokenler: string[];
-  /** Kilit çerezinin HMAC anahtarı. */
-  gizli: Buffer;
+  /**
+   * WEB_SESSION_SECRET'tan HKDF-SHA256 ile amaca göre türetilen anahtarlar; ana gizli hiçbir yerde doğrudan kullanılmaz.
+   * etkinlik: kilit çerezinin HMAC'i. akis: giriş akışı çerezinin AES-256-GCM şifrelemesi.
+   */
+  anahtar: { etkinlik: Buffer; akis: Buffer };
   /** Bu kadar işlem yapılmazsa kilitlenir. */
   kilitMs: number;
   /** Çerezlerde Secure. */
@@ -18,6 +21,20 @@ export interface Ayarlar {
 }
 
 const g = globalThis as typeof globalThis & { __fincopilotGeciciGizli?: Buffer };
+
+const turetilen = new Map<string, { etkinlik: Buffer; akis: Buffer }>();
+
+/** Amaç etiketi farklı her anahtar bağımsızdır; biri sızsa diğeri çıkarılamaz. */
+function turet(gizli: Buffer): { etkinlik: Buffer; akis: Buffer } {
+  const k = gizli.toString("base64");
+  let t = turetilen.get(k);
+  if (!t) {
+    const tur = (amac: string) => Buffer.from(hkdfSync("sha256", gizli, "fincopilot-web", `fincopilot/${amac}/v1`, 32));
+    t = { etkinlik: tur("etkinlik"), akis: tur("akis") };
+    turetilen.set(k, t);
+  }
+  return t;
+}
 
 export function ayarlar(): Ayarlar {
   const uretim = process.env.NODE_ENV === "production";
@@ -35,7 +52,7 @@ export function ayarlar(): Ayarlar {
       .split(",")
       .map((k) => k.trim())
       .filter(Boolean),
-    gizli,
+    anahtar: turet(gizli),
     kilitMs: (Number.isFinite(dakika) && dakika > 0 ? dakika : 5) * 60_000,
     guvenli: uretim,
     zamanAsimiMs: 30_000,

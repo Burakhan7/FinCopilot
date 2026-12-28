@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.next-ekran/
 out/
 next-env.d.ts
 *.tsbuildinfo

@@ -1,0 +1,104 @@
+/* Giriş ekranları (mock.html .flow/.fi, .kp, .dots, .otp, .fld, .step, .ok2). */
+.sayfa {
+  min-height: 100dvh; display: flex; flex-direction: column;
+  padding: 24px var(--yan-bosluk) 32px;
+}
+.ic { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; }
+.dar { max-width: 460px; }
+.ust { min-height: 44px; display: flex; align-items: center; }
+.logo {
+  display: inline-block; color: var(--mavi-yazi); text-decoration: none;
+  font-weight: 800; font-size: 30px; line-height: 1; font-stretch: 125%; letter-spacing: -0.02em;
+}
+/* Genişlik 0 + en az %100: SVG'nin kendi genişliği logo kutusunu büyütmez, çizgi yazı kadar. */
+.cizgi { display: block; width: 0; min-width: 100%; height: 10px; margin-top: 4px; }
+.geri {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px;
+  color: var(--mavi-yazi); text-decoration: none; font-weight: 600;
+}
+.baslik {
+  font-weight: 800; font-size: 34px; line-height: 1.05; font-stretch: 125%; letter-spacing: -0.015em;
+  margin: 16px 0 10px;
+}
+.baslikBuyuk { margin-top: 42px; }
+@media (min-width: 1024px) {
+  .baslik { font-size: 46px; }
+  .dar .baslik { font-size: 40px; }
+}
+.alt { color: var(--ikincil); margin: 4px 0 0; font-size: 17px; }
+.form { display: flex; flex-direction: column; flex: 1; margin-top: 24px; }
+.eylem { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+/* Geniş ekranda ana düğme formun hemen altında; telefonda başparmak için altta. */
+@media (min-width: 760px) {
+  .eylem { margin-top: 32px; padding-top: 0; }
+}
+.ortala { text-align: center; }
+.eylem.ortala { align-items: center; }
+.bag { color: var(--mavi-yazi); font-weight: 600; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+.bag:hover { text-decoration: underline; }
+.bagDugme {
+  background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
+  color: var(--mavi-yazi); font-weight: 600; min-height: 44px;
+}
+.bagDugme:disabled { color: var(--ikincil); cursor: default; }
+.kucukMetin { color: var(--ikincil); font-size: 15px; margin: 0; }
+.mesaj { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--simge-zemin); font-weight: 600; }
+.hataMesaji { background: var(--kirmizi-etiket-zemin); color: var(--kirmizi-etiket-yazi); }
+.bilgiMesaji { background: var(--mavi-zemin); color: var(--mavi-etiket-yazi); }
+
+/* Karşılama adımları */
+.adimlar { margin: 26px 0; padding: 0; list-style: none; }
+.adim {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 14px 0;
+  border-bottom: 1px solid var(--cizgi);
+}
+.adim:last-child { border-bottom: 0; }
+.adimNo {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--simge-zemin);
+  display: grid; place-items: center; font-weight: 700;
+}
+.adim b { display: block; }
+.adim span { color: var(--ikincil); font-size: 15px; }
+.guvence { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; }
+.guvence svg { color: var(--mavi-yazi); margin-top: 2px; }
+
+/* PIN noktaları ve tuş takımı */
+.noktalar { display: flex; gap: 18px; justify-content: center; margin: 28px 0 6px; }
+.nokta { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ikincil); }
+.dolu { background: var(--mavi); border-color: var(--mavi); }
+.tuslar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0; }
+.tus {
+  min-height: 72px; border: 1px solid var(--cizgi); background: var(--kart); border-radius: 16px;
+  font-weight: 600; font-size: 26px; color: var(--yazi); cursor: pointer; display: grid; place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.tus:active:not(:disabled) { background: var(--simge-zemin); }
+.tus:disabled { opacity: 0.45; cursor: not-allowed; }
+.tusBos { visibility: hidden; }
+
+/* SMS kodu: tek giriş, altı kutu görünümü */
+.kodAlan { position: relative; margin: 8px 0 14px; }
+.kodKutular { display: flex; gap: 10px; }
+.kodKutu {
+  flex: 1; max-width: 56px; height: 64px; border: 1px solid var(--cizgi); border-radius: 14px;
+  display: grid; place-items: center; font-weight: 700; font-size: 26px; background: var(--kart);
+  font-variant-numeric: tabular-nums;
+}
+.kodSimdiki { border: 2px solid var(--mavi); }
+.kodHatali .kodKutu { border-color: var(--kirmizi); }
+.kodGiris {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.01;
+  font-size: 16px; border: 0; background: transparent; color: transparent; caret-color: transparent;
+  letter-spacing: 0;
+}
+.kodGiris:focus-visible { outline: none; }
+.kodAlan:focus-within .kodSimdiki { outline: 3px solid var(--mavi-zemin); outline-offset: 1px; }
+
+/* PIN kutusu (kayıt/sıfırlama): metin girişi, haneler maskeli (parola kaydetme önerisi çıkmaz) */
+.pinMaske { -webkit-text-security: disc; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+/* Kilit/oturum perdesi */
+.perde {
+  min-height: 50vh; display: grid; place-items: center; text-align: center; padding: 32px 16px;
+}
+.perde p { margin: 0 0 16px; }

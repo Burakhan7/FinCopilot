@@ -43,15 +43,21 @@ public class HistoryE2ETests(E2EEnvironment env, ITestOutputHelper output)
             Assert.Equal(SyncStatus.Succeeded, loaded.LastSync!.Status);
 
             Guid userId;
+            DateTimeOffset? consentFrom;
             await using (var db = env.CreateDbContext())
-                userId = await db.Consents.Where(c => c.Id == started.ConsentId).Select(c => c.UserId).SingleAsync();
+                (userId, consentFrom) = await db.Consents.Where(c => c.Id == started.ConsentId)
+                    .Select(c => new ValueTuple<Guid, DateTimeOffset?>(c.UserId, c.HesapIslBslZmn)).SingleAsync();
             await env.WaitForEnrichmentAsync(userId);
 
             var before = await RowsAsync(started.ConsentId);
             Assert.NotEmpty(before);
             Assert.All(before, r => Assert.True(r.OccurredAt <= t1, $"{r.IslNo} {r.OccurredAt:o} ilk senkronun Mock saatinden sonra"));
-            // Mock'un ilk senkronda gösterdiği her şey backend'de (birebir).
-            var mockBefore = await MockRowsAsync(mock, t1.AddDays(-400), t1);
+            // Mock'un ilk senkronda rıza aralığında gösterdiği her şey backend'de (birebir). Mock'un geçmişi doğum günü − 365'in
+            // başından, rıza ise gerçek saatle şimdi − 365 günden başlar: aradaki saatler ilk yüklemede doğru olarak gelmez.
+            // Alt sınır backend'inki (SyncService.Window: HesapIslBslZmn + 1 dk, istekte saniyeye yuvarlanır, Mock'ta dahil);
+            // test ucu alt sınırı hariç tuttuğu için 1 sn geriden.
+            Assert.NotNull(consentFrom);
+            var mockBefore = await MockRowsAsync(mock, Truncate(consentFrom.Value.AddMinutes(1)).AddSeconds(-1), t1);
             Assert.Equal(mockBefore.Select(r => r.IslNo).Order(), before.Select(r => r.IslNo).Order());
 
             // Ertesi gün: Mock'un saati ileri (gerçek ana yakın, sabit: beklenen satırlar kesin hesaplansın).

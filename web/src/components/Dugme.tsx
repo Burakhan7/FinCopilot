@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ButtonHTMLAttributes } from "react";
 import s from "./Dugme.module.css";
 
@@ -20,5 +21,25 @@ export function Dugme({ tur = "mavi", boyut = "normal", genis, yukleniyor, class
       {yukleniyor && <span className={s.donme} aria-hidden="true" />}
       {children}
     </button>
+  );
+}
+
+/** Düğme görünümlü bağlantı (sayfa değiştiren eylem; içinde <button> yok). */
+export function DugmeBag({
+  href,
+  tur = "mavi",
+  genis,
+  children,
+}: {
+  href: string;
+  tur?: DugmeTuru;
+  genis?: boolean;
+  children: React.ReactNode;
+}) {
+  const siniflar = [s.dugme, tur !== "mavi" && s[tur], genis && s.genis].filter(Boolean).join(" ");
+  return (
+    <Link href={href} className={siniflar}>
+      {children}
+    </Link>
   );
 }

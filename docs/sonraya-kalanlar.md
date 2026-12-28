@@ -41,3 +41,16 @@ Karar verilecekler:
 | S10 | Yüz tanıma / parmak izi | Mobil adımında |
 | S11 | Sohbet ekranı ve menüdeki yeri (bugünkü Flutter menüsünde var, yeni tasarımda yok) | İP6 |
 | S12 | Flutter'ın web sürümünü bırakmak ya da tutmak | Web W9 bitince |
+| S13 | Çıkış düğmesi Hesap sayfasında geçici yerde (onaylı); Hesap ekranında "Oturum" bölümüne taşınacak | W8 |
+| S14 | Bütün cihazlardan çıkış (oturum listesi, tek tek kapatma). Backend'de oturum listesi ucu yok; bugün yalnız PIN sıfırlama hepsini kapatıyor | Konuşulacak |
+
+## W1'den (28.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S15 | PIN ile giriş ekranında ad yok ("PIN'ini gir") | Girişten önce adı söylemek numaranın kime ait olduğunu sızdırır; tasarımdaki "Tekrar hoş geldin, Selin" yalnız kilit ekranında (ad çerezden). Değiştirilecekse backend'den değil, bu tarayıcıda son girenin ilk adından |
+| S16 | Oturum açıkken başka bir numara için PIN sıfırlama ve numara kayıtsız çıkarsa kayıt ekranı açılmaz (proxy oturumu görüp Bugün'e döner) | Uç durum; istenirse kayıt adımı oturum açıkken de serbest bırakılır |
+| S17 | Gerçek backend testinin (`npm run ekran:gercek`) oluşturduğu "Test Otomatik E2E" kullanıcıları dev DB'de kalıyor | Hesap silme ucu (KVKK) gelince test sonunda silinir; şimdilik `-Sifirla` temizler |
+| S18 | Ekran okuyucuyla PIN kutusu (maskeli metin) ve tuş takımı elle denenmeli; Firefox/Safari'de maske ve parola önerisi | web/README "Doğrulanması gerekenler" |
+| S19 | Silinmiş kullanıcının (`/me` 401 `user_not_found`) uçtan uca ekran testi | Veri isteği yapan ilk ekran W2'de; bugün birim testi (BFF çerezleri siler, istemci girişe gider) |
+| S20 | BFF'nin iptal/ölü zincir listesi ve tek uçuş durumu süreç belleğinde | Birden çok örnekte paylaşılan depo (Redis vb.) gerekir; README "Sınırlar" |

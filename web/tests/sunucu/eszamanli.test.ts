@@ -3,7 +3,7 @@ import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Kavanoz, KOKEN } from "../destek/kavanoz";
-import { PIN, type SahteArkaUc, TELEFON, sahteArkaUcBaslat } from "../destek/sahte-arka-uc";
+import { OTP, PIN, type SahteArkaUc, TELEFON, sahteArkaUcBaslat } from "../destek/sahte-arka-uc";
 
 /**
  * next build + next start: /api/auth/[...islem] ve /api/[...yol] ayrı derlenir. Tek uçuş durumu globalThis'te
@@ -39,7 +39,11 @@ async function istek(k: Kavanoz, yol: string, s: { yontem?: string; govde?: unkn
 
 async function girisYap() {
   const k = new Kavanoz();
-  const r = k.uygula(await istek(k, "/api/auth/login", { yontem: "POST", govde: { phone: TELEFON, pin: PIN } }));
+  arka.ayar.otpBeklemeMs = 0;
+  arka.ayar.otpSaatlik = 1000;
+  expect(k.uygula(await istek(k, "/api/auth/otp", { yontem: "POST", govde: { phone: TELEFON } })).status).toBe(200);
+  expect(k.uygula(await istek(k, "/api/auth/otp/verify", { yontem: "POST", govde: { code: OTP } })).status).toBe(200);
+  const r = k.uygula(await istek(k, "/api/auth/login", { yontem: "POST", govde: { pin: PIN } }));
   expect(r.status).toBe(200);
   arka.istekler.length = 0;
   return k;

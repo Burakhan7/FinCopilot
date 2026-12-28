@@ -1,6 +1,25 @@
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Kabuk } from "@/components/Kabuk/Kabuk";
+import { OturumKapisi } from "@/components/Kabuk/OturumKapisi";
+import { ayarlar } from "@/bff/ayarlar";
+import { kapiKarari, kilideKalan, oturumHali } from "@/bff/kapi";
 
-// W0: sayfalar korumasız (veriyi BFF korur). Giriş/kilit yönlendirmesi W1'in ilk işi.
-export default function UygulamaYerlesimi({ children }: { children: React.ReactNode }) {
-  return <Kabuk>{children}</Kabuk>;
+/**
+ * Oturum açık sayfalar. Sayfa kapısı proxy'de; burada sunucuda yeniden denetlenir (proxy tek savunma değil): oturum
+ * yoksa /giris, kilitliyse /kilit; sayfa hiçbir an görünmez. Kilide kalan süre istemci zamanlayıcısına gider.
+ */
+export default async function UygulamaYerlesimi({ children }: { children: React.ReactNode }) {
+  const a = ayarlar();
+  const c = await cookies();
+  const { hal } = oturumHali(c, a);
+  if (hal !== "acik") {
+    const yol = (await headers()).get("x-fc-yol") ?? "/";
+    redirect(kapiKarari(yol, hal, null) ?? "/giris");
+  }
+  return (
+    <OturumKapisi kalanMs={kilideKalan(c, a)} kilitMs={a.kilitMs}>
+      <Kabuk>{children}</Kabuk>
+    </OturumKapisi>
+  );
 }
