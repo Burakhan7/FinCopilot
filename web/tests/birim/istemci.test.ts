@@ -116,3 +116,41 @@ describe("istemci oturum yönlendirmesi", () => {
     sayac.mockRestore();
   });
 });
+
+describe("oturum olayları", () => {
+  it("kilit ve oturum sonu önbelleği temizler, diğer sekmelere yayınlar", async () => {
+    const { onbellekTemizleyiciAyarla, kilitle, oturumBitti, yonlendirmeAyarla: ayarla } = await import("@/lib/oturumOlaylari");
+    const temizle = vi.fn();
+    const git = vi.fn();
+    onbellekTemizleyiciAyarla(temizle);
+    const gelen: unknown[] = [];
+    const dinleyici = new BroadcastChannel("fincopilot-oturum");
+    dinleyici.onmessage = (e) => gelen.push(e.data);
+    ayarla(git);
+    kilitle();
+    ayarla(git);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+    await oturumBitti();
+    vi.unstubAllGlobals();
+    await vi.waitFor(() => expect(gelen).toEqual([{ tur: "kilit" }, { tur: "cikis" }]));
+    expect(temizle).toHaveBeenCalledTimes(2);
+    dinleyici.close();
+    onbellekTemizleyiciAyarla(null);
+  });
+
+  it("bildirim aralığı kilit süresinin beşte biri, en çok 1 dk", () => {
+    const cagri = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", cagri);
+    etkinlikBildirimiAc(true, 30_000);
+    etkinlikKaydet(5_000_000);
+    etkinlikKaydet(5_005_000);
+    etkinlikKaydet(5_006_000);
+    expect(cagri).toHaveBeenCalledTimes(2);
+    etkinlikBildirimiAc(true, 5 * 60_000);
+    etkinlikKaydet(6_000_000);
+    etkinlikKaydet(6_059_000);
+    expect(cagri).toHaveBeenCalledTimes(3);
+    etkinlikBildirimiAc(false);
+    vi.unstubAllGlobals();
+  });
+});

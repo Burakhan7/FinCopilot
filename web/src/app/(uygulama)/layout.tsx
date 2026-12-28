@@ -18,7 +18,7 @@ export default async function UygulamaYerlesimi({ children }: { children: React.
     redirect(kapiKarari(yol, hal, null) ?? "/giris");
   }
   return (
-    <OturumKapisi kalanMs={kilideKalan(c, a)}>
+    <OturumKapisi kalanMs={kilideKalan(c, a)} kilitMs={a.kilitMs}>
       <Kabuk>{children}</Kabuk>
     </OturumKapisi>
   );

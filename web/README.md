@@ -20,12 +20,13 @@ Banka dönüş adresi `http://localhost:3000/gkd-donus` (`appsettings.Developmen
 | `npm run tip` | `tsc --noEmit` |
 | `npm test` | Birim testleri (Vitest): BFF, istemci, biçimlendirme, hata, bileşenler |
 | `npm run build` | Üretim derlemesi |
-| `npm run test:sunucu` | **Önce `npm run build`.** `next start` + sahte backend: route paketleri arasında tek uçuşlu yenileme, kilit açma, çıkış. `$env:SUNUCU_KIP="dev"` ile `next dev` üzerinde |
-| `npm run ekran` | Playwright: 360/390/768/1440 px'te yatay taşma, Archivo genişlik ekseni, ekran görüntüleri (`tests/ekran/cikti/`, git'e girmez). Kendi `next dev`'ini açar ya da açık olanı kullanır. İlk kez: `npx playwright install chromium` |
+| `npm run test:sunucu` | **Önce `npm run build`.** `next start` + sahte backend: route paketleri arasında tek uçuşlu yenileme, kilit açma, çıkış; sayfa kapısı (proxy yönlendirmeleri, `no-store`, dış dönüş adresi, yönlendirme döngüsü). `$env:SUNUCU_KIP="dev"` ile `next dev` üzerinde |
+| `npm run ekran` | Playwright, sahte backend'le: kendi `next dev`'ini **3100**'de açar (`.next-ekran` klasörü, kilit 30 sn; 3000'deki geliştirme sunucusuna dokunmaz), sahte backend test sürecinde 18181'de. Yatay taşma, Archivo, giriş akışı ve hata kodları, iki sekme, kilit, geri tuşu, uyku; ekran görüntüleri `tests/ekran/cikti/` (git'e girmez). İlk kez: `npx playwright install chromium` |
+| `npm run ekran:gercek` | Playwright, **gerçek geliştirme ortamıyla** (3000 → Api 8080; `dev-baslat.ps1` açık olmalı): kayıt → çıkış → giriş → kilit → açma → PIN sıfırlama. Her çalıştırmada yeni numara, adı "Test Otomatik E2E"; 3 SMS kodu, aralarında backend'in 60 sn beklemesi gerçekten beklenir (~2,5 dk). Kilit 5 dk beklenmez, imzalı etkinlik çerezi bozulur. Test kullanıcıları dev DB'de kalır. CI'da yok |
 | `npm run api:tipler` | `src/lib/api/sema.d.ts`'yi repodaki `api/openapi.json`'dan üretir (backend açık olmak zorunda değil). Üretilen dosya commit'lenir, elle düzenlenmez |
 
 CI (`.github/workflows/ci.yml`, `web` işi): API tipleri güncel mi (`api:tipler` + `git diff --exit-code`), lint, tip, test, build,
-test:sunucu, ekran (backend olmadan; `/stil`'de sağlık satırı 502 gösterir).
+test:sunucu, ekran (sahte backend'le; `/stil`'de sağlık satırı sahte backend'in yanıtını gösterir).
 
 ### Ortam değişkenleri (`.env.example`)
 
@@ -33,17 +34,20 @@ test:sunucu, ekran (backend olmadan; `/stil`'de sağlık satırı 502 gösterir)
 |---|---|---|
 | `API_BASE_URL` | `http://localhost:8080` | Yalnız Next sunucusu kullanır |
 | `WEB_ORIGIN` | `http://localhost:3000` | Virgülle birden çok; durum değiştiren isteklerde `Origin` bunlardan biri olmalı |
-| `WEB_SESSION_SECRET` | geliştirmede süreç başına rastgele | Üretimde zorunlu, ≥ 32 karakter; kilit çerezini imzalar |
-| `WEB_LOCK_MINUTES` | 5 | İşlem yapılmazsa kilit |
+| `WEB_SESSION_SECRET` | geliştirmede süreç başına rastgele | Üretimde zorunlu, ≥ 32 karakter. Doğrudan kullanılmaz: HKDF-SHA256 ile amaca göre iki anahtar türetilir (kilit çerezinin HMAC'i, akış çerezinin AES-256-GCM'i) |
+| `WEB_LOCK_MINUTES` | 5 | İşlem yapılmazsa kilit (ondalık olabilir; ekran testlerinde 0.5) |
+| `WEB_DIST_DIR` | yok | Yalnız ekran testlerinin sunucusu: ayrı derleme klasörü, geliştirme rozeti kapalı |
 
 ## Klasörler
 
 ```
-src/app/            sayfalar; (uygulama)/ üst menülü kabuk; stil/ vitrin (üretimde 404)
-src/app/api/        BFF route'ları: auth/[...islem] (giriş, kilit, çıkış), [...yol] (vekil)
-src/bff/            yalnız sunucu (server-only): ayarlar, çerezler, kilit, açık liste, oturum (tek uçuş), vekil, log
-src/components/     temel bileşenler (CSS Modules), Kabuk/
-src/lib/            bicim (tutar/tarih/yüzde), hata (ApiHatasi), tema, api/ (openapi-fetch istemcisi + üretilen şema)
+src/proxy.ts        sayfa kapısı (yalnız çerez; backend'e gitmez)
+src/app/            sayfalar; (uygulama)/ üst menülü kabuk (oturum ister); (oturumsuz)/ giriş, kilit, PIN sıfırlama; stil/ vitrin (üretimde 404)
+src/app/api/        BFF route'ları: auth/[...islem] (giriş akışı, kilit, çıkış), [...yol] (vekil)
+src/bff/            yalnız sunucu (server-only): ayarlar, çerezler, kilit, akış çerezi, sayfa kapısı, açık liste, oturum (tek uçuş), vekil, log
+src/components/     temel bileşenler (CSS Modules), Kabuk/ (+ OturumKapisi), Giris/ (giriş ekranları, tuş takımı, kod ve PIN kutuları)
+src/lib/            bicim, hata (ApiHatasi), tema, donus (güvenli dönüş adresi), kimlikKurallari (backend'le aynı telefon/PIN kuralları),
+                    kimlikIstemcisi (giriş çağrıları + hata kodu → ekran eylemi), oturumOlaylari (kilit/çıkış, sekmeler arası), api/
 src/fonts/          Archivo değişken woff2 (wght 100–900, wdth 62–125; Türkçe + ₺ alt kümesi), OFL lisansı
 tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ Playwright · tests/destek/ sahte backend, çerez kavanozu
 ```
@@ -52,8 +56,25 @@ tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ 
 
 - **Çerezler** (httpOnly, `SameSite=Lax`, üretimde `Secure`): `fc_at` erişim (bitişinden 10 sn önce düşer), `fc_rt` yenileme,
   `fc_cihaz` cihaz kimliği (1 yıl, çıkışta kalır), `fc_etkin` imzalı son etkinlik zamanı (oturum çerezi), `fc_bilet` SMS doğrulama
-  bileti (≤ 10 dk). Tema çerezi `fc_tema` httpOnly değildir (token yok). Token, bilet ve çerez değerleri tarayıcı JS'ine ve loglara
-  inmez (yanıt gövdesinde `{ ok: true }`, `{ expiresAt, registered }`; log `maskele` ile).
+  bileti (≤ 10 dk), `fc_akis` şifreli giriş akışı (15 dk), `fc_ad` kilit ekranı için yalnız ilk ad (çıkışta silinir). Tema çerezi
+  `fc_tema` httpOnly değildir (token yok). Token, bilet, numara ve challengeId tarayıcı JS'ine, adres çubuğuna, depolamaya ve loglara
+  inmez (log `maskele` ile).
+- **Giriş akışı** (`src/bff/akis.ts`, `kimlik.ts`): numara yalnız `POST /api/auth/otp {phone, amac, donus}`'ta gelir; BFF normalleştirir,
+  challengeId ile birlikte AES-256-GCM'le şifreli `fc_akis`'e yazar. Sonraki adımlar numarasız: `otp/verify {code}`, `register {fullName, pin}`,
+  `login {pin}`, `pin/reset {newPin}`; istemcinin gönderdiği telefon/bilet yok sayılır. Akış ya da bilet yoksa 400 `flow_expired`.
+  Yanıtlar: otp → `{kodBitis, yenidenGonderim, kodKalanMs, yenidenMs, telefon (maskeli), sonraki}` (aynı numarayla 60 sn içinde dönülürse
+  yeni SMS yok, gönderilmiş kod geçerli); verify → `{registered, sonraki}`; oturum açanlar → `{ok, hedef}` (kayıtta `/`, girişte akıştaki
+  dönüş). `phone_already_registered` → akış kayıtlı olur (aynı biletle giriş), sıfırlamada `user_not_found` → akış kayda döner.
+  Girişte ad için `/me` 2 sn zaman aşımıyla çağrılır; düşerse giriş yine başarılı, `fc_ad` boş. Sayfalar akışı sunucuda okur
+  (`akisSayfasi.ts`): yenilenen sayfa kaldığı adımdan sürer, kod/bilet süresi geçtiyse `…/telefon?neden=kod|bilet`.
+- **Sayfa kapısı** (`src/proxy.ts`, `src/bff/kapi.ts`): yalnız çerezlere ve BFF'nin bellekteki iptal/ölü listesine bakar, token
+  yenilemez, backend'e gitmez; `/api`, `_next` ve uzantılı dosyalar dışında. (uygulama): oturum yok → `/giris?donus=`, kilitli →
+  `/kilit?donus=`; giriş ekranları: açıksa dönüşe, kilitliyse `/kilit`; `/kilit`: oturum yoksa `/giris`; `/pin-sifirla` her durumda açık.
+  Dönüş yalnız kendi yolumuz (`src/lib/donus.ts`: tekrar tekrar çözülür; `//`, `/\`, şema, sorgu, giriş yolları reddedilir). Sayfa
+  yanıtları `no-store` (`next start`'ta test ediliyor). (uygulama) yerleşimi kararı sunucuda yeniden verir.
+- **Döngü yok**: backend'in reddettiği refresh token BFF'de "ölü" işaretlenir (çerezler silinir; aynı anda reddedilen istekler 60 sn
+  içinde yine siler). Proxy ölü ya da iptal edilmiş zinciri oturum saymaz ve çerezlerini siler; istemci oturum bitince
+  `POST /api/auth/temizle` çağırır. Silme yanıtı kaybolsa da `/` ↔ `/giris` döngüsü olmaz.
 - **Açık liste** (`src/bff/yollar.ts`): yöntem + yol kalıbı (`{id}` GUID, `{kind}` account|card). Listede olmayan → 404.
   `%` içeren (`%2e%2e`, `%2f`), ters eğik çizgili, sonu `/` olan, harf/rakam/`-`/`_` dışı segmentli yollar reddedilir.
   `/olay-dinleme`, `/sistem-olay-dinleme`, `/hangfire`, `/openapi` listede yok. **Çift eğik çizgi** (`/api//me`): Next isteği route'a
@@ -71,19 +92,32 @@ tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ 
 - **Kilit**: istemci her istekte son kullanıcı etkileşiminden (tıklama, tuş, tekerlek, dokunma) **beri geçen süreyi** (ms)
   `x-fc-etkinlik-once` başlığıyla gönderir; süre `performance.now()` ile ölçülür, bilgisayar saati geri ya da ileri olsa da doğrudur.
   BFF kendi saatinden çıkarıp `fc_etkin`'e yazar; eksi, geçersiz ya da kilit süresinden uzun değer yok sayılır. İstek gitmeden okuyan
-  etkin kullanıcı için istemci en çok dakikada bir `POST /api/auth/etkin` gönderir (backend'e gitmez). Kilit önce çerezden denetlenir;
+  etkin kullanıcı için istemci `POST /api/auth/etkin` gönderir (backend'e gitmez; aralık kilit süresinin beşte biri, en çok 1 dk;
+  yanıt `{oturum, kilitli, kalanMs}`). `GET /api/auth/durum` da `kalanMs` döndürür. Kilit önce çerezden denetlenir;
   süresi geçmiş kilit başlıkla ya da bildirimle açılmaz. Arka planda kendiliğinden giden istekler süreyi uzatmaz. `WEB_LOCK_MINUTES` geçtiyse veri istekleri 423 `locked`, `fc_at` silinir, yenileme yapılmaz; istemci bir kez `/kilit`'e gider.
   Kilit yalnız vekil (`/api/*` veri uçları) için geçerli; `/api/auth/*` (unlock, logout, giriş akışı) kilitten etkilenmez.
+- **Oturum koruyucusu** (`src/components/Kabuk/OturumKapisi.tsx`): kilide kalan süre dolunca BFF'ye sorar (bu sekmede etkileşim
+  olduysa bildirir) ve 423 beklemeden kilit ekranına geçer; başka sekmenin etkinliği çerezi uzattıysa kilitlemez. Sekme görünür
+  olunca, odakta ve geri/ileri önbellekten dönüşte iki saatten (`Date.now`, `performance.now`) biri sapıyorsa ya da süre bitmeye
+  yakınsa içerik gizlenir, sorulur; yanıt yoksa kapalı kalır ("Tekrar dene"). Sayfa önbelleğe girerken içerik gizlenir. Kilit/çıkışta
+  TanStack Query önbelleği temizlenir, `BroadcastChannel` ile diğer sekmeler izler, sayfa `location.replace` ile değişir.
 - **BFF hata kodları** (ProblemDetails `code`): `session_expired` 401, `locked` 423, `backend_unavailable` 502, `not_found` 404,
-  `origin_rejected` 403, `invalid_body` 400, `verification_required` 400. İstemcide hepsi `ApiHatasi`'na çevrilir (`src/lib/hata.ts`);
-  doğrulama hatasında `kod = "validation"`, alan mesajları `alanlar`'da.
+  `origin_rejected` 403, `invalid_body` 400, `flow_expired` 400. İstemcide hepsi `ApiHatasi`'na çevrilir (`src/lib/hata.ts`);
+  doğrulama hatasında `kod = "validation"`, alan mesajları `alanlar`'da. Vekilde 401 `user_not_found` oturumu temizler, yanıt aynen gider.
+- **Giriş ekranlarında kodlar** (`src/lib/kimlikIstemcisi.ts`, duruma değil koda göre): `locked` → `/kilit`; `account_locked` (backend
+  423) → mesaj + PIN sıfırlama bağlantısı, tuşlar kapanır, yönlendirme yok; `invalid_pin` → backend'in mesajı (kalan hak), PIN silinir;
+  `invalid_credentials` → sabit metin (girişte kalan hak yok), PIN silinir, numara kalır; `otp_invalid` → kod silinir; `otp_cooldown`,
+  `otp_rate_limited` (yeniden gönderme kapanır); `verification_invalid`/`flow_expired` → `…/telefon?neden=bilet`;
+  `device_verification_required` → `?neden=cihaz`; `phone_already_registered` → `/giris/pin`; sıfırlamada `user_not_found` → kayıt;
+  `session_expired`/`invalid_refresh_token`/oturumda `user_not_found` → girişe; `backend_unavailable` ve ağ hatası → girilen kalır,
+  "Tekrar dene" (PIN isteği kendiliğinden tekrarlanmaz). Backend'in mesajı varsa o gösterilir.
 
 ### Sınırlar
 
 - Tek uçuş durumu Next sürecinin belleğinde: **tek süreç** varsayımı. Birden çok örnek/sunucusuz dağıtımda paylaşılan bir depo gerekir.
 - Tarayıcı kapanınca kilitlenme garanti değil: bazı tarayıcılar "kaldığım yerden devam et" ile oturum çerezlerini geri yükler.
   **Asıl kural 5 dakikalık hareketsizlik**; `fc_etkin` imzalı zamanı bunu tarayıcıdan bağımsız uygular.
-- W0'da sayfalar korumasız (giriş gerekmez); koruma W1'in ilk işi.
+- Ölü/iptal listesi de süreç belleğinde (10 dk); sunucu yeniden başlarsa ölü çerezi ilk veri isteği siler (yine döngü yok).
 
 ## API tipleri
 
@@ -123,3 +157,8 @@ Notlar: `PaymentPlanDto.severity` `AlertSeverity`'den yazıldı (planlayıcı ay
 
 - `PUT /me/tckn` yanlış PIN'de 403 `invalid_pin` döndürüyor (unlock'ta 401). BFF ikisinde de yenilemez; tutarlılık backend kararı.
 - Archivo alt kümesi: yalnız Latin + Türkçe + ₺ ve tipografi işaretleri. Başka dil gerekirse yeniden kesilmeli.
+- Kayıt/sıfırlamadaki PIN kutuları `type=text` + `-webkit-text-security: disc`: Chrome'da parola kaydetme önerisi çıkmıyor, ama ekran
+  okuyucunun (NVDA/VoiceOver) maskeli metin kutusunda haneyi mi yoksa "nokta"yı mı okuduğu elle denenmedi. Desteklemeyen tarayıcıda
+  `type=password`'e düşer (o zaman kaydetme önerisi çıkabilir). Firefox ve Safari'de elle denenmeli.
+- Chrome'un `Cache-Control: no-store` sayfaları da geri/ileri önbelleğe alma denemesi var (çerez değişince almıyor); çıkış ve kilitte
+  çerez değiştiği için sorun beklenmiyor, ayrıca sayfa önbelleğe girerken içerik gizleniyor. Safari/Firefox'ta elle denenmeli.

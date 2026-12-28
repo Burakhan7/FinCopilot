@@ -47,7 +47,7 @@ jobs:
   web:
     name: Web (Next.js)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: web
@@ -70,7 +70,8 @@ jobs:
       - run: npm run build
       # Derlenmiş uygulama (next start) + sahte backend: tek uçuşlu yenileme route paketleri arasında.
       - run: npm run test:sunucu
-      # 360–1440 px yatay taşma, Archivo genişlik ekseni, ekran görüntüleri (backend yok: BFF 502).
+      # Sahte backend'le (test sürecinde) ayrı geliştirme sunucusu: 360–1440 px taşma, Archivo, giriş akışı, hata kodları,
+      # iki sekme, kilit, geri tuşu, ekran görüntüleri. Gerçek backend testi (ekran:gercek) yalnız yerelde.
       - run: npx playwright install --with-deps chromium
       - run: npm run ekran
       - uses: actions/upload-artifact@v4

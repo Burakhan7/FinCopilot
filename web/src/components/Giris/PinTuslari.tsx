@@ -30,6 +30,7 @@ export function PinTuslari({
     setHaneDurum(v);
   }, []);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [hazir, setHazir] = useState(false);
   const ucusta = useRef(false);
   const durgun = kapali || gonderiliyor;
 
@@ -67,8 +68,7 @@ export function PinTuslari({
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const hedef = e.target as HTMLElement | null;
-      if (hedef?.closest("input, textarea, select, dialog[open]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog[open]")) return;
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
         ekle(e.key);
@@ -78,8 +78,7 @@ export function PinTuslari({
       }
     };
     const yapistir = (e: ClipboardEvent) => {
-      const hedef = e.target as HTMLElement | null;
-      if (hedef?.closest("input, textarea, dialog[open]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, dialog[open]")) return;
       const rakam = (e.clipboardData?.getData("text") ?? "").replace(/\D/g, "");
       if (!rakam) return;
       e.preventDefault();
@@ -87,6 +86,8 @@ export function PinTuslari({
     };
     window.addEventListener("keydown", tus);
     window.addEventListener("paste", yapistir);
+    // Klavye dinleyicisi kuruldu (testler ve ilk tuşun kaybolmaması için işaret).
+    queueMicrotask(() => setHazir(true));
     return () => {
       window.removeEventListener("keydown", tus);
       window.removeEventListener("paste", yapistir);
@@ -103,7 +104,7 @@ export function PinTuslari({
       <p className="gorunmez" aria-live="polite" aria-atomic="true" data-testid="pin-sayac">
         {`${hane.length} / ${PIN_UZUNLUGU} hane girildi`}
       </p>
-      <div className={s.tuslar} role="group" aria-label="PIN tuş takımı">
+      <div className={s.tuslar} role="group" aria-label="PIN tuş takımı" data-hazir={hazir || undefined}>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((r) => (
           <button key={r} type="button" className={s.tus} onClick={() => ekle(r)} disabled={durgun}>
             {r}

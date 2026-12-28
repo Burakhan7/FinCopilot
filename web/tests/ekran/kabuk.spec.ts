@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { KOKEN, apiIleGiris, arkaUc } from "./destek";
 
 /** 360–1440 px yatay taşma yok; Archivo yüklü ve genişlik ekseni çalışıyor; ekran görüntüleri (tests/ekran/cikti). */
 const SAYFALAR = ["/", "/hareketler", "/kartlar", "/plan", "/takvim", "/hesap", "/stil"];
 const GENISLIKLER = [360, 390, 768, 1440];
+
+// Uygulama sayfaları oturum ister (W1): sahte backend'le giriş yapılmış bağlamda.
+test.beforeEach(async ({ page }) => {
+  (await arkaUc()).sifirla();
+  await apiIleGiris(page.request);
+});
 
 for (const g of GENISLIKLER) {
   test(`${g} px: yatay taşma yok`, async ({ page }) => {
@@ -48,7 +55,7 @@ test("Archivo yüklü, genişlik ekseni ve ₺ çalışıyor", async ({ page }) 
 for (const tema of ["acik", "koyu"] as const) {
   for (const g of [1440, 768, 390]) {
     test(`ekran görüntüsü ${tema} ${g}px`, async ({ page, context }) => {
-      await context.addCookies([{ name: "fc_tema", value: tema, url: "http://localhost:3000" }]);
+      await context.addCookies([{ name: "fc_tema", value: tema, url: KOKEN }]);
       await page.setViewportSize({ width: g, height: g === 390 ? 844 : 900 });
       await page.goto("/");
       await page.evaluate(() => document.fonts.ready);

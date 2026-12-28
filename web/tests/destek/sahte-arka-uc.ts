@@ -68,7 +68,7 @@ export interface SahteArkaUc {
   kullanicilar: Map<string, Kullanici>;
   /** Verilen bütün token ve bilet değerleri (sızıntı testleri). */
   sirlar: Set<string>;
-  gecikme: { yenileme: number; kilitAcma: number; veri: number; me: number };
+  gecikme: { yenileme: number; kilitAcma: number; veri: number; me: number; giris: number };
   ayar: { otpOmruMs: number; otpBeklemeMs: number; otpSaatlik: number; biletOmruMs: number };
   /** /me 401 + code döndürsün (ör. user_not_found). */
   meKodlu401: boolean;
@@ -86,7 +86,7 @@ export interface SahteArkaUc {
 
 const VARSAYILAN_AYAR = { otpOmruMs: 3 * 60_000, otpBeklemeMs: 60_000, otpSaatlik: 5, biletOmruMs: 10 * 60_000 };
 
-export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
+export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
   const oturumlar = new Map<string, Oturum>(); // id → oturum
   const erisimler = new Map<string, { oturum: string; gecerli: boolean }>();
   const kullanicilar = new Map<string, Kullanici>();
@@ -194,7 +194,7 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
     oturumlar,
     kullanicilar,
     sirlar,
-    gecikme: { yenileme: 0, kilitAcma: 0, veri: 0, me: 0 },
+    gecikme: { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0 },
     ayar: { ...VARSAYILAN_AYAR },
     meKodlu401: false,
     kopar: new Set(),
@@ -219,7 +219,7 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
       sinamalar.clear();
       biletler.clear();
       durum.kullaniciEkle(TELEFON, PIN);
-      durum.gecikme = { yenileme: 0, kilitAcma: 0, veri: 0, me: 0 };
+      durum.gecikme = { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0 };
       durum.ayar = { ...VARSAYILAN_AYAR };
       durum.meKodlu401 = false;
       durum.kopar.clear();
@@ -297,6 +297,7 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
         return yaz(r, 200, tokenVer(yeniOturum(g.deviceId, telefon)));
       }
       case "POST /auth/login": {
+        await bekle(durum.gecikme.giris);
         if (!telefon) return dogrulama(r, "Phone", "Geçerli bir cep telefonu numarası girin (5XX XXX XX XX).");
         if (g.platform !== "web" || !g.deviceId) return dogrulama(r, "DeviceId", "Cihaz bilgisi eksik.");
         const k = kullanicilar.get(telefon);
@@ -380,7 +381,10 @@ export async function sahteArkaUcBaslat(): Promise<SahteArkaUc> {
         return yaz(r, 200, { ulasilmamaliydi: anahtar });
     }
   });
-  await new Promise<void>((r) => sunucu.listen(0, "127.0.0.1", () => r()));
+  await new Promise<void>((r, h) => {
+    sunucu.once("error", h);
+    sunucu.listen(port, "127.0.0.1", () => r());
+  });
   durum.adres = `http://127.0.0.1:${(sunucu.address() as AddressInfo).port}`;
   return durum;
 }

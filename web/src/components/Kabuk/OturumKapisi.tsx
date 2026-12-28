@@ -22,7 +22,7 @@ type Hal = "acik" | "belirsiz" | "baglanti";
  *  - Sayfa geri/ileri önbelleğine girerken içerik gizlenir (anlık görüntüde finans verisi kalmaz).
  *  - Başka sekmede kilit/çıkış: bu sekme de izler.
  */
-export function OturumKapisi({ kalanMs, children }: { kalanMs: number; children: React.ReactNode }) {
+export function OturumKapisi({ kalanMs, kilitMs, children }: { kalanMs: number; kilitMs: number; children: React.ReactNode }) {
   const [hal, setHal] = useState<Hal>("acik");
   const tekrar = useRef<() => void>(() => {});
 
@@ -84,7 +84,9 @@ export function OturumKapisi({ kalanMs, children }: { kalanMs: number; children:
     const gizle = () => setHal("belirsiz");
 
     tekrar.current = () => void sor(true);
-    etkinlikBildirimiAc(true);
+    // Ekran testleri olay göndermeden önce dinleyicilerin kurulduğunu buradan anlar.
+    document.documentElement.dataset.oturumKapisi = "hazir";
+    etkinlikBildirimiAc(true, kilitMs);
     kur(kalanMs);
     document.addEventListener("visibilitychange", gorunur);
     window.addEventListener("focus", odak);
@@ -101,6 +103,7 @@ export function OturumKapisi({ kalanMs, children }: { kalanMs: number; children:
     });
     return () => {
       bitti = true;
+      delete document.documentElement.dataset.oturumKapisi;
       etkinlikBildirimiAc(false);
       if (zaman) clearTimeout(zaman);
       document.removeEventListener("visibilitychange", gorunur);
@@ -109,7 +112,7 @@ export function OturumKapisi({ kalanMs, children }: { kalanMs: number; children:
       window.removeEventListener("pagehide", gizle);
       birak();
     };
-  }, [kalanMs]);
+  }, [kalanMs, kilitMs]);
 
   return (
     <>

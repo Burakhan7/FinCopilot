@@ -26,6 +26,7 @@
 .form { display: flex; flex-direction: column; flex: 1; margin-top: 24px; }
 .eylem { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 14px; }
 .ortala { text-align: center; }
+.eylem.ortala { align-items: center; }
 .bag { color: var(--mavi-yazi); font-weight: 600; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
 .bag:hover { text-decoration: underline; }
 .bagDugme {

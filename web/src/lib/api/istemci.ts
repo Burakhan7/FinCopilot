@@ -25,12 +25,16 @@ export function gecenSure(): string | null {
 }
 
 export const BILDIRIM_ARALIGI_MS = 60_000;
-const bildirim = { acik: false, son: Number.NEGATIVE_INFINITY };
+const bildirim = { acik: false, son: Number.NEGATIVE_INFINITY, aralik: BILDIRIM_ARALIGI_MS };
 
-/** Uygulama kabuğu açar (oturum varken), kilit ve giriş ekranlarında kapalı. */
-export function etkinlikBildirimiAc(acik: boolean) {
+/**
+ * Uygulama kabuğu açar (oturum varken), kilit ve giriş ekranlarında kapalı. Aralık kilit süresinin en çok beşte biri
+ * (5 dk kilitte 1 dk): boşta duran başka sekme kilide kalan süreyi sorduğunda etkin sekmenin bildirimi gitmiş olur.
+ */
+export function etkinlikBildirimiAc(acik: boolean, kilitMs?: number) {
   bildirim.acik = acik;
   bildirim.son = Number.NEGATIVE_INFINITY;
+  bildirim.aralik = kilitMs ? Math.min(BILDIRIM_ARALIGI_MS, Math.max(1_000, Math.floor(kilitMs / 5))) : BILDIRIM_ARALIGI_MS;
 }
 
 async function etkinlikBildir() {
@@ -74,7 +78,7 @@ export async function oturumDurumuSor(): Promise<OturumDurumu> {
 /** Tıklama/tuş/dokunma/kaydırma (Saglayicilar dinler). `ms`: `performance.now()` birimi. */
 export function etkinlikKaydet(ms = performance.now()) {
   sonEtkinlik = ms;
-  if (bildirim.acik && ms - bildirim.son >= BILDIRIM_ARALIGI_MS) {
+  if (bildirim.acik && ms - bildirim.son >= bildirim.aralik) {
     bildirim.son = ms;
     void etkinlikBildir();
   }
