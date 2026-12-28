@@ -68,9 +68,11 @@ tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ 
   ile oturumu kapatarak cezalandırır). `/auth/unlock` da token döndürdüğü için aynı kuyrukta: önce süren işlem beklenir, sonra zincirin
   en güncel token'ıyla backend'e gider. Kilit açma kayıttan cevaplanmaz; PIN'i her zaman backend doğrular.
 - **Çıkış / PIN sıfırlama / yeni giriş**: zincir hemen iptal edilir, 30 sn kaydı silinir; o anda süren bir isteğin yanıtı çerez geri yazamaz.
-- **Kilit**: istemci her kullanıcı etkileşiminde (tıklama, tuş, tekerlek, dokunma) son etkinlik zamanını `x-fc-son-etkinlik` başlığıyla
-  gönderir; BFF bunu [çerezdeki değer, şimdi] aralığına kırpıp `fc_etkin`'e yazar. Arka planda kendiliğinden giden istekler süreyi
-  uzatmaz. `WEB_LOCK_MINUTES` geçtiyse veri istekleri 423 `locked`, `fc_at` silinir, yenileme yapılmaz; istemci bir kez `/kilit`'e gider.
+- **Kilit**: istemci her istekte son kullanıcı etkileşiminden (tıklama, tuş, tekerlek, dokunma) **beri geçen süreyi** (ms)
+  `x-fc-etkinlik-once` başlığıyla gönderir; süre `performance.now()` ile ölçülür, bilgisayar saati geri ya da ileri olsa da doğrudur.
+  BFF kendi saatinden çıkarıp `fc_etkin`'e yazar; eksi, geçersiz ya da kilit süresinden uzun değer yok sayılır. İstek gitmeden okuyan
+  etkin kullanıcı için istemci en çok dakikada bir `POST /api/auth/etkin` gönderir (backend'e gitmez). Kilit önce çerezden denetlenir;
+  süresi geçmiş kilit başlıkla ya da bildirimle açılmaz. Arka planda kendiliğinden giden istekler süreyi uzatmaz. `WEB_LOCK_MINUTES` geçtiyse veri istekleri 423 `locked`, `fc_at` silinir, yenileme yapılmaz; istemci bir kez `/kilit`'e gider.
   Kilit yalnız vekil (`/api/*` veri uçları) için geçerli; `/api/auth/*` (unlock, logout, giriş akışı) kilitten etkilenmez.
 - **BFF hata kodları** (ProblemDetails `code`): `session_expired` 401, `locked` 423, `backend_unavailable` 502, `not_found` 404,
   `origin_rejected` 403, `invalid_body` 400, `verification_required` 400. İstemcide hepsi `ApiHatasi`'na çevrilir (`src/lib/hata.ts`);

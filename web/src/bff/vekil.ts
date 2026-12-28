@@ -124,7 +124,7 @@ export async function vekil(istek: Request): Promise<Response> {
     }
   }
 
-  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi);
+  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi, a.kilitMs);
   if (kayan !== null) c.etkin(kayan);
   if (kural.bilet && r.durum < 300) c.sil(CEREZ.bilet);
   return yanitla(r);

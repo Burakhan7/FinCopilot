@@ -49,7 +49,7 @@ describe("istemci oturum yönlendirmesi", () => {
   it("etkin kullanıcı dakikada en çok bir hafif bildirim gönderir; kapalıyken (giriş ekranları) hiç", async () => {
     const cagri = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", cagri);
-    const t0 = 1_800_000_000_000;
+    const t0 = 1_000_000;
     etkinlikKaydet(t0);
     expect(cagri).not.toHaveBeenCalled();
     etkinlikBildirimiAc(true);
@@ -69,20 +69,28 @@ describe("istemci oturum yönlendirmesi", () => {
   it("bildirim kilitli yanıt alırsa /kilit", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => problem(423, "locked")));
     etkinlikBildirimiAc(true);
-    etkinlikKaydet(1_900_000_000_000);
+    etkinlikKaydet(2_000_000);
     await vi.waitFor(() => expect(git).toHaveBeenCalledWith("/kilit"));
     etkinlikBildirimiAc(false);
     vi.unstubAllGlobals();
   });
 
-  it("son kullanıcı etkileşimi başlıkla gider", async () => {
+  it("başlık son etkileşimden beri geçen süreyi taşır (saat değişiminden etkilenmeyen sayaçla), mutlak zamanı değil", async () => {
     let baslik: string | null = null;
     const api = istemciOlustur("http://localhost/api", async (g) => {
       baslik = (g as Request).headers.get(ETKINLIK_BASLIGI);
       return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
     });
-    etkinlikKaydet(1_700_000_000_000);
+    expect(ETKINLIK_BASLIGI).toBe("x-fc-etkinlik-once");
+    const sayac = vi.spyOn(performance, "now").mockReturnValue(50_000);
+    etkinlikKaydet();
+    sayac.mockReturnValue(57_250);
+    // Sistem saati 6 dk geri alınsa da sonuç aynı: sayaç Date.now'a bakmaz.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() - 6 * 60_000);
     await api.GET("/me");
-    expect(baslik).toBe("1700000000000");
+    vi.useRealTimers();
+    expect(baslik).toBe("7250");
+    sayac.mockRestore();
   });
 });

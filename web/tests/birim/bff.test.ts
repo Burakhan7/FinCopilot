@@ -244,24 +244,44 @@ describe("kilit", () => {
     expect((await getir(k, "/api/me")).status).toBe(423);
   });
 
-  it("kilit süresi yalnız bildirilen kullanıcı etkileşimiyle uzar, gelecek zaman kabul edilmez", async () => {
+  it("kilit süresi yalnız bildirilen kullanıcı etkileşimiyle uzar; başlıksız istek uzatmaz", async () => {
     const k = await girisYap();
     const once = Date.now() - 60_000;
     k.cerezler.set("fc_etkin", etkinlikDegeri(once, GIZLI));
-    // Başlıksız (arka plan) istek uzatmaz
-    let r = await vekil(istek("/api/me", k));
+    const r = await vekil(istek("/api/me", k));
     expect(r.headers.getSetCookie().some((s) => s.startsWith("fc_etkin="))).toBe(false);
-    // Gelecekteki değer şimdiye kırpılır
-    r = await getir(k, "/api/me", { baslik: { "x-fc-son-etkinlik": String(Date.now() + 3_600_000) } });
+    await getir(k, "/api/me", { baslik: { "x-fc-etkinlik-once": "2000" } });
     const yeni = Number(k.cerezler.get("fc_etkin")!.split(".")[0]);
-    expect(yeni).toBeGreaterThan(once);
-    expect(yeni).toBeLessThanOrEqual(Date.now());
+    expect(Math.abs(yeni - (Date.now() - 2000))).toBeLessThan(200);
+  });
+
+  it("başlık geçen süre: bilgisayar saati 6 dakika geri olan kullanıcı da uzatır (sunucu kendi saatinden çıkarır)", async () => {
+    const k = await girisYap();
+    k.cerezler.set("fc_etkin", etkinlikDegeri(Date.now() - 4 * 60_000, GIZLI));
+    // İstemcinin mutlak saati (6 dk geri) hiç gitmez; yalnız "10 sn önce" bilgisi.
+    const r = await kimlikIslemi(istek("/api/auth/etkin", k, { yontem: "POST", baslik: { "x-fc-etkinlik-once": "10000" } }));
+    expect(r.status).toBe(204);
+    k.uygula(r);
+    const yeni = Number(k.cerezler.get("fc_etkin")!.split(".")[0]);
+    expect(Math.abs(yeni - (Date.now() - 10_000))).toBeLessThan(200);
+  });
+
+  it("eksi, geçersiz ya da kilit süresinden uzun geçen süre yok sayılır", async () => {
+    const k = await girisYap();
+    const once = Date.now() - 60_000;
+    for (const deger of ["-5000", "abc", "", "1e400", "NaN", String(6 * 60_000), "12.5.3"]) {
+      k.cerezler.set("fc_etkin", etkinlikDegeri(once, GIZLI));
+      const r = await getir(k, "/api/me", { baslik: { "x-fc-etkinlik-once": deger } });
+      expect(r.status, deger).toBe(200);
+      expect(r.headers.getSetCookie().some((s) => s.startsWith("fc_etkin=")), deger).toBe(false);
+    }
   });
 });
 
 describe("hafif etkinlik bildirimi (POST /api/auth/etkin)", () => {
-  const bildir = async (k: Kavanoz, etkilesim: number, koken?: string | null) =>
-    k.uygula(await kimlikIslemi(istek("/api/auth/etkin", k, { yontem: "POST", baslik: { "x-fc-son-etkinlik": String(etkilesim) }, koken })));
+  /** `once`: son etkileşimden bu yana geçen ms. */
+  const bildir = async (k: Kavanoz, once: number, koken?: string | null) =>
+    k.uygula(await kimlikIslemi(istek("/api/auth/etkin", k, { yontem: "POST", baslik: { "x-fc-etkinlik-once": String(once) }, koken })));
   afterEach(() => vi.useRealTimers());
 
   it("5 dakikadan uzun okuyan (istek atmayan) kullanıcı bildirimle kilitlenmez; backend'e gidilmez", async () => {
@@ -269,18 +289,18 @@ describe("hafif etkinlik bildirimi (POST /api/auth/etkin)", () => {
     const t0 = Date.now();
     const k = await girisYap();
     vi.setSystemTime(t0 + 4 * 60_000);
-    const r = await bildir(k, Date.now() - 10_000);
+    const r = await bildir(k, 10_000);
     expect(r.status).toBe(204);
     expect(arka.istekler).toHaveLength(0);
     vi.setSystemTime(t0 + 6 * 60_000);
-    const v = await getir(k, "/api/me", { baslik: { "x-fc-son-etkinlik": String(Date.now() - 10_000) } });
+    const v = await getir(k, "/api/me", { baslik: { "x-fc-etkinlik-once": "10000" } });
     expect(v.status).toBe(200);
   });
 
   it("süresi geçmiş kilit bildirimle açılmaz", async () => {
     const k = await girisYap();
     k.cerezler.set("fc_etkin", etkinlikDegeri(Date.now() - 6 * 60_000, GIZLI));
-    const r = await bildir(k, Date.now());
+    const r = await bildir(k, 0);
     expect(r.status).toBe(423);
     expect((await govde(r)).code).toBe("locked");
     expect(r.headers.getSetCookie().some((s) => s.startsWith("fc_etkin="))).toBe(false);
@@ -288,9 +308,9 @@ describe("hafif etkinlik bildirimi (POST /api/auth/etkin)", () => {
   });
 
   it("oturum yoksa 401, Origin yoksa 403", async () => {
-    expect((await bildir(new Kavanoz(), Date.now())).status).toBe(401);
+    expect((await bildir(new Kavanoz(), 0)).status).toBe(401);
     const k = await girisYap();
-    expect((await bildir(k, Date.now(), null)).status).toBe(403);
+    expect((await bildir(k, 0, null)).status).toBe(403);
   });
 });
 

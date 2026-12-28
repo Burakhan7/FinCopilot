@@ -83,7 +83,7 @@ function etkinlikBildirimi(istek: Request, cerez: Record<string, string>, c: Cer
     c.sil(CEREZ.erisim);
     return c.yanit(KILITLI());
   }
-  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi);
+  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi, a.kilitMs);
   if (kayan !== null) c.etkin(kayan);
   return c.yanit({ durum: 204, govde: "", icerik: null });
 }
