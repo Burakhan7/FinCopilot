@@ -1,25 +1,10 @@
 import "server-only";
-import { type ArkaYanit, type Tokenlar, arkayaGonder, kodu } from "./arka";
+import { arkayaGonder } from "./arka";
 import { ayarlar } from "./ayarlar";
 import { CEREZ, cerezleriOku } from "./cerezler";
-import { ETKINLIK_BASLIGI, kaydir, kilitliMi, sonEtkinlik } from "./kilit";
-import { kaydet } from "./log";
-import { iptalMi, oluIsaretle, oluMu, yenile } from "./oturum";
-
-/** Ölü zincirle gelen yanıtlar bu süre içinde çerezleri yine siler (istek zaman aşımı 30 sn). */
-const OLU_SILME_MS = 60_000;
+import { OturumluIstek } from "./oturumlu";
 import { apiYolu, kuralBul } from "./yollar";
-import {
-  BULUNAMADI,
-  Cerezler,
-  KILITLI,
-  KOKEN_RED,
-  OTURUM_BITTI,
-  ULASILAMADI,
-  guvenliYontem,
-  kokenUygun,
-  problem,
-} from "./yanit";
+import { BULUNAMADI, Cerezler, KOKEN_RED, ULASILAMADI, guvenliYontem, kokenUygun, problem } from "./yanit";
 
 /** Gövdeye SMS biletini ekler; istemcinin gönderdiği bilet yok sayılır. */
 function bileteEkle(govde: string | undefined, bilet: string | undefined): string | undefined | null {
@@ -39,13 +24,7 @@ function bileteEkle(govde: string | undefined, bilet: string | undefined): strin
 }
 
 /**
- * /api/* → .NET API. Yalnız açık listedeki yöntem + yol. Token çerezden eklenir; süresi dolmuşsa tek uçuşta
- * yenilenir. 401 gövdesinde "code" varsa (yanlış PIN, kullanıcı yok…) yenileme ve tekrar yok, yanıt aynen gider;
- * yalnız invalid_refresh_token oturumu bitirir.
- *
- * Yenileme başarılı olduysa yeni token'lar, sonraki istek ne olursa olsun (zaman aşımı, bağlantı kopması, ikinci deneme)
- * yanıta yazılır: eski refresh token backend'de artık geçersiz, tarayıcıda kalırsa 30 sn kaydı bitince backend'e gider ve
- * oturum reuse_detected ile kapanır. Zincir iptal edildiyse (çıkış, yeniden giriş) `Cerezler.tokenlar` yazmaz.
+ * /api/* → .NET API. Yalnız açık listedeki yöntem + yol. Oturum, token yenileme ve kilit: oturumlu.ts.
  */
 export async function vekil(istek: Request): Promise<Response> {
   const a = ayarlar();
@@ -64,84 +43,20 @@ export async function vekil(istek: Request): Promise<Response> {
     return c.yanit(r ?? ULASILAMADI());
   }
 
-  const cerez = cerezleriOku(istek);
-  const rt = cerez[CEREZ.yenileme];
-  const simdi = Date.now();
-  if (!rt) {
-    c.oturumuTemizle();
-    return c.yanit(OTURUM_BITTI());
-  }
-  const son = sonEtkinlik(cerez[CEREZ.etkin], a.anahtar.etkinlik);
-  if (kilitliMi(son, simdi, a.kilitMs)) {
-    // Kilitliyken yenileme yok, 30 sn kaydı kullanılmaz; access çerezi de silinir.
-    c.sil(CEREZ.erisim);
-    return c.yanit(KILITLI());
-  }
+  const o = OturumluIstek.ac(istek, c, a);
+  if (!(o instanceof OturumluIstek)) return c.yanit(o);
 
   if (kural.bilet) {
-    const yeni = bileteEkle(govde, cerez[CEREZ.bilet]);
+    const yeni = bileteEkle(govde, cerezleriOku(istek)[CEREZ.bilet]);
     if (yeni === null) return c.yanit(problem(400, "invalid_body", "İstek gövdesi okunamadı."));
     govde = yeni;
   }
 
-  /**
-   * Oturum bitti: zincir BFF'de iptal edildiyse (çıkış/yeniden giriş) çerezlere dokunulmaz. Değilse çerezler silinir ve
-   * zincir BFF'de de ölü işaretlenir: silme yanıtı tarayıcıya ulaşmasa da proxy bu çerezi oturum saymaz (döngü yok).
-   */
-  const bitti = (t: string) => {
-    // Aynı anda reddedilen isteklerin hepsi siler (en çok istek zaman aşımı kadar sonra gelirler); çıkıştan ya da
-    // yeni girişten sonra gelen eski istek yeni oturumun çerezlerine dokunmaz.
-    if (!iptalMi(t) || oluMu(t, OLU_SILME_MS)) {
-      c.oturumuTemizle();
-      oluIsaretle(t);
-    }
-    return c.yanit(OTURUM_BITTI());
-  };
-
-  let yeni: Tokenlar | null = null;
-  /** Yanıt: o ana kadar alınmış yeni token'lar her çıkışta yazılır. */
-  const yanitla = (r: ArkaYanit) => {
-    if (yeni) c.tokenlar(yeni);
-    return c.yanit(r);
-  };
-
-  let erisim = cerez[CEREZ.erisim];
-  if (!erisim) {
-    const s = await yenile(rt);
-    if (s.tur === "gecersiz") return bitti(rt);
-    if (s.tur !== "tamam") return c.yanit(ULASILAMADI());
-    yeni = s.tokenlar;
-    erisim = yeni.erisim;
+  const r = await o.gonder(istek.method, hedef, { govde, icerik, etiket: kural.sablon });
+  if (kural.bilet && r.durum < 300) {
+    // Bilet tek kullanımlık; kimlik düzeltme akışı da biter.
+    c.sil(CEREZ.bilet);
+    c.sil(CEREZ.akis);
   }
-
-  let r: ArkaYanit | null = await arkayaGonder(istek.method, hedef, { govde, erisim, icerik });
-  if (!r) return yanitla(ULASILAMADI());
-
-  if (r.durum === 401) {
-    const kod = kodu(r.govde);
-    if (kod === "invalid_refresh_token") return bitti(yeni?.yenileme ?? rt);
-    if (kod === "user_not_found") {
-      // Kullanıcı silinmiş: oturum biter, yanıt (backend'in mesajı) aynen gider; istemci girişe döner.
-      if (!iptalMi(yeni?.yenileme ?? rt)) c.oturumuTemizle();
-      return c.yanit(r);
-    }
-    if (!kod) {
-      // Access token reddedildi (süresi doldu): bir kez yenile, bir kez tekrarla.
-      const s = await yenile(yeni?.yenileme ?? rt);
-      if (s.tur === "gecersiz") return bitti(yeni?.yenileme ?? rt);
-      if (s.tur !== "tamam") return yanitla(ULASILAMADI());
-      yeni = s.tokenlar;
-      r = await arkayaGonder(istek.method, hedef, { govde, erisim: yeni.erisim, icerik });
-      if (!r) return yanitla(ULASILAMADI());
-      if (r.durum === 401 && !kodu(r.govde)) {
-        kaydet("warn", "yeni_token_reddedildi", { yol: kural.sablon });
-        return bitti(yeni.yenileme);
-      }
-    }
-  }
-
-  const kayan = kaydir(son!, istek.headers.get(ETKINLIK_BASLIGI), simdi, a.kilitMs);
-  if (kayan !== null) c.etkin(kayan);
-  if (kural.bilet && r.durum < 300) c.sil(CEREZ.bilet);
-  return yanitla(r);
+  return o.yanit(r);
 }

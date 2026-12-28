@@ -17,12 +17,12 @@ export function KodFormu({
   kodKalanMs,
   yenidenMs,
 }: {
-  amac: "giris" | "sifirla";
+  amac: "giris" | "sifirla" | "tckn";
   kodKalanMs: number;
   yenidenMs: number;
 }) {
   const router = useRouter();
-  const telefonYolu = amac === "sifirla" ? "/pin-sifirla" : "/giris/telefon";
+  const telefonYolu = amac === "sifirla" ? "/pin-sifirla" : amac === "tckn" ? "/banka/kimlik-duzelt" : "/giris/telefon";
   const [kod, setKod] = useState("");
   const [sureler, setSureler] = useState({ kod: kodKalanMs, yeniden: yenidenMs, tur: 0 });
   const kodKalan = useGeriSayim(sureler.kod, sureler.tur);

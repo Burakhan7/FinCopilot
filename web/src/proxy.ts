@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { ayarlar } from "@/bff/ayarlar";
-import { CEREZ, cerezSil } from "@/bff/cerezler";
+import { DONUS_YOLU, GKD_OMRU_SN, donusuYakala } from "@/bff/banka";
+import { CEREZ, cerezSil, cerezYaz } from "@/bff/cerezler";
 import { kapiKarari, oturumHali } from "@/bff/kapi";
+import { kaydet } from "@/bff/log";
 
 /**
  * Sayfa kapısı (Next 16 proxy, Node çalışma ortamı). Yalnız çerezlere bakar: token yenilemez, backend'e gitmez.
@@ -15,6 +17,9 @@ import { kapiKarari, oturumHali } from "@/bff/kapi";
 export function proxy(istek: NextRequest) {
   const a = ayarlar();
   const yol = istek.nextUrl.pathname;
+  // Bankadan dönüş: parametreler kilit/oturum denetiminden önce şifreli çereze, sonra parametresiz adrese (303).
+  // Kilitliyse ya da oturum yoksa parametresiz adres kapıdan /kilit ya da /giris'e gider; PIN/girişten sonra sürer.
+  if (yol === DONUS_YOLU && istek.nextUrl.search) return donusYonlendir(istek, a);
   const { hal, olu } = oturumHali(istek.cookies, a);
   const hedef = kapiKarari(yol, hal, istek.nextUrl.searchParams.get("donus"));
 
@@ -34,6 +39,18 @@ export function proxy(istek: NextRequest) {
   // Ölü zincirin çerezleri (çıkış yanıtı kaybolmuş): tarayıcıdan da silinir.
   if (olu)
     for (const ad of [CEREZ.erisim, CEREZ.yenileme, CEREZ.etkin, CEREZ.ad]) yanit.headers.append("set-cookie", cerezSil(ad, a.guvenli));
+  return yanit;
+}
+
+function donusYonlendir(istek: NextRequest, a: ReturnType<typeof ayarlar>) {
+  const y = donusuYakala(istek.nextUrl, istek.cookies, a);
+  const url = istek.nextUrl.clone();
+  url.search = "";
+  const yanit = NextResponse.redirect(url, 303);
+  if (y.cerez) yanit.headers.append("set-cookie", cerezYaz(CEREZ.gkd, y.cerez, { guvenli: a.guvenli, omurSn: GKD_OMRU_SN }));
+  else kaydet("info", "gkd_donusu_yazilmadi", { neden: y.sonuc });
+  yanit.headers.set("Cache-Control", "private, no-store, max-age=0");
+  yanit.headers.set("Referrer-Policy", "no-referrer");
   return yanit;
 }
 

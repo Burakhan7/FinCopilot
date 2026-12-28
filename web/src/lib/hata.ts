@@ -13,7 +13,8 @@ export type BffKodu =
   | "origin_rejected"
   | "invalid_body"
   | "verification_required"
-  | "flow_expired";
+  | "flow_expired"
+  | "bank_flow_missing";
 
 /** İstemcinin koyduğu kodlar: doğrulama hatası (errors) ve ağ hatası. */
 export type IstemciKodu = "validation" | "network";

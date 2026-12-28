@@ -24,6 +24,8 @@ export interface Sunucu {
   kapat(): void;
   istek(k: Kavanoz, yol: string, s?: { yontem?: string; govde?: unknown; baslik?: Record<string, string> }): Promise<Response>;
   girisYap(k: Kavanoz): Promise<void>;
+  /** Sunucunun şimdiye kadarki stdout + stderr çıktısı. */
+  cikti(): string;
 }
 
 export async function sunucuBaslat(arka: SahteArkaUc): Promise<Sunucu> {
@@ -69,6 +71,7 @@ export async function sunucuBaslat(arka: SahteArkaUc): Promise<Sunucu> {
           taban,
           kapat: () => next.kill(),
           istek,
+          cikti: () => cikti,
           async girisYap(k) {
             arka.ayar.otpBeklemeMs = 0;
             arka.ayar.otpSaatlik = 1000;

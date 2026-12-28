@@ -22,7 +22,7 @@ Banka dönüş adresi `http://localhost:3000/gkd-donus` (`appsettings.Developmen
 | `npm run build` | Üretim derlemesi |
 | `npm run test:sunucu` | **Önce `npm run build`.** `next start` + sahte backend: route paketleri arasında tek uçuşlu yenileme, kilit açma, çıkış; sayfa kapısı (proxy yönlendirmeleri, `no-store`, dış dönüş adresi, yönlendirme döngüsü). `$env:SUNUCU_KIP="dev"` ile `next dev` üzerinde |
 | `npm run ekran` | Playwright, sahte backend'le: kendi `next dev`'ini **3100**'de açar (`.next-ekran` klasörü, kilit 30 sn; 3000'deki geliştirme sunucusuna dokunmaz), sahte backend test sürecinde 18181'de. Yatay taşma, Archivo, giriş akışı ve hata kodları, iki sekme, kilit, geri tuşu, uyku; ekran görüntüleri `tests/ekran/cikti/` (git'e girmez). İlk kez: `npx playwright install chromium` |
-| `npm run ekran:gercek` | Playwright, **gerçek geliştirme ortamıyla** (3000 → Api 8080; `dev-baslat.ps1` açık olmalı): kayıt → çıkış → giriş → kilit → açma → PIN sıfırlama. Her çalıştırmada yeni numara, adı "Test Otomatik E2E"; 3 SMS kodu, aralarında backend'in 60 sn beklemesi gerçekten beklenir (~2,5 dk). Kilit 5 dk beklenmez, imzalı etkinlik çerezi bozulur. Test kullanıcıları dev DB'de kalır. CI'da yok |
+| `npm run ekran:gercek` | Playwright, **gerçek geliştirme ortamıyla** (3000 → Api 8080 → Mock HHS 8090; `dev-baslat.ps1` açık olmalı), CI'da yok. `gercek.spec.ts`: kayıt → çıkış → giriş → kilit → açma → PIN sıfırlama; her çalıştırmada yeni numara, adı "Test Otomatik E2E"; 3 SMS kodu, aralarında backend'in 60 sn beklemesi gerçekten beklenir (~2,5 dk); kilit 5 dk beklenmez, imzalı etkinlik çerezi bozulur; test kullanıcıları dev DB'de kalır. `banka.gercek.spec.ts`: yalnız Mock'un Deniz Arslan'ı (10000000528), sabit hesap `0500 000 05 28` "Deniz Arslan Test" (ilk çalıştırma kaydolur, sonrakiler PIN'le girer, kimlik no sorulmaz); 9001 Mock banka uygulamasından (A), 9002 Mock banka sayfasından (Y), ikisinde ilk yükleme `succeeded`, sonunda bağlantılar kaldırılır (başta önceki çalıştırmadan kalan da). Numara sabit: aynı numaraya saatte en çok 5 kod |
 | `npm run api:tipler` | `src/lib/api/sema.d.ts`'yi repodaki `api/openapi.json`'dan üretir (backend açık olmak zorunda değil). Üretilen dosya commit'lenir, elle düzenlenmez |
 
 CI (`.github/workflows/ci.yml`, `web` işi): API tipleri güncel mi (`api:tipler` + `git diff --exit-code`), lint, tip, test, build,
@@ -34,7 +34,7 @@ test:sunucu, ekran (sahte backend'le; `/stil`'de sağlık satırı sahte backend
 |---|---|---|
 | `API_BASE_URL` | `http://localhost:8080` | Yalnız Next sunucusu kullanır |
 | `WEB_ORIGIN` | `http://localhost:3000` | Virgülle birden çok; durum değiştiren isteklerde `Origin` bunlardan biri olmalı |
-| `WEB_SESSION_SECRET` | geliştirmede süreç başına rastgele | Üretimde zorunlu, ≥ 32 karakter. Doğrudan kullanılmaz: HKDF-SHA256 ile amaca göre iki anahtar türetilir (kilit çerezinin HMAC'i, akış çerezinin AES-256-GCM'i) |
+| `WEB_SESSION_SECRET` | geliştirmede süreç başına rastgele | Üretimde zorunlu, ≥ 32 karakter. Doğrudan kullanılmaz: HKDF-SHA256 ile amaca göre dört anahtar türetilir (kilit çerezinin HMAC'i; giriş akışı, bekleyen banka bağlantısı ve banka dönüşü çerezlerinin AES-256-GCM'i) |
 | `WEB_LOCK_MINUTES` | 5 | İşlem yapılmazsa kilit (ondalık olabilir; ekran testlerinde 0.5) |
 | `WEB_DIST_DIR` | yok | Yalnız ekran testlerinin sunucusu: ayrı derleme klasörü, geliştirme rozeti kapalı |
 
@@ -42,12 +42,16 @@ test:sunucu, ekran (sahte backend'le; `/stil`'de sağlık satırı sahte backend
 
 ```
 src/proxy.ts        sayfa kapısı (yalnız çerez; backend'e gitmez)
-src/app/            sayfalar; (uygulama)/ üst menülü kabuk (oturum ister); (oturumsuz)/ giriş, kilit, PIN sıfırlama; stil/ vitrin (üretimde 404)
-src/app/api/        BFF route'ları: auth/[...islem] (giriş akışı, kilit, çıkış), [...yol] (vekil)
-src/bff/            yalnız sunucu (server-only): ayarlar, çerezler, kilit, akış çerezi, sayfa kapısı, açık liste, oturum (tek uçuş), vekil, log
-src/components/     temel bileşenler (CSS Modules), Kabuk/ (+ OturumKapisi), Giris/ (giriş ekranları, tuş takımı, kod ve PIN kutuları)
+src/app/            sayfalar; (uygulama)/ üst menülü kabuk (oturum ister); (baglama)/ banka bağlama (oturum ister, menüsüz) ve /gkd-donus;
+                    (oturumsuz)/ giriş, kilit, PIN sıfırlama; stil/ vitrin (üretimde 404)
+src/app/api/        BFF route'ları: auth/[...islem] (giriş akışı, kilit, çıkış), banka/[...islem] (bağlama), [...yol] (vekil)
+src/bff/            yalnız sunucu (server-only): ayarlar, çerezler, kilit, akış çerezi, sayfa kapısı, açık liste, oturum (tek uçuş),
+                    oturumlu (backend'e oturumla istek: yenileme + tekrar), vekil, banka (bağlama + dönüş), sifreli (AES-GCM çerez), log
+src/components/     temel bileşenler (CSS Modules), Kabuk/ (+ OturumKapisi), Giris/ (giriş ekranları, tuş takımı, kod ve PIN kutuları),
+                    Banka/ (liste, kimlik no, onay bekleme, dönüş, ilk eşitleme, kimlik düzeltme)
 src/lib/            bicim, hata (ApiHatasi), tema, donus (güvenli dönüş adresi), kimlikKurallari (backend'le aynı telefon/PIN kuralları),
-                    kimlikIstemcisi (giriş çağrıları + hata kodu → ekran eylemi), oturumOlaylari (kilit/çıkış, sekmeler arası), api/
+                    kimlikIstemcisi (giriş çağrıları + hata kodu → ekran eylemi), oturumOlaylari (kilit/çıkış, sekmeler arası),
+                    banka (bağlantı durumu, iptal nedeni, hata kodu → eylem), bankaIstemcisi, api/
 src/fonts/          Archivo değişken woff2 (wght 100–900, wdth 62–125; Türkçe + ₺ alt kümesi), OFL lisansı
 tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ Playwright · tests/destek/ sahte backend, çerez kavanozu
 ```
@@ -112,12 +116,56 @@ tests/birim/        Vitest · tests/sunucu/ next start testleri · tests/ekran/ 
   `session_expired`/`invalid_refresh_token`/oturumda `user_not_found` → girişe; `backend_unavailable` ve ağ hatası → girilen kalır,
   "Tekrar dene" (PIN isteği kendiliğinden tekrarlanmaz). Backend'in mesajı varsa o gösterilir.
 
+## Banka bağlama (W2)
+
+Akış: banka seç (`/banka`; kayıttan sonra `/banka?ilk=1`, Bugün'de bağlı banka yokken "Banka bağla") → kimlik no yoksa `/banka/kimlik/{hhsKod}`
+→ bankada onay (`/banka/onay`) → ilk eşitleme (`/banka/esitleme/{hhsKod}`) → Bugün. Banka kodu yolda (sorgu değil): kilit/giriş dönüşü
+yalnız sorgusuz kendi yolumuzu kabul eder. Her adım atlanabilir.
+
+- **Çerezler** (httpOnly, AES-256-GCM, ayrı HKDF amaçları): `fc_riza` bekleyen bağlantı (consentId, banka, yöntem, gkdUrl; 30 dk),
+  `fc_gkd` yakalanan banka dönüşü (rizaNo, drmKod, yetKod; 10 dk). consentId ve gkdUrl yalnız backend'in yanıtından; istemciden
+  consentId alınmaz. Çıkış ve "Başka hesapla gir" ikisini siler; oturum süresinin dolması silmez (girişten sonra kaldığı yerden).
+  Başka kullanıcı girerse backend `consent_not_found` döner, çerezler silinir.
+- **Kimlik no** yalnız istek gövdesinde (`PUT /api/me/tckn`, vekil); çereze, adrese, depolamaya, loga girmez. İstemci backend'in kuralıyla
+  denetler (`tcknGecerli`), geçersiz numara backend'e gitmez. `hasTckn` doğruysa sorulmaz.
+- **BFF uçları** (`src/bff/banka.ts`; `POST /consents` ve `callback` açık listede yok, yalnız buradan):
+  `POST /api/banka/baslat {hhsKod, yontem}` → `redirectUri` = isteğin `Origin`'i (Origin denetiminden sonra) + `/gkd-donus`; A'da
+  `decoupled_not_supported` → bir kez Y; yanıt `{yontem, yontemDegisti, sonraki}`. `GET /api/banka/git` → 303 bankanın sayfasına (Y)
+  ya da `/banka/onay`, `Referrer-Policy: no-referrer`. `GET /api/banka/durum` → `GET /consents/{id}`; K/I/S ya da `consent_not_found`
+  çerezleri siler. `POST /api/banka/donus` → callback **bir kez** (süreç içinde consentId + drmKod özeti başına tek uçuş, 2 dk sonuç
+  kaydı; iki sekme aynı sonucu alır); `consent_not_pending` → önce durum okunur; 400/`bank_error` dönüşü siler; ağ/5xx/oturum hatası
+  çerezleri tutar (tekrar denenebilir). Bekleyen yoksa 404 `bank_flow_missing`.
+- **Dönüş** (`/gkd-donus?…`, `src/proxy.ts`): kilit/oturum denetiminden önce sunucuda okunur; yalnız `fc_riza` varsa, yalnız beklenen
+  adlar (yinelenen ya da bilinmeyen ad → yazılmaz), uzunluk sınırlı, bekleyen bir dönüşün üstüne yazılmaz; 303 ile sorgusuz
+  `/gkd-donus`'a. Yazılmazsa log nedeni (kodsuz). Kilitliyse kilit ekranında, oturum yoksa girişte "Banka onayını tamamlamak için…"
+  açıklaması; PIN'den sonra dönüş tamamlanır. Next'in istek logu `/gkd-donus`'u yazmaz (`next.config.ts`, yalnız `next dev`).
+  **Üretim notu:** önde ters vekil (nginx vb.) varsa `/gkd-donus` erişim logunu sorgusuz yazacak ya da kapatacak şekilde ayarlanmalı;
+  kodlar ilk istekte adreste.
+- **Onay bekleme** (A): `GET /api/banka/durum` 3 sn'de bir; sekme gizliyken sorgu yok, görünür olunca hemen; 5 dk sonra durur,
+  "Tekrar dene". Arka plan sorguları kilidi uzatmaz. Geri sayım yok (S7). "Bildirim gelmedi, bağlantıyla aç" → aynı bankada Y.
+  K → eşitleme; I/S → nedeni (`iptalMetni`); 08 → "Kimlik numaramı düzelt" (`/banka/kimlik-duzelt`: SMS + yeni numara + PIN,
+  telefon oturumdaki kullanıcının, onaylı banka varken yalnız mesaj).
+- **İlk eşitleme**: bankanın en yeni bağlantısının `lastSync` (backfill) durumu running/succeeded/failed/quota/revoked; önbellekteki eski
+  liste (aynı bankanın kapanmış bağlantısı) ilk taze okumaya kadar kullanılmaz. Bulunanlar gerçek veriden: hesap/kart sayısı, maaş
+  günü (`/recurring` salary), düzenli ödeme sayısı (kategorizasyon işi sonra çalıştığı için 5 sn'de bir, en çok 2 dk). Hareket sayacı
+  `Yakında` (S2). "Bugün'e geç" her zaman açık.
+- **Banka listesi**: banka başına en yeni bağlantı karar verir: K "Bağlı" (izin sonu), B/Y "Onay bekliyor" (Devam et / Baştan başla),
+  diğerleri "Bağla". "İzin 6 ay geçerli" tarihi bugün + 180 gün (backend `ConsentDurationDays`).
+- **Hata kodları** (`bankaHataEylemi`): `tckn_required` → kimlik adımı; `tckn_in_use`, `tckn_already_set`, `tckn_change_blocked`
+  (yalnız mesaj), `bank_not_found`, `redirect_uri_not_allowed`, `consent_already_active`, `consent_not_found`, `drm_kod_invalid`
+  (yeniden başlat), `consent_not_pending` (durum okunur), `decoupled_not_supported` (Y'ye geçilir), `bank_error` (bankanın kodu
+  mesajda), `backend_unavailable`/ağ → "Tekrar dene".
+
 ### Sınırlar
 
 - Tek uçuş durumu Next sürecinin belleğinde: **tek süreç** varsayımı. Birden çok örnek/sunucusuz dağıtımda paylaşılan bir depo gerekir.
 - Tarayıcı kapanınca kilitlenme garanti değil: bazı tarayıcılar "kaldığım yerden devam et" ile oturum çerezlerini geri yükler.
   **Asıl kural 5 dakikalık hareketsizlik**; `fc_etkin` imzalı zamanı bunu tarayıcıdan bağımsız uygular.
 - Ölü/iptal listesi de süreç belleğinde (10 dk); sunucu yeniden başlarsa ölü çerezi ilk veri isteği siler (yine döngü yok).
+- Banka dönüşünün tek uçuşu da süreç belleğinde. Birden çok örnekte aynı dönüş iki kez gelirse ikincisi backend'den
+  `consent_not_pending` alır ve durumu okur (sonuç yine doğru, yalnız bir callback fazla).
+- Oturumun tamamen bitmesi (yenileme token'ı da geçersiz) banka onayını kaybettirebilir: dönüş çerezi 10 dk, giriş bu sürede
+  yapılmazsa bağlantı baştan başlatılır (kabul edildi).
 
 ## API tipleri
 
