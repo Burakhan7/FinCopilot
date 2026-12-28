@@ -56,6 +56,30 @@ public class SyncCoverageTests
     }
 
     [Fact]
+    public void Coverage_starts_at_the_window_that_starts_the_chain()
+    {
+        Assert.Null(SyncService.ContiguousStart([]));
+        Assert.Null(SyncService.ContiguousStart([Win(SyncKind.Scheduled, 99, 100)]));
+        // Önceki zamanlı senkron zinciri başlatmaz; başlangıç ilk yüklemenin penceresi.
+        Assert.Equal(Day(5), SyncService.ContiguousStart([Win(SyncKind.Scheduled, 1, 2), Win(SyncKind.Backfill, 5, 100), Win(SyncKind.Scheduled, 99, 101)]));
+    }
+
+    [Fact]
+    public void Renewed_consent_that_continues_the_old_one_does_not_move_the_start()
+    {
+        // Eski rıza 0. günden (ilk yükleme) 180. güne kadar kesintisiz; izin 180. günde yenilendi, yeni rızanın ilk yüklemesi
+        // geçmişte daha geç bir yerden (−365 gün kuralı: 180 − 365 + 365 = 50. gün gibi) başlar ve eskisinin içine düşer.
+        var renewed = Guid.NewGuid();
+        var start = SyncService.ContiguousStart([
+            Win(SyncKind.Backfill, 0, 100),
+            Win(SyncKind.UserRefresh, 99, 180),
+            new W(renewed, SyncKind.Backfill, Day(50), Day(180)),
+            new W(renewed, SyncKind.Scheduled, Day(179), Day(200)),
+        ]);
+        Assert.Equal(Day(0), start);
+    }
+
+    [Fact]
     public void Coverage_ignores_order_of_records() =>
         Assert.Equal(Day(102), SyncService.ContiguousEnd([
             Win(SyncKind.Scheduled, 101, 102),

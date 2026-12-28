@@ -3193,6 +3193,7 @@ export interface components {
             /** Format: double */
             total: number;
             approximate: boolean;
+            note?: null | string;
         };
         KmhRescueDto: {
             /** @enum {string} */

@@ -4,6 +4,7 @@ using FinCopilot.Application.Consents;
 using FinCopilot.Application.Kmh;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
+using FinCopilot.Domain.Consents;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Outputs;
 using FinCopilot.Domain.Rules;
@@ -235,6 +236,37 @@ public class KmhTests(ApiFactory factory)
         var a = await KmhAsync(client, kmh);
         Assert.Contains("50,00 TL", a.ApproximateReason);
         Assert.True(a.Current.Approximate);
+    }
+
+    [Fact]
+    public async Task Month_that_starts_before_our_data_is_approximate_only_there()
+    {
+        var (client, _, kmh, _) = await ConnectedUserAsync();
+        // Verinin ilk günü: ilk yüklemenin penceresi (rızanın kendi başlangıcı değil).
+        DateOnly first;
+        await using (var db = factory.CreateDbContext())
+        {
+            var consentId = await db.Accounts.Where(a => a.Id == kmh).Select(a => a.ConsentId).SingleAsync();
+            first = KmhCalculator.DayOf(await db.SyncJobs.Where(j => j.ConsentId == consentId && j.Resource == SyncKind.Backfill)
+                .Select(j => j.WindowStart!.Value).SingleAsync());
+        }
+        var monthStart = new DateOnly(first.Year, first.Month, 1);
+        DateTimeOffset Accrual(DateOnly day) => KmhCalculator.StartOf(day).AddHours(23).AddMinutes(30);
+        await AddRowAsync(kmh, 10m, "B", Accrual(monthStart.AddMonths(1).AddDays(-1)), "KMH FAIZ TAHAKKUKU", "UCRET_KOMISYON_FAIZ", null);
+        await AddRowAsync(kmh, 12m, "B", Accrual(monthStart.AddMonths(2).AddDays(-1)), "KMH FAIZ TAHAKKUKU", "UCRET_KOMISYON_FAIZ", null);
+
+        var a = await KmhAsync(client, kmh);
+        var h = a.History.OrderBy(x => x.Estimate.To).ToList();
+        Assert.Equal(2, h.Count);
+        // Bankanın faiz satırı aynen; yalnız tahmin ilk veri gününden ve yaklaşık (ay 1'inde başladıysa bilinmeyen gün yok).
+        Assert.Equal((10m, 12m), (h[0].Actual, h[1].Actual));
+        var partial = first > monthStart;
+        Assert.Equal((partial ? first : monthStart, partial), (h[0].Estimate.From, h[0].Estimate.Approximate));
+        Assert.Equal(partial, h[0].Estimate.Note?.Contains($"ilk {first.DayNumber - monthStart.DayNumber} günü bilinmiyor") ?? false);
+        Assert.Equal((false, (string?)null), (h[1].Estimate.Approximate, h[1].Estimate.Note));
+        // Hesabın geneli ve şimdiki dönem etkilenmez.
+        Assert.Null(a.ApproximateReason);
+        Assert.False(a.Current.Approximate);
     }
 
     [Fact]
