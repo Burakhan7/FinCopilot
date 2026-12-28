@@ -20,6 +20,7 @@ export default async function Karsilama({ searchParams }: { searchParams: Sorgu 
       baslik="Bütün bankaların tek ekranda."
       alt="Kart son ödemelerini, abonelikleri ve önümüzdeki 30 günü senin için hesaplar."
       buyukBaslik
+      cizgi
     >
       {neden && NEDEN_METNI[neden] && <GirisMesaji tur="bilgi">{NEDEN_METNI[neden]}</GirisMesaji>}
       <ol className={s.adimlar}>

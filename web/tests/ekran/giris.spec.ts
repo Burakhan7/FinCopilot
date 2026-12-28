@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { OTP, PIN, TELEFON } from "../destek/sahte-arka-uc";
-import { KOKEN, apiIleGiris, arkaUc, kilitliYap, tuslaGir, tuslarHazir, yaziTipiHazir } from "./destek";
+import { GORUNTU, KOKEN, apiIleGiris, arkaUc, hidrasyonIzle, kilitliYap, tuslaGir, tuslarHazir, yaziTipiHazir } from "./destek";
 
 /**
  * W1 giriş ekranları, sahte backend'le (gerçek backend kuralları: tests/destek/sahte-arka-uc.ts). Ekran kilidi bu
@@ -210,7 +210,8 @@ test.describe("hata kodları", () => {
     await expect(page).toHaveURL(/\/giris\/pin$/);
     await expect(page.getByRole("button", { name: "5", exact: true })).toBeDisabled();
     await page.getByRole("link", { name: "PIN'imi unuttum, SMS ile sıfırla" }).click();
-    await expect(page).toHaveURL(/\/pin-sifirla$/);
+    // Sıfırlama sayfasına bu sunucuda ilk geçiş: geliştirme sunucusu sayfayı o an derleyebilir (5 sn'yi aşabiliyor).
+    await expect(page).toHaveURL(/\/pin-sifirla$/, { timeout: 15_000 });
   });
 
   test("otp_invalid: mesaj, kod temizlenir; otp_cooldown ve otp_rate_limited yeniden gönderimde", async ({ page }) => {
@@ -494,13 +495,14 @@ test.describe("ekran görüntüleri (1440 ve 390 px, açık/koyu)", () => {
     for (const g of [1440, 390])
       test(`${tema} ${g}px`, async ({ page, context }) => {
         const a = await arkaUc();
+        const hidrasyon = hidrasyonIzle(page);
         await context.addCookies([{ name: "fc_tema", value: tema, url: KOKEN }]);
         await page.setViewportSize({ width: g, height: g === 390 ? 844 : 900 });
         const cek = async (ad: string) => {
           await yaziTipiHazir(page);
           const tasma = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
           expect(tasma, `${ad} @${g}px`).toBeLessThanOrEqual(0);
-          await page.screenshot({ path: `tests/ekran/cikti/giris-${ad}-${tema}-${g}.png`, fullPage: true });
+          await page.screenshot({ ...GORUNTU, path: `tests/ekran/cikti/giris-${ad}-${tema}-${g}.png`, fullPage: true });
         };
         await page.goto("/giris");
         await cek("01-karsilama");
@@ -560,5 +562,6 @@ test.describe("ekran görüntüleri (1440 ve 390 px, açık/koyu)", () => {
         await page.goto("/hesap");
         await page.getByRole("button", { name: "Çıkış yap" }).click();
         await cek("14-cikis-onayi");
+        expect(hidrasyon, "hidrasyon uyarısı").toEqual([]);
       });
 });

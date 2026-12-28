@@ -15,7 +15,7 @@ export default async function Kilit({ searchParams }: { searchParams: Sorgu }) {
   const ad = ilkAd((await cookies()).get(CEREZ.ad)?.value);
   const donus = guvenliDonus(await sorguDegeri(searchParams, "donus"));
   return (
-    <GirisCercevesi baslik={ad ? `Tekrar hoş geldin, ${ad}` : "Tekrar hoş geldin"} alt="Devam etmek için PIN'ini gir." buyukBaslik dar>
+    <GirisCercevesi baslik={ad ? `Tekrar hoş geldin, ${ad}` : "Tekrar hoş geldin"} alt="Devam etmek için PIN'ini gir." buyukBaslik cizgi dar>
       <PinGovdesi
         islem="unlock"
         donus={donus}

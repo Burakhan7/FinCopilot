@@ -5,12 +5,15 @@
 }
 .ic { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; }
 .dar { max-width: 460px; }
+.ust { min-height: 44px; display: flex; align-items: center; }
 .logo {
-  display: inline-block; align-self: flex-start; color: var(--mavi-yazi); text-decoration: none;
+  display: inline-block; color: var(--mavi-yazi); text-decoration: none;
   font-weight: 800; font-size: 30px; line-height: 1; font-stretch: 125%; letter-spacing: -0.02em;
 }
+/* Genişlik 0 + en az %100: SVG'nin kendi genişliği logo kutusunu büyütmez, çizgi yazı kadar. */
+.cizgi { display: block; width: 0; min-width: 100%; height: 10px; margin-top: 4px; }
 .geri {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px;
   color: var(--mavi-yazi); text-decoration: none; font-weight: 600;
 }
 .baslik {
@@ -25,6 +28,10 @@
 .alt { color: var(--ikincil); margin: 4px 0 0; font-size: 17px; }
 .form { display: flex; flex-direction: column; flex: 1; margin-top: 24px; }
 .eylem { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+/* Geniş ekranda ana düğme formun hemen altında; telefonda başparmak için altta. */
+@media (min-width: 760px) {
+  .eylem { margin-top: 32px; padding-top: 0; }
+}
 .ortala { text-align: center; }
 .eylem.ortala { align-items: center; }
 .bag { color: var(--mavi-yazi); font-weight: 600; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }

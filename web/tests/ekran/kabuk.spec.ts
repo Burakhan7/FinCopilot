@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { KOKEN, apiIleGiris, arkaUc } from "./destek";
+import { GORUNTU, KOKEN, apiIleGiris, arkaUc } from "./destek";
 
 /** 360–1440 px yatay taşma yok; Archivo yüklü ve genişlik ekseni çalışıyor; ekran görüntüleri (tests/ekran/cikti). */
 const SAYFALAR = ["/", "/hareketler", "/kartlar", "/plan", "/takvim", "/hesap", "/stil"];
@@ -59,12 +59,12 @@ for (const tema of ["acik", "koyu"] as const) {
       await page.setViewportSize({ width: g, height: g === 390 ? 844 : 900 });
       await page.goto("/");
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `tests/ekran/cikti/kabuk-${tema}-${g}.png` });
+      await page.screenshot({ ...GORUNTU, path: `tests/ekran/cikti/kabuk-${tema}-${g}.png` });
       await page.goto("/stil");
       await page.evaluate(() => document.fonts.ready);
       // Sağlık satırı sonuçlanmış olsun (backend açıksa "ulaşıldı (Healthy)", CI'da BFF 502); sonucu bu test denetlemez.
       await expect(page.getByText("Backend (BFF üzerinden")).not.toContainText("denetleniyor");
-      await page.screenshot({ path: `tests/ekran/cikti/stil-${tema}-${g}.png`, fullPage: true });
+      await page.screenshot({ ...GORUNTU, path: `tests/ekran/cikti/stil-${tema}-${g}.png`, fullPage: true });
     });
   }
 }

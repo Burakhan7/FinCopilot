@@ -42,6 +42,22 @@ export async function tuslarHazir(page: Page) {
   await page.locator('[aria-label="PIN tuş takımı"][data-hazir]').waitFor();
 }
 
+/**
+ * Ekran görüntüsü ayarı. `caret: "initial"`: Playwright'ın varsayılanı ("hide") her input'a satır içi `caret-color`
+ * yazıp boşaltıyor; sayfa henüz hidrate olmadıysa React sunucu HTML'inde olmayan `style` özniteliğini görüp hidrasyon
+ * uyarısı veriyor (geliştirme rozetindeki "1 Issue"). Uygulamada uyumsuzluk yok; imleç görüntüde görünebilir.
+ */
+export const GORUNTU = { caret: "initial" } as const;
+
+/** Sayfanın konsolundaki hidrasyon uyarıları (testin sonunda boş olmalı). */
+export function hidrasyonIzle(page: Page) {
+  const uyarilar: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && /hydrat/i.test(m.text())) uyarilar.push(`${page.url()}: ${m.text().slice(0, 300)}`);
+  });
+  return uyarilar;
+}
+
 export async function yaziTipiHazir(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
