@@ -97,3 +97,54 @@ public static class EvidenceResolver
 
     private static string Slug(int id) => CategoryCatalog.All.First(c => c.Id == id).Slug;
 }
+
+/// <summary>
+/// <c>fusion</c> kararını veren kanıtların türleri (<c>TransactionDto.categoryEvidence</c>). Saklanan gerekçeden türetilir
+/// (migration yok); gerekçe parçaları yalnız <see cref="Reason"/>'daki biçimlerle yazılır, türetme aynı biçimleri okur.
+/// Banka kartının eski aylarındaki MCC yayılımı (tam ya da bulanık) aynı işyerinin başka hareketlerinden geldiği için
+/// <see cref="NameSpread"/> sayılır (satırın kendi kart kodu yok).
+/// </summary>
+public static class CategoryEvidence
+{
+    public const string MerchantList = "merchant_list", Mcc = "mcc", NameSpread = "name_spread", PurposeKeyword = "purpose_keyword", Model = "model";
+
+    /// <summary>Gerekçe parçalarının biçimleri; <see cref="CategoryRules"/> yalnız bunları kullanır.</summary>
+    public static class Reason
+    {
+        public const string ListPrefix = "liste: ", MccPrefix = "MCC ", ExactSpreadPrefix = "MCC yayılımı (tam) ",
+            FuzzySpreadPrefix = "bulanık eşleşme: ", PurposePrefix = "amaç sözcüğü: ", ModelPrefix = "model ";
+
+        public static string List(string pattern) => ListPrefix + pattern;
+        public static string MccCode(string mcc, string? facilitator) =>
+            facilitator is null ? MccPrefix + mcc : $"{MccPrefix}{mcc} (ödeme kuruluşu {facilitator} üzerinden)";
+        public static string ExactSpread(string mcc) => ExactSpreadPrefix + mcc;
+        public static string FuzzySpread(string key, string mcc, decimal score) =>
+            string.Create(CultureInfo.GetCultureInfo("tr-TR"), $"{FuzzySpreadPrefix}{key} → {mcc} ({score:0.00})");
+        public static string Purpose(string word) => PurposePrefix + word.ToLowerInvariant();
+        public static string ModelScore(decimal p) => string.Create(CultureInfo.GetCultureInfo("tr-TR"), $"{ModelPrefix}{p:0.00}");
+    }
+
+    /// <summary>
+    /// Yalnız <c>fusion</c> satırında: gerekçenin " + " ile birleşen parçalarından (çelişki eki "; liste kazandı, …" hariç)
+    /// tanınan türler, tekrarsız ve sırayla. Diğer kaynaklarda (kesin kaynak, kullanıcı, eşleştirme, kategorisiz) null.
+    /// </summary>
+    public static IReadOnlyList<string>? Of(string? source, string? reason)
+    {
+        if (source != CategorySource.Fusion || string.IsNullOrEmpty(reason)) return null;
+        var main = reason.Split("; ", 2)[0];
+        var kinds = new List<string>();
+        foreach (var part in main.Split(" + "))
+            if (KindOf(part) is { } k && !kinds.Contains(k)) kinds.Add(k);
+        return kinds;
+    }
+
+    /// <summary>Tek gerekçe parçasının türü; tanınmayan biçimde null.</summary>
+    public static string? KindOf(string part) =>
+        part.StartsWith(Reason.ListPrefix, StringComparison.Ordinal) ? MerchantList
+        : part.StartsWith(Reason.ExactSpreadPrefix, StringComparison.Ordinal) ? NameSpread
+        : part.StartsWith(Reason.FuzzySpreadPrefix, StringComparison.Ordinal) ? NameSpread
+        : part.StartsWith(Reason.PurposePrefix, StringComparison.Ordinal) ? PurposeKeyword
+        : part.StartsWith(Reason.ModelPrefix, StringComparison.Ordinal) ? Model
+        : part.StartsWith(Reason.MccPrefix, StringComparison.Ordinal) ? Mcc
+        : null;
+}

@@ -8,6 +8,7 @@ using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Enrichment;
 using FinCopilot.Domain.Outputs;
+using FinCopilot.Domain.Rules;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -259,6 +260,7 @@ public class ObligationsTests(ApiFactory factory)
         var rent = o.Items.First(i => i.Label == "Kira");
         Assert.Equal((CoverageStatus.Kmh, 2_500m, u.A2), (rent.Coverage, rent.ShortAmount, rent.AccountId));
         Assert.True(rent.KmhInterest > 0);
+        Assert.Equal(CashflowProjector.KmhLimitText(rent.KmhInterest!.Value), rent.Note);
         var school = o.Items.First(i => i.Label == "Okul");
         Assert.Equal((CoverageStatus.Short, 3_000m, (decimal?)null), (school.Coverage, school.ShortAmount, school.KmhInterest));
 

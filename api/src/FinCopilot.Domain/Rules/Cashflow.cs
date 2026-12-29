@@ -178,6 +178,13 @@ public sealed record CashflowResult(
 /// </summary>
 public static class CashflowProjector
 {
+    /// <summary>
+    /// ÖHVPS yalnız kullanılan KMH tutarını (kulKrdTtr) veriyor, limiti vermiyor: faiz "limit yeterse" diye yazılır
+    /// (para çizgisi, uyarı ve yükümlülük notu aynı cümle).
+    /// </summary>
+    public static string KmhLimitText(decimal interest) =>
+        string.Format(Tr, "KMH limitin yeterse tahmini faiz {0:N2} TL; yetmezse ödeme gerçekleşmeyebilir.", interest);
+
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
     public static CashflowResult Project(CashflowInput i)
@@ -213,8 +220,8 @@ public static class CashflowProjector
             {
                 var interest = KmhCalculator.Estimate(eod, i.Today, i.Until, i.Parameters).Total;
                 risks.Add(new AccountRisk(a.Id, a.Name, a.BankName, "kmh_risk", neg.Date, low.Accounts[a.Id], low.Date, interest, triggers,
-                    string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor{2}; en düşük {3:N2} TL ({4:dd.MM.yyyy}), tahmini KMH faizi {5:N2} TL.",
-                        a.Name, neg.Date, cause, low.Accounts[a.Id], low.Date, interest)));
+                    string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor{2}; en düşük {3:N2} TL ({4:dd.MM.yyyy}). {5}",
+                        a.Name, neg.Date, cause, low.Accounts[a.Id], low.Date, KmhLimitText(interest))));
             }
             else
                 risks.Add(new AccountRisk(a.Id, a.Name, a.BankName, "payment_failure", neg.Date, low.Accounts[a.Id], low.Date, 0, triggers,

@@ -347,6 +347,54 @@ public class TransactionsApiTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Single_transaction_is_the_list_row_and_only_for_its_owner()
+    {
+        var u = await UserAsync();
+        var other = await UserAsync();
+        var grocery = Acc(u.Account, "1", 250, Now.AddDays(-1), "POS MIGROS", Id("market"));
+        (grocery.MerchantNameClean, grocery.CategoryReason) = ("MIGROS 4521", "liste: MIGROS + MCC 5411");
+        var installment = Card(u.Card, "3", 1000, Now.AddDays(-3), "TEKNOSA", Id("elektronik"));
+        (installment.InstallmentCount, installment.InstallmentPeriod, installment.TotalInstallmentAmount) = (6, 2, 6000);
+        var refund = Card(u.Card, "8", 100, Now.AddDays(-2), "TEKNOSA", Id("elektronik"), dir: "A");
+        refund.RefundOfCardTransactionId = installment.Id;
+        var pending = Card(u.Card, "4", 300, Now.AddDays(-4), "ZARA", Id("giyim"), status: CardTransactionStatus.Pending);
+        var settled = Card(u.Card, "5", 300, Now.AddDays(-5), "ZARA", Id("giyim"), status: CardTransactionStatus.Settled);
+        var cancelled = Card(u.Card, "6", 300, Now.AddDays(-6), "ZARA", Id("giyim"), status: CardTransactionStatus.Cancelled);
+        var debit09 = Card(u.DebitCard, "7", 250, Now.AddDays(-1), "MIGROS 4521", Id("market"));
+        await AddAsync(grocery, installment, refund, pending, settled, cancelled, debit09);
+
+        // Listedeki satırla birebir aynı DTO (kanıt türleri dahil).
+        var list = await AllAsync(u.Client);
+        foreach (var x in list)
+        {
+            var one = (await u.Client.GetFromJsonAsync<TransactionDto>($"/transactions/{x.Kind}/{x.Id}"))!;
+            Assert.Equal(System.Text.Json.JsonSerializer.Serialize(x), System.Text.Json.JsonSerializer.Serialize(one));
+        }
+        var g = (await u.Client.GetFromJsonAsync<TransactionDto>($"/transactions/account/{grocery.Id}"))!;
+        Assert.Equal([CategoryEvidence.MerchantList, CategoryEvidence.Mcc], g.CategoryEvidence!);
+        var r = (await u.Client.GetFromJsonAsync<TransactionDto>($"/transactions/card/{refund.Id}"))!;
+        Assert.Equal(("card", installment.Id), (r.RefundOf!.Kind, r.RefundOf.Id)); // iadeden asıl alışverişe
+        Assert.Equal("2/6", (await u.Client.GetFromJsonAsync<TransactionDto>($"/transactions/card/{installment.Id}"))!.Installment!.Label);
+        Assert.True((await u.Client.GetFromJsonAsync<TransactionDto>($"/transactions/card/{pending.Id}"))!.IsProvisional);
+
+        // Listede görünmeyen satırlar (kesinleşmiş/iptal provizyon, banka kartı 09), yanlış tür ve başkasının satırı: 404.
+        foreach (var path in new[]
+                 {
+                     $"/transactions/card/{settled.Id}", $"/transactions/card/{cancelled.Id}", $"/transactions/card/{debit09.Id}",
+                     $"/transactions/card/{grocery.Id}", $"/transactions/account/{installment.Id}", $"/transactions/other/{grocery.Id}",
+                     $"/transactions/account/{Guid.NewGuid()}",
+                 })
+        {
+            var res = await u.Client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+            Assert.Contains("transaction_not_found", await res.Content.ReadAsStringAsync());
+        }
+        foreach (var x in list)
+            Assert.Equal(HttpStatusCode.NotFound, (await other.Client.GetAsync($"/transactions/{x.Kind}/{x.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync($"/transactions/account/{grocery.Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Other_users_rows_and_items_are_not_found()
     {
         var u = await UserAsync();

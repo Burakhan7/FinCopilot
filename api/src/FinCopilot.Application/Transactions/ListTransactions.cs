@@ -40,10 +40,12 @@ public sealed record TransactionRefDto(string Kind, Guid Id);
 /// <param name="IsTransfer">Transfer niteliğinde (KK ödemesi, kendi hesapları arası, kişi transferi): harcamaya girmez.</param>
 /// <param name="SpendingAmount">Harcama dağılımına giren tutar (iade eksi); girmiyorsa null.</param>
 /// <param name="SpendingAt">Dağılımda sayıldığı an (iadede orijinal alışverişin tarihi).</param>
+/// <param name="CategoryEvidence">Yalnız <c>fusion</c>'da: kararı veren kanıt türleri (<see cref="Enrichment.CategoryEvidence"/>); diğerlerinde null.</param>
 public sealed record TransactionDto(
     string Kind, Guid Id, Guid? AccountId, Guid? CardId, string BankCode, DateTimeOffset OccurredAt,
     decimal Amount, string Currency, string Direction, string? Description, string? MerchantName, string Title,
-    CategoryRefDto? Category, [property: ValuesFrom(typeof(CategorySource))] string? CategorySource, decimal? CategoryConfidence, string? CategoryReason, bool LowConfidence,
+    CategoryRefDto? Category, [property: ValuesFrom(typeof(CategorySource))] string? CategorySource, decimal? CategoryConfidence, string? CategoryReason,
+    [property: ValuesFrom(typeof(Enrichment.CategoryEvidence))] IReadOnlyList<string>? CategoryEvidence, bool LowConfidence,
     string? Mcc, bool IsTransfer, decimal? SpendingAmount, DateTimeOffset SpendingAt, bool IsProvisional,
     InstallmentDto? Installment, bool IsRefund, TransactionRefDto? RefundOf, Guid? RecurringItemId);
 
@@ -183,7 +185,8 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
             x.Kind, x.Id, x.AccountId, x.CardId, x.HhsKod, x.OccurredAt, x.Amount, x.Currency, x.Direction,
             x.DescriptionRaw, merchantName, merchantName ?? x.CounterpartyName ?? x.DescriptionRaw ?? x.IslTur ?? "İşlem",
             category is null ? null : new CategoryRefDto(category.Id, category.Slug, category.NameTr, category.Icon, category.ParentId),
-            x.CategorySource, x.CategoryConfidence, x.CategoryReason, x.CategoryLowConfidence, x.Mcc,
+            x.CategorySource, x.CategoryConfidence, x.CategoryReason, Enrichment.CategoryEvidence.Of(x.CategorySource, x.CategoryReason),
+            x.CategoryLowConfidence, x.Mcc,
             SpendingScope.IsTransferCategory(x.CategoryId),
             SpendingScope.SpendingAmountOf(x.Direction, x.RefundOfId is not null, x.CategoryId, x.Amount),
             x.SpendingAt ?? x.OccurredAt, x.IsPending, installment,
@@ -192,6 +195,25 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
     }
 
     private static readonly int RefundCategoryId = CategoryCatalog.IdOf("iade");
+}
+
+/// <param name="Kind">account / card</param>
+public sealed record GetTransactionQuery(Guid UserId, string Kind, Guid Id) : IRequest<TransactionDto>;
+
+/// <summary>
+/// Tek hareket (W4 detay; iadeden asıl alışverişe geçiş): listeyle aynı satır kümesi (<see cref="ListTransactionsHandler.Rows"/>):
+/// yalnız kullanıcının kendi satırı; banka kartı 09 satırı, kesinleşmiş ve iptal provizyon yok. Başkasının satırı ile
+/// listede görünmeyen satır ayırt edilmez (ikisi de 404).
+/// </summary>
+public sealed class GetTransactionHandler(IAppDbContext db) : IRequestHandler<GetTransactionQuery, TransactionDto>
+{
+    public async Task<TransactionDto> Handle(GetTransactionQuery r, CancellationToken ct)
+    {
+        if (r.Kind is not ("account" or "card")) throw AppProblemException.NotFound("transaction_not_found", "İşlem bulunamadı.");
+        var row = await ListTransactionsHandler.Rows(db, r.UserId).Where(x => x.Kind == r.Kind && x.Id == r.Id).FirstOrDefaultAsync(ct)
+                  ?? throw AppProblemException.NotFound("transaction_not_found", "İşlem bulunamadı.");
+        return ListTransactionsHandler.ToDto(row);
+    }
 }
 
 /// <summary>Opak imleç: base64url("occurredAt ticks|offset dk|kind|id").</summary>

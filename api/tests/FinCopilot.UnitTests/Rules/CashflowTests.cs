@@ -167,6 +167,8 @@ public class CashflowTests
         var risk = Assert.Single(r.Risks);
         // −2.000 × 6 gün × 0,0425 / 30 = 17,00 faiz + 2,55 × 2 vergi
         Assert.Equal(("kmh_risk", D("2027-01-05"), 22.10m), (risk.Kind, risk.FirstNegative, risk.KmhInterest));
+        // Limit bankadan gelmiyor: faiz "limit yeterse" diye yazılır (sayı aynı).
+        Assert.EndsWith("KMH limitin yeterse tahmini faiz 22,10 TL; yetmezse ödeme gerçekleşmeyebilir.", risk.Text);
         var step = Assert.Single(Assert.Single(r.Transfers).Steps);
         Assert.Equal((A, 2_000m, false), (step.AccountId, step.Amount, step.Transfer));
         Assert.Contains("05.01.2027'den önce Birikim hesabından 2.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);

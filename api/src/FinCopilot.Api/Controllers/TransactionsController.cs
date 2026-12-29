@@ -25,6 +25,11 @@ public sealed class TransactionsController(ISender mediator) : ControllerBase
         mediator.Send(new ListTransactionsQuery(User.GetUserId(), from, to, category, accountId, cardId, lowConfidence, uncategorized,
             q, cursor, limit), ct);
 
+    /// <summary>Tek hareket (listede görünebilen satır; yoksa 404 transaction_not_found).</summary>
+    [HttpGet("transactions/{kind}/{id:guid}")]
+    public Task<TransactionDto> Get(string kind, Guid id, CancellationToken ct) =>
+        mediator.Send(new GetTransactionQuery(User.GetUserId(), kind, id), ct);
+
     public sealed record CategoryBody(int CategoryId, bool ApplyToMerchant = false);
 
     [HttpPut("transactions/{kind}/{id:guid}/category")]
