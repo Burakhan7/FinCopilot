@@ -39,7 +39,8 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
 
         var accountRows = await SpendingScope.AccountRows(db, userId)
             .Where(t => (t.Direction == "A" || t.Direction == "B")
-                && (t.CategoryId == null || (t.CategoryId != OwnTransfer && t.CategoryId != CcPayment && t.CategoryId != Refund))
+                // D19: giden kendi hesapları arası aktarım da seri olur (own_transfer); gelen bacak girmez.
+                && (t.CategoryId == null || ((t.CategoryId != OwnTransfer || t.Direction == "B") && t.CategoryId != CcPayment && t.CategoryId != Refund))
                 && (t.IslTur == null || t.IslTur != CardPaymentRules.CcPaymentIslTur)
                 && (t.MatchSource == null || t.MatchSource != TransactionMatchSource.CardPayment)
                 && t.RefundOfTransactionId == null

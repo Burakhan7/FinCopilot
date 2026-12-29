@@ -4478,7 +4478,8 @@
           "risks",
           "transfers",
           "notes",
-          "explanation"
+          "explanation",
+          "knownRisks"
         ],
         "type": "object",
         "properties": {
@@ -4547,6 +4548,12 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "knownRisks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownRiskDto"
+            }
           }
         }
       },
@@ -5188,6 +5195,31 @@
           }
         }
       },
+      "KnownRiskDto": {
+        "required": [
+          "accountId",
+          "name",
+          "firstNegative",
+          "rescued"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "firstNegative": {
+            "type": "string",
+            "format": "date"
+          },
+          "rescued": {
+            "type": "boolean"
+          }
+        }
+      },
       "LastSyncDto": {
         "required": [
           "kind",
@@ -5334,6 +5366,7 @@
               "loan",
               "transfer_in",
               "transfer_out",
+              "own_transfer",
               "other"
             ],
             "type": "string"
@@ -5395,6 +5428,7 @@
               "loan",
               "transfer_in",
               "transfer_out",
+              "own_transfer",
               "other",
               null
             ],
@@ -5844,7 +5878,8 @@
           "amount",
           "shortfall",
           "steps",
-          "text"
+          "text",
+          "balances"
         ],
         "type": "object",
         "properties": {
@@ -5879,6 +5914,12 @@
           },
           "text": {
             "type": "string"
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferBalanceDto"
+            }
           }
         }
       },
@@ -6059,6 +6100,7 @@
               "loan",
               "transfer_in",
               "transfer_out",
+              "own_transfer",
               "other",
               null
             ],
@@ -6111,6 +6153,7 @@
               "loan",
               "transfer_in",
               "transfer_out",
+              "own_transfer",
               "other"
             ],
             "type": "string"
@@ -6515,7 +6558,10 @@
           "months",
           "riskyMonths",
           "notes",
-          "explanation"
+          "explanation",
+          "verdict",
+          "verdictReason",
+          "verdictText"
         ],
         "type": "object",
         "properties": {
@@ -6611,6 +6657,32 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "cannot",
+              "strained",
+              "already_negative",
+              "can"
+            ],
+            "type": "string"
+          },
+          "verdictReason": {
+            "enum": [
+              "card_limit",
+              "total_negative",
+              "total_earlier",
+              "account_unrescuable",
+              "account_transfer",
+              "buffer",
+              "rough_months",
+              "already_negative",
+              "none"
+            ],
+            "type": "string"
+          },
+          "verdictText": {
+            "type": "string"
           }
         }
       },
@@ -6622,7 +6694,8 @@
           "lowestBefore",
           "lowestAfter",
           "expense",
-          "risky"
+          "risky",
+          "riskyBefore"
         ],
         "type": "object",
         "properties": {
@@ -6651,6 +6724,9 @@
           },
           "risky": {
             "type": "boolean"
+          },
+          "riskyBefore": {
+            "type": "boolean"
           }
         }
       },
@@ -6661,7 +6737,8 @@
           "firstNegative",
           "dailyLimit",
           "deficit",
-          "risks"
+          "risks",
+          "knownRisks"
         ],
         "type": "object",
         "properties": {
@@ -6692,6 +6769,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AccountRiskDto"
+            }
+          },
+          "knownRisks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownRiskDto"
             }
           }
         }
@@ -7120,6 +7203,55 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "TransferBalanceDto": {
+        "required": [
+          "accountId",
+          "name",
+          "bankName",
+          "role",
+          "today",
+          "lowestWithout",
+          "lowestWithoutDate",
+          "lowestWith",
+          "lowestWithDate"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "today": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestWithout": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestWithoutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lowestWith": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowestWithDate": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

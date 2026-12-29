@@ -72,6 +72,7 @@ public static class RecurringDetector
     private static readonly int Aidat = CategoryCatalog.IdOf("aidat");
     private static readonly int Abonelik = CategoryCatalog.IdOf("abonelik");
     private static readonly int KrediOdemesi = CategoryCatalog.IdOf("kredi-odemesi");
+    private static readonly int KendiHesap = CategoryCatalog.IdOf("kendi-hesaplari-arasi");
     private static readonly HashSet<int> Bills = CategoryCatalog.All
         .Where(c => c.Slug == "fatura" || c.ParentId == CategoryCatalog.IdOf("fatura")).Select(c => c.Id).ToHashSet();
 
@@ -98,7 +99,9 @@ public static class RecurringDetector
         var hint = TypeHint(txs);
         var byPurpose = txs.Any(t => t.IslAmc is { } a && PurposeCodes.Contains(a));
         var person = hint is null && txs.Count(t => t.IsPersonTransfer) * 2 > txs.Count;
-        var min = person ? Math.Max(3, o.MinOccurrences) : byPurpose ? o.MinOccurrencesByPurpose : o.MinOccurrences;
+        // Kendi hesabına aktarım (D19) kişi transferi gibi: en az 3 işlem, yalnız haftalık/aylık, tutar tespitte değil.
+        var own = hint == RecurringTypes.OwnTransfer;
+        var min = person || own ? Math.Max(3, o.MinOccurrences) : byPurpose ? o.MinOccurrencesByPurpose : o.MinOccurrences;
         if (txs.Count < min) return null;
 
         var amounts = txs.Select(t => t.Amount).ToList();
@@ -115,7 +118,7 @@ public static class RecurringDetector
         if (band.Value is null) return null;
         var period = band.Key;
         if (intervals.Count(x => x >= band.Value[0] && x <= band.Value[1]) < o.BandShare * intervals.Count) return null;
-        if (person && !o.PersonTransferPeriods.Contains(period)) return null;
+        if ((person || own) && !o.PersonTransferPeriods.Contains(period)) return null;
 
         var type = hint ?? (person ? Transfer(last.Direction)
             : last.Kind == "card" && period == 30 && !variable ? RecurringTypes.Subscription : RecurringTypes.Other);
@@ -142,7 +145,7 @@ public static class RecurringDetector
         return new RecurringSeries
         {
             Key = last.Key,
-            Name = last.Name,
+            Name = own ? RecurringNames.OwnTransfer : last.Name,
             MerchantId = last.MerchantId,
             Type = type,
             Direction = last.Direction,
@@ -172,6 +175,7 @@ public static class RecurringDetector
         for (var i = txs.Count - 1; i >= 0; i--)
         {
             var t = txs[i];
+            if (t.CategoryId == KendiHesap && t.Direction == "B") return RecurringTypes.OwnTransfer;
             if (t.IslTur == "KREDI_ODEMESI" || t.CategoryId == KrediOdemesi) return RecurringTypes.Loan;
             if ((t.Direction == "A" && t.IslAmc == "05") || t.CategoryId == Maas) return RecurringTypes.Salary;
             if (t.CategoryId == Kira || (t.IslAmc is { } a && RentCodes.Contains(a))) return RecurringTypes.Rent;

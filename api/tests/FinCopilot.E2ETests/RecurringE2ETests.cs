@@ -1,3 +1,4 @@
+using FinCopilot.Application.Recurring;
 using FinCopilot.Domain.Consents;
 using FinCopilot.Domain.Enrichment;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,7 @@ public class RecurringE2ETests(E2EEnvironment env)
     }
 
     [Fact]
-    public async Task Students_allowance_rent_subscriptions_and_salary_are_recurring_but_own_transfers_are_not()
+    public async Task Students_allowance_rent_subscriptions_and_salary_are_recurring_and_own_transfers_stay_out_of_cash_flow()
     {
         var userId = await ConnectAsync("Ayşe Yılmaz", Ayse, "9001", "9002");
         await using var db = env.CreateDbContext();
@@ -59,7 +60,15 @@ public class RecurringE2ETests(E2EEnvironment env)
         var own = await db.Transactions.Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId)
             && t.CategoryId == CategoryCatalog.IdOf("kendi-hesaplari-arasi")).ToListAsync();
         Assert.NotEmpty(own);
-        Assert.All(own, t => Assert.Null(t.RecurringItemId));
+        // D19: gelen bacak kalem olmaz; giden bacak own_transfer kalemine bağlanır, iki bacak da bağlı hesaplarda
+        // göründüğü için kalem nakit akışına girmez (toplam değişmez).
+        Assert.All(own.Where(t => t.Direction == "A"), t => Assert.Null(t.RecurringItemId));
+        var outgoing = own.Where(t => t.Direction == "B" && t.RecurringItemId != null).ToList();
+        Assert.NotEmpty(outgoing);
+        var ownItems = items.Where(r => outgoing.Any(t => t.RecurringItemId == r.Id)).ToList();
+        Assert.All(ownItems, r => Assert.Equal((RecurringTypes.OwnTransfer, RecurringNames.OwnTransfer), (r.Type, r.Name)));
+        var hidden = await OwnTransferLegs.BothLegsVisibleAsync(db, userId, ownItems, CancellationToken.None);
+        Assert.All(ownItems, r => Assert.Contains(r.Id, hidden));
         Assert.All(items, r => Assert.Equal(RecurringStatus.Suggested, r.Status));
     }
 

@@ -99,7 +99,7 @@ internal sealed class RecurringItemConfiguration : IEntityTypeConfiguration<Recu
         b.Property(x => x.AmountTolerance).HasPrecision(5, 4);
         b.ToTable(t =>
         {
-            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','transfer_in','transfer_out','other')");
+            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','transfer_in','transfer_out','own_transfer','other')");
             t.HasCheckConstraint("ck_recurring_items_status", "status IN ('suggested','confirmed','rejected','manual')");
             t.HasCheckConstraint("ck_recurring_items_activity", "activity IN ('active','overdue','inactive')");
             t.HasCheckConstraint("ck_recurring_items_direction", "direction IN ('A','B')");

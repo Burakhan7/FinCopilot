@@ -32,7 +32,7 @@ Karar verilecekler:
 | S6 | "Geçmişteki 4 işlem de güncellenir" ön bilgisi | Kaydetmeden önce etkilenecek satır sayısı |
 | S7 | Banka onayında geri sayım | Rıza yanıtında son onay zamanı |
 | S8 | Maaş günü ve güvenlik payını değiştirme | `user_settings` için uç (`payday_day`, `safety_buffer`) |
-| S9 | Aktarım tablosunda "Aktarırsan" bakiyeleri | `/forecast` aktarımlarında aktarım sonrası bakiye; W6'da karar |
+| ~~S9~~ | ~~Aktarım tablosunda "Aktarırsan" bakiyeleri~~ | **Çözüldü (W6, 29.12.2026):** `/forecast` `transfers[].balances` (hedef ve her kaynak: bugün, aktarmazsan / aktarırsan en düşük + tarih, seçilen dönemin tam tahmini) |
 
 ## Sonraki işler
 
@@ -82,7 +82,7 @@ Karar verilecekler:
 | No | Konu | Not |
 |---|---|---|
 | S33 | KMH limiti bankadan gelmiyor | ÖHVPS hesap/bakiye yanıtında KMH limit tutarı yok (`kulKrdTtr` yalnız kullanılan). Bu yüzden "limite X kaldı" yazılamıyor; faiz metinleri "limitin yeterse" diyor (KMH, nakit akışı, uyarılar). Banka limiti verirse ya da kullanıcı girerse metin tutarla yazılır |
-| S34 | Karşı hesabı bağlı olmayan düzenli "kendi hesaplarım arası" aktarım günlük limitte ve tahminde görünmüyor | Kendi hesapları arası düzenli kaleme girmez (İP4-5); karşı hesap FinCopilot'a bağlı değilse para dışarı gidiyor gibi davranır ama ne yükümlülük ne gider sayılır. **W6'dan önce konuşulacak** (tek bacaklı kendi aktarımı → düzenli gider mi, kullanıcıya mı sorulur, D10 ile nasıl uyuşur) |
+| ~~S34~~ | ~~Karşı hesabı bağlı olmayan düzenli "kendi hesaplarım arası" aktarım günlük limitte ve tahminde görünmüyor~~ | **Çözüldü (W6, D19):** giden düzenli kendi aktarımı `own_transfer` kalemi ("Kendi hesabına aktarım"); karşı bacak bağlı bir hesapta görünmüyorsa günlük limitte, tahminde ve yükümlülüklerde gider gibi sayılır, öbür banka bağlanınca düşer, bağlantı kaldırılınca yeniden sayılır; kategori ve harcama dağılımı değişmez |
 | S35 | Dağılımda işyeri ve banka satırlarından listeye geçiş yok | `/transactions`'ta `merchant` ve `bank` filtresi yok (yalnız `category`, `accountId`, `cardId`, `q`). Satırlar tıklanmaz; kategori satırı listeye gider (slug → id). Backend filtre eklerse satırlar bağlantı olur |
 | S36 | Kategori düzeltmede yön denetimi yalnız istemcide | `PUT …/category` gider hareketine gelir kategorisini de kabul ediyor; istemci seçenekleri yöne göre süzer (gider: gider + transfer-giden; gelir: gelir + transfer-gelen; iade: gider + transfer + İade). Backend'de doğrulama kararı |
 | S37 | `updated` hedef satırı saymaz, hangi satırların değiştiği dönmez | Liste o satırları bilemez: düzeltilen satır yerinde kalır ("Bu filtreden çıktı"), diğerleri için "N hareket daha güncellendi · Listeyi yenile" şeridi; kendiliğinden yenilenmez (kaydırma yeri korunur) |
@@ -97,3 +97,12 @@ Karar verilecekler:
 | S41 | Öneri sanal kartları sessizce eliyor | `POST /cards/recommend` sanal kartı `excluded`'a yazmıyor; "Uygun olmayan kartlar" listesinde görünmez. Ek kart (`E`) limit paylaşımı da hesaba katılmıyor |
 | S42 | Ödeme için bankaya bağlantı yok | "Bankanın uygulamasından öde" metni; ÖHVPS ödeme başlatma (ÖBH) kapsam dışı |
 
+## W6'dan (29.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S43 | İki hesap da bağlıyken düzenli kendi aktarımı hesap başına tahminde yok | D19 yalnız karşı bacağı görünmeyen aktarımı sayar; iki bacak da bizdeyse toplam değişmediği için kalem tahmine girmez. Hesap başına kırılımda bu yüzden aktarım görünmez (Zeynep: her ayın 2'sinde Ege → Esnek ~11.000 TL). Kullanıcı yapabilir ama kesin değil; önleyici aktarım önerisi onu saymaz. Şimdilik çözülmüyor |
+| S44 | Simülasyonda "Kaldıramazsın" bir günlük öne çekmede de çıkar | Kural: toplam ilk kez ya da daha erken eksiye düşüyorsa `cannot`. Zaten eksiye giden kullanıcıda (Zeynep, düzenli gelir yok) orta büyüklükte bir harcama tarihi 1 gün öne çekse de "Kaldıramazsın" der (18.000 ₺ / 6 taksit: 20.02 → 19.02). Eşik (ör. en az N gün) gerekirse karar |
+| S45 | Simülasyonda kart/hesap seçimi yok | `POST /simulate/expense` `cardId`/`accountId` alıyor; ekran göndermiyor (taksitte backend İP5-3 önerisinin ilk kartını seçer, tek seferlikte toplamdan düşer). Seçim kutusu sonraya |
+| S46 | Yalnız grafikteki hesap için "eğilim" ayrımı yok | Kırmızı çubuk kuralı tam tahminden (değişken harcama dahil); risk listesi `knownRisks` ile eğilimi ayırıyor ama çubuk rengi ayırmıyor. Gerekirse "yalnız bu hızla" çubuğu ayrı ton |
+| S47 | Dar sağ sütunda aylar tablosu sıkışık | 1440'ta simülasyon sütunu ~330 px; tablo kart görünümüne yalnız `.tabloKap` kapsayıcısı 520 px'in altındaysa geçiyor, aylar tablosu dört sütunla sığıyor ama sıkışık |

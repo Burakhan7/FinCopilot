@@ -403,7 +403,7 @@ test.describe("uyarı bölümü", () => {
     await yuklendi(page);
     const u = page.getByRole("region", { name: "Şimdi ilgilen" });
     await expect(u.getByRole("alert")).toContainText("Yeni uyarı");
-    await expect(u.getByRole("alert").getByRole("link", { name: "Çözümü gör" })).toHaveAttribute("href", /^\/uyarilar#uyari-/);
+    await expect(u.getByRole("alert").getByRole("link", { name: "Çözümü gör" })).toHaveAttribute("href", "/plan"); // negative_forecast, hesabı yok (W6)
     await expect(u.locator("li")).toHaveCount(2);
     await expect(u.locator("li").nth(0)).toContainText("Eski uyarı");
     await expect(u.locator("li").nth(1)).toContainText("Bilgi uyarısı");

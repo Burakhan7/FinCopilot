@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { tarih } from "@/lib/bicim";
 import { type CizgiOlayi, type Yerlesim, cizgiYerlesimi, etiketOzeti, olayMetni } from "@/lib/bugun";
@@ -134,6 +135,22 @@ function Etiket({ e }: { e: Yerlesim["etiketler"][number] }) {
   const tum = e.olaylar.map(olayMetni);
   const gecmis = e.olaylar.every((x) => x.tur === "gecmis");
   const gelir = e.olaylar.every((x) => x.tur === "gelir");
+  // Kırmızı (karşılanmayan) ödeme Plan'a gider, ödemenin hesabı seçili (W6).
+  const hedef = e.olaylar.find((x) => x.risk && x.hedef)?.hedef ?? null;
+  const icerik = (
+    <>
+      <span aria-hidden="true">
+        <b>{o.baslik}</b>
+        {o.tutar && <span className={`${s.tutar} num`}>{o.tutar}</span>}
+        <span className={s.gun}>{o.gun}</span>
+        {o.durum && <span className={s.durum}>{o.durum}</span>}
+      </span>
+      <span className="gorunmez">
+        {tum.join("; ")}
+        {hedef && ". Çözümü gör"}
+      </span>
+    </>
+  );
   return (
     <li
       className={[s.etiket, s[e.sira], s[e.hiza], o.risk && s.etiketRisk, gecmis && s.etiketGecmis, gelir && s.etiketGelir]
@@ -145,13 +162,13 @@ function Etiket({ e }: { e: Yerlesim["etiketler"][number] }) {
       data-sira={e.sira}
       data-adet={e.olaylar.length}
     >
-      <span aria-hidden="true">
-        <b>{o.baslik}</b>
-        {o.tutar && <span className={`${s.tutar} num`}>{o.tutar}</span>}
-        <span className={s.gun}>{o.gun}</span>
-        {o.durum && <span className={s.durum}>{o.durum}</span>}
-      </span>
-      <span className="gorunmez">{tum.join("; ")}</span>
+      {hedef ? (
+        <Link href={hedef} className={s.etiketBag} data-cozum={hedef}>
+          {icerik}
+        </Link>
+      ) : (
+        icerik
+      )}
     </li>
   );
 }

@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using FinCopilot.Application.BankData;
 using FinCopilot.Application.Consents;
+using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Forecast;
+using FinCopilot.Application.Obligations;
+using FinCopilot.Application.Recurring;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Enrichment;
@@ -93,6 +96,8 @@ public class ForecastTests(ApiFactory factory)
         var f = await GetAsync<ForecastDto>(u.Client, "/forecast?days=30");
 
         Assert.Equal((Today, Today.AddDays(30), 31, 39_750m), (f.From, f.To, f.Days.Count, f.StartBalance));
+        // Düzenli gelir yok: tahminde gelecek gelir olmadığı açıkça yazılır (Zeynep)
+        Assert.Equal(GetForecastHandler.NoIncomeNote, f.Notes[0]);
         Assert.All(f.Days, d => Assert.Equal(d.Total, d.Accounts.Sum(a => a.Balance) + d.Unattributed));
         // Kesinleşmiş ekstre son ödeme gününde, ödeyen hesap bilinmiyor → dağıtılmamış.
         var closed = Assert.Single(f.Events, e => e.Kind == "card" && e.Date == Today.AddDays(5));
@@ -152,11 +157,109 @@ public class ForecastTests(ApiFactory factory)
         Assert.Contains("Kira", risk.Text);
         Assert.True(f.Days.Single(d => d.Date == risk.FirstNegative).Total > 0);
 
+        var known = Assert.Single(f.KnownRisks); // bilinen olaydan (kira), yalnız harcama hızından değil
+        Assert.Equal((u.A2, Today.AddDays(3), true), (known.AccountId, known.FirstNegative, known.Rescued));
+        // D20: bilinen olaylarla 500 − 3.000 = −2.500, güvenlik payıyla 3.500 (değişken harcama tutara girmez)
         var t = Assert.Single(f.Transfers);
-        Assert.Equal((u.A2, Today.AddDays(3), -risk.Lowest, 0m), (t.AccountId, t.Before, t.Needed, t.Shortfall));
+        Assert.Equal((u.A2, Today.AddDays(3), 3_500m, 3_500m, 0m), (t.AccountId, t.Before, t.Needed, t.Amount, t.Shortfall));
         var step = Assert.Single(t.Steps);
         Assert.Equal((u.A1, t.Amount, false), (step.AccountId, step.Amount, step.Transfer));
-        Assert.Contains($"{Today.AddDays(3):dd.MM.yyyy}'den önce", step.Text);
+        Assert.Contains($"{Today.AddDays(3):dd.MM.yyyy} tarihinden önce", step.Text);
+
+        // S9: bugün, aktarmazsan ve aktarırsan en düşük (seçilen dönemin tam tahmini), istemci hesaplamaz
+        var target = t.Balances.Single(b => b.Role == "target");
+        var lowA2 = f.Days.MinBy(d => d.Accounts.Single(a => a.AccountId == u.A2).Balance)!;
+        Assert.Equal((u.A2, 500m, risk.Lowest, lowA2.Date, risk.Lowest + 3_500m),
+            (target.AccountId, target.Today, target.LowestWithout, target.LowestWithoutDate, target.LowestWith));
+        var source = t.Balances.Single(b => b.Role == "source");
+        var lowA1 = f.Days.Min(d => d.Accounts.Single(a => a.AccountId == u.A1).Balance);
+        Assert.Equal((u.A1, 40_000m, lowA1, lowA1 - 3_500m), (source.AccountId, source.Today, source.LowestWithout, source.LowestWith));
+    }
+
+    /// <summary>Kullanıcıya ikinci bir banka bağlar; <paramref name="data"/> o bankanın verisi.</summary>
+    private async Task<Guid> ConnectBankAsync(HttpClient client, string hhsKod, FakeHhsClient.BankData data)
+    {
+        var created = await (await client.PostAsJsonAsync("/consents", new { hhsKod })).Content.ReadFromJsonAsync<CreateConsentResult>();
+        var uri = new Uri(created!.GkdUrl!);
+        var rizaNo = uri.AbsolutePath.Split('/').Last();
+        factory.Hhs.Consents[rizaNo].Data = data;
+        (await client.PostAsJsonAsync($"/consents/{created.ConsentId}/callback", new
+        {
+            rizaNo, drmKod = QueryHelpers.ParseQuery(uri.Query)["drmKod"].ToString(), yetKod = factory.Hhs.Authorize(rizaNo),
+        })).EnsureSuccessStatusCode();
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<SyncService>().BackfillAsync(created.ConsentId, default);
+        return created.ConsentId;
+    }
+
+    /// <summary>
+    /// D19: düzenli giden kendi aktarımı (A1'den her ay 11.000) karşı bacağı bağlı bir hesapta görünmüyorsa gider gibi sayılır; öbür
+    /// banka bağlanınca kendiliğinden düşer (iki kez sayılmaz), bağlantı kaldırılınca yeniden sayılır. Kategori değişmez.
+    /// </summary>
+    [Fact]
+    public async Task Regular_own_transfer_counts_only_while_its_other_leg_is_not_linked()
+    {
+        var u = await ConnectedUserAsync();
+        var next = Today.AddDays(10);
+        var legs = new[] { -90, -60, -30 }.Select(d => DateTimeOffset.UtcNow.AddDays(d).AddHours(-3)).ToList();
+        Guid itemId;
+        await using (var db = factory.CreateDbContext())
+        {
+            var item = new RecurringItem
+            {
+                Id = Guid.NewGuid(), UserId = u.UserId, Type = RecurringTypes.OwnTransfer, Name = RecurringNames.OwnTransfer, Direction = "B",
+                ExpectedAmount = 11_000m, ForecastAmount = 11_000m, PeriodDays = 30, NextExpectedDate = next, Status = RecurringStatus.Suggested,
+                Activity = RecurringActivity.Active, Source = "detected", Occurrences = 3, CounterpartyKey = "test:own",
+            };
+            itemId = item.Id;
+            db.Add(item);
+            db.AddRange(legs.Select((at, k) => new Transaction
+            {
+                Id = Guid.NewGuid(), AccountId = u.A1, IslNo = $"OWN-{k}", Amount = 11_000m, Currency = "TRY", Direction = "B", IslTur = "FAST",
+                DescriptionRaw = "HESAPLARIM ARASI", OccurredAt = at, RecurringItemId = item.Id, CategoryId = CategoryCatalog.IdOf("kendi-hesaplari-arasi"),
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        async Task<(bool InForecast, bool Event, bool Obligation, decimal Reserved)> StateAsync()
+        {
+            var f = await GetAsync<ForecastDto>(u.Client, "/forecast?days=30");
+            var o = await GetAsync<ObligationsDto>(u.Client, "/obligations?days=30");
+            var s = await GetAsync<SafeToSpendDto>(u.Client, "/safe-to-spend");
+            var r = await GetAsync<List<RecurringItemDto>>(u.Client, "/recurring");
+            return (r.Single(x => x.Id == itemId).InForecast,
+                f.Events.Any(e => e.Date == next && e.Label == RecurringNames.OwnTransfer && e.Amount == -11_000m && e.AccountId == u.A1),
+                o.Items.Any(x => x.RecurringItemId == itemId && x.Type == RecurringTypes.OwnTransfer && x.Known == 11_000m), s.Reserved);
+        }
+
+        // Tek banka: öbür bacak görünmüyor → para gördüğümüz hesaptan çıkıyor, gider gibi
+        var one = await StateAsync();
+        Assert.Equal((true, true, true), (one.InForecast, one.Event, one.Obligation));
+
+        // Öbür banka sonradan bağlanır, karşı bacaklar orada (±1 dk): kalem düşer, toplam iki kez saymaz
+        var data = new FakeHhsClient.BankData
+        {
+            Accounts = [new HhsAccount("B1", "TR560006400000112345678901", "AYSE YILMAZ", "BORNOVA", "Esnek", "TRY", "B", "VADESIZ", "Esnek Hesap", "AKTIF", DateTimeOffset.UtcNow.AddYears(-1))],
+            Balances = [new HhsBalance("B1", 2_000m, 0m, "TRY", DateTimeOffset.UtcNow.AddMinutes(-5), null, null)],
+            Transactions = new()
+            {
+                ["B1"] = legs.Select((at, k) => new HhsTransaction($"IN-{k}", $"RIN-{k}", 11_000m, "TRY", at.AddSeconds(20), "D", "A", "FAST", "99",
+                    "HESAPLARIM ARASI", null, null, null)).ToList(),
+            },
+        };
+        var second = await ConnectBankAsync(u.Client, "9002", data);
+        var both = await StateAsync();
+        Assert.Equal((false, false, false), (both.InForecast, both.Event, both.Obligation));
+        Assert.Equal(one.Reserved - 11_000m, both.Reserved);
+
+        // Bağlantı kaldırılınca öbür bacak yine görünmez → yeniden sayılır
+        Assert.Equal(HttpStatusCode.NoContent, (await u.Client.DeleteAsync($"/consents/{second}")).StatusCode);
+        Assert.Equal(one, await StateAsync());
+
+        // Kategori ve harcama dağılımı değişmez
+        await using (var db = factory.CreateDbContext())
+            Assert.All(await db.Transactions.Where(t => t.RecurringItemId == itemId).ToListAsync(),
+                t => Assert.Equal(CategoryCatalog.IdOf("kendi-hesaplari-arasi"), t.CategoryId));
     }
 
     [Fact]
@@ -188,6 +291,7 @@ public class ForecastTests(ApiFactory factory)
         var allowance = await GetAsync<SafeToSpendDto>(u.Client, "/safe-to-spend");
         Assert.Equal(("transfer_in", Today.AddDays(4), 4), (allowance.PaydaySource, allowance.Until, allowance.Days));
         Assert.Contains("Harçlık kaleminden", allowance.Explanation);
+        Assert.DoesNotContain(GetForecastHandler.NoIncomeNote, (await GetAsync<ForecastDto>(u.Client, "/forecast?days=30")).Notes);
     }
 
     [Fact]
@@ -236,6 +340,8 @@ public class ForecastTests(ApiFactory factory)
         var s = await SimulateAsync(u.Client, new { amount = 100_000m, type = "installment", installments = 6 });
         Assert.Equal(("card_limit_insufficient", (SimulationScenarioDto?)null), (s.Status, s.After));
         Assert.Contains("limit", s.Explanation);
+        Assert.Equal((SimulationVerdict.Cannot, SimulationVerdictReason.CardLimit), (s.Verdict, s.VerdictReason));
+        Assert.StartsWith("Kaldıramazsın: Kart limiti yetmiyor", s.VerdictText);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await u.Client.GetAsync("/forecast?days=45")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await u.Client.PostAsJsonAsync("/simulate/expense", new { amount = 100m, type = "weekly" })).StatusCode);

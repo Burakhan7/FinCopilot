@@ -225,35 +225,35 @@ public sealed class AlertEvaluator(
         var full = c.Project(until);
         var result = new List<AlertCandidate>();
 
-        AlertCandidate Make(string key, string subtype, bool isKnown, DateOnly first, decimal lowest, DateOnly lowestDate, string name,
+        AlertCandidate Make(string key, Guid? accountId, string subtype, bool isKnown, DateOnly first, decimal lowest, DateOnly lowestDate, string name,
             IEnumerable<PreventiveTransfer> transfers, string? text)
         {
             var title = isKnown
-                ? string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor", name, first)
-                : string.Format(Tr, "Bu hızla harcarsan {0} {1:dd.MM.yyyy}'de eksiye düşebilir", name, first);
+                ? string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor", name, first)
+                : string.Format(Tr, "Bu hızla harcarsan {0} {1:dd.MM.yyyy} tarihinde eksiye düşebilir", name, first);
             return new AlertCandidate(AlertType.NegativeForecast, key, subtype, AlertRules.Negative(isKnown, lowest, o, subtype), title, Payload(new
             {
-                subtype, firstNegative = first, lowest, lowestDate, basis = isKnown ? "known" : "trend", text,
+                subtype, accountId, firstNegative = first, lowest, lowestDate, basis = isKnown ? "known" : "trend", text,
                 transfers = transfers.Select(t => new { t.AccountId, t.Before, t.Amount, t.Shortfall, steps = t.Steps.Select(s => s.Text), t.Text }),
             }));
         }
 
         // Toplam
         if (known.FirstNegative is { } kf)
-            result.Add(Make($"{AlertType.NegativeForecast}:total", "total", true, kf, known.Lowest, known.LowestDate, "Toplam bakiyen", [], null));
+            result.Add(Make($"{AlertType.NegativeForecast}:total", null, "total", true, kf, known.Lowest, known.LowestDate, "Toplam bakiyen", [], null));
         else if (full.FirstNegative is { } ff)
-            result.Add(Make($"{AlertType.NegativeForecast}:total", "trend", false, ff, full.Lowest, full.LowestDate, "Toplam bakiyen", [], null));
+            result.Add(Make($"{AlertType.NegativeForecast}:total", null, "trend", false, ff, full.Lowest, full.LowestDate, "Toplam bakiyen", [], null));
 
         // Hesap başına (bugün zaten eksideki hesap kmh_in_use'ta)
         foreach (var a in c.Accounts.Where(a => a.Balance >= 0))
         {
             var key = $"{AlertType.NegativeForecast}:{a.Id}";
             if (known.Risks.FirstOrDefault(r => r.AccountId == a.Id) is { } kr)
-                result.Add(Make(key, kr.Kind, true, kr.FirstNegative, kr.Lowest, kr.LowestDate, a.Name,
+                result.Add(Make(key, a.Id, kr.Kind, true, kr.FirstNegative, kr.Lowest, kr.LowestDate, a.Name,
                     known.Transfers.Where(t => t.AccountId == a.Id), kr.Text));
             else if (full.Risks.FirstOrDefault(r => r.AccountId == a.Id) is { } fr)
-                result.Add(Make(key, "trend", false, fr.FirstNegative, fr.Lowest, fr.LowestDate, a.Name,
-                    full.Transfers.Where(t => t.AccountId == a.Id), fr.Text));
+                result.Add(Make(key, a.Id, "trend", false, fr.FirstNegative, fr.Lowest, fr.LowestDate, a.Name,
+                    [], fr.Text));
         }
         return result;
     }
@@ -301,7 +301,7 @@ public sealed class AlertEvaluator(
             {
                 var expected = r.NextExpectedDate!.Value;
                 result.Add(new AlertCandidate(AlertType.SalaryMissing, $"{AlertType.SalaryMissing}:{r.Id}", null,
-                    AlertRules.Salary(today, expected, o), string.Format(Tr, "{0:dd.MM.yyyy}'de beklenen maaş henüz gelmedi", expected),
+                    AlertRules.Salary(today, expected, o), string.Format(Tr, "{0:dd.MM.yyyy} tarihinde beklenen maaş henüz gelmedi", expected),
                     Payload(new { itemId = r.Id, expectedDate = expected, expectedAmount = r.ExpectedAmount, daysLate = today.DayNumber - expected.DayNumber })));
             }
         return result;

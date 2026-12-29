@@ -251,6 +251,19 @@ test.describe("düzen", () => {
     expect(e.y).toBeGreaterThan(o.y + o.height - 1);
   });
 
+  for (const [g, y] of [[1440, 900], [390, 844]] as const) {
+    test(`${g} px: başlık ilk karta yapışık değil; büyük tutarlar geniş Archivo (125%)`, async ({ page }) => {
+      await page.setViewportSize({ width: g, height: y });
+      await kartlarAc(page, { veri: ikiKart });
+      const h1 = (await page.getByRole("heading", { name: "Kartlar", level: 1 }).boundingBox())!;
+      const kart = (await yuz(page).boundingBox())!;
+      expect(kart.y - (h1.y + h1.height)).toBeGreaterThanOrEqual(16);
+      expect(await yuz(page).locator("[data-limit]").evaluate((e) => getComputedStyle(e).fontStretch)).toBe("125%");
+      await page.goto(`/kartlar/${K1}`);
+      expect(await page.locator("[data-kalan-borc]").evaluate((e) => getComputedStyle(e).fontStretch)).toBe("125%");
+    });
+  }
+
   for (const g of [360, 390]) {
     test(`${g} px'te taşma yok (uzun adlar, büyük tutarlar)`, async ({ page }) => {
       await page.setViewportSize({ width: g, height: 800 });

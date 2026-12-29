@@ -3101,6 +3101,7 @@ export interface components {
             transfers: components["schemas"]["PreventiveTransferDto"][];
             notes: string[];
             explanation: string;
+            knownRisks: components["schemas"]["KnownRiskDto"][];
         };
         GkdCallbackRequest: {
             rizaNo: string;
@@ -3298,6 +3299,14 @@ export interface components {
             fast: boolean;
             text: string;
         };
+        KnownRiskDto: {
+            /** Format: uuid */
+            accountId: string;
+            name: string;
+            /** Format: date */
+            firstNegative: string;
+            rescued: boolean;
+        };
         LastSyncDto: {
             /** @enum {string} */
             kind: "backfill" | "scheduled" | "event" | "user_refresh";
@@ -3331,7 +3340,7 @@ export interface components {
         NewRecurringBody: {
             name: string;
             /** @enum {string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other";
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other";
             /** Format: double */
             amount: number;
             /** Format: int32 */
@@ -3345,7 +3354,7 @@ export interface components {
             date: string;
             kind: string;
             /** @enum {null|string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other" | null;
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other" | null;
             label: string;
             /** Format: double */
             known: number;
@@ -3478,6 +3487,7 @@ export interface components {
             shortfall: number;
             steps: components["schemas"]["PaymentStepDto"][];
             text: string;
+            balances: components["schemas"]["TransferBalanceDto"][];
         };
         /** @description RFC 9457 hata yanıtı (application/problem+json). */
         ProblemDetails: {
@@ -3525,13 +3535,13 @@ export interface components {
             expectedAmount: null | number;
             name: null | string;
             /** @enum {null|string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other" | null;
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other" | null;
         };
         RecurringItemDto: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "other";
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other";
             name: string;
             direction: string;
             /** Format: double */
@@ -3663,6 +3673,11 @@ export interface components {
             riskyMonths: string[];
             notes: string[];
             explanation: string;
+            /** @enum {string} */
+            verdict: "cannot" | "strained" | "already_negative" | "can";
+            /** @enum {string} */
+            verdictReason: "card_limit" | "total_negative" | "total_earlier" | "account_unrescuable" | "account_transfer" | "buffer" | "rough_months" | "already_negative" | "none";
+            verdictText: string;
         };
         SimulationMonthDto: {
             /** Format: int32 */
@@ -3677,6 +3692,7 @@ export interface components {
             /** Format: double */
             expense: number;
             risky: boolean;
+            riskyBefore: boolean;
         };
         SimulationScenarioDto: {
             /** Format: double */
@@ -3690,6 +3706,7 @@ export interface components {
             /** Format: double */
             deficit: number;
             risks: components["schemas"]["AccountRiskDto"][];
+            knownRisks: components["schemas"]["KnownRiskDto"][];
         };
         SpendingBreakdownDto: {
             /** Format: date */
@@ -3797,6 +3814,23 @@ export interface components {
             kind: string;
             /** Format: uuid */
             id: string;
+        };
+        TransferBalanceDto: {
+            /** Format: uuid */
+            accountId: string;
+            name: string;
+            bankName: string;
+            role: string;
+            /** Format: double */
+            today: number;
+            /** Format: double */
+            lowestWithout: number;
+            /** Format: date */
+            lowestWithoutDate: string;
+            /** Format: double */
+            lowestWith: number;
+            /** Format: date */
+            lowestWithDate: string;
         };
         UnlockCommand: {
             refreshToken: string;

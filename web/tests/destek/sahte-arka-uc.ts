@@ -152,6 +152,23 @@ export interface SahteBugun {
   oneri: (g: { amount: number; date: string | null; installments: number | null }) => Record<string, unknown>;
   /** Öneri yanıt gecikmesi tutara göre (geç gelen yanıt testi). */
   oneriGecikmesi: (amount: number) => number;
+  /** GET /forecast?days= tam yanıtı (ForecastDto, W6); null → boş tahmin + `olaylar`. */
+  tahmin: ((gun: number) => Record<string, unknown>) | null;
+  /** GET /kmh (KmhOverviewDto). */
+  kmh: Record<string, unknown>;
+  /** POST /simulate/expense: gövdeden yanıt (SimulationDto); doğrulama uçta. */
+  simulasyon: (g: SimGovdesi) => Record<string, unknown>;
+  /** POST /simulate/expense gövdeleri (sıra). */
+  simIstekleri: SimGovdesi[];
+}
+
+export interface SimGovdesi {
+  amount: number;
+  type: string;
+  installments: number | null;
+  startDate: string | null;
+  cardId: string | null;
+  accountId: string | null;
 }
 
 export interface KategoriDugumu {
@@ -293,6 +310,20 @@ export function bugunVarsayilan(): SahteBugun {
       explanation: "Uygun kredi kartı yok: kartlar gecikmede ya da kalan limit yetmiyor.",
     }),
     oneriGecikmesi: () => 0,
+    tahmin: null,
+    kmh: {
+      inKmh: [], pastUse: [], paidTotal: 0, paidIncludesEstimate: false, parametersApproximate: false,
+      formula: "Gün sonu eksi bakiye × aylık oran / 30 × gün; üstüne faizin %15'i BSMV ve %15'i KKDF.",
+    },
+    simulasyon: (g) => ({
+      status: "ok", type: g.type, amount: g.amount, installments: g.installments, startDate: g.startDate ?? bugun, card: null, cardReason: null,
+      payments: [{ date: g.startDate ?? bugun, accountId: null, amount: -g.amount, kind: "simulated", label: "Simülasyon: tek seferlik harcama", estimated: 0 }],
+      before: { lowest: 20_000, lowestDate: gunSonra(bugun, 9), firstNegative: null, dailyLimit: 1_725, deficit: 0, risks: [], knownRisks: [] },
+      after: { lowest: 20_000 - g.amount, lowestDate: gunSonra(bugun, 9), firstNegative: null, dailyLimit: 1_600, deficit: 0, risks: [], knownRisks: [] },
+      lowestChange: -g.amount, months: [], riskyMonths: [], notes: [], explanation: "Harcama sonrası en düşük bakiye.",
+      verdict: "can", verdictReason: "none", verdictText: "Kaldırırsın: tahmin boyunca bakiyen güvenlik payının (1.000,00 TL) üstünde kalıyor.",
+    }),
+    simIstekleri: [],
   };
 }
 
@@ -822,10 +853,11 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         if (salt === "/forecast") {
           const gun = Number(sorgu.get("days") ?? 30);
           if (![30, 60, 90].includes(gun)) return dogrulama(r, "Days", "'Days' 30, 60 ya da 90 olmalı.");
+          if (b.tahmin) return yaz(r, 200, b.tahmin(gun));
           const to = gunSonra(b.bugun, gun);
           return yaz(r, 200, {
             from: b.bugun, to, startBalance: 0, accounts: [], days: [], lowest: 0, lowestDate: b.bugun, firstNegative: null,
-            risks: [], transfers: [], notes: [], explanation: "",
+            risks: [], transfers: [], notes: [], explanation: "", knownRisks: [],
             events: b.olaylar.filter((e) => String(e.date) >= b.bugun && String(e.date) <= to),
           });
         }
@@ -877,6 +909,27 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           }, b.esitleme.sureMs);
         }
         return yaz(r, 202, { queued: k.map((c) => c.id), skipped: [] });
+      }
+      case "GET /kmh": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        return yaz(r, 200, durum.bugun.kmh);
+      }
+      case "POST /simulate/expense": {
+        if (!kimlik(q)) return yetkisiz(r);
+        // SimulateExpenseValidator + handler: 0 < tutar ≤ 100.000.000, tür, taksit 1–36 yalnız taksitte, tarih bugün..bugün+365.
+        const gv = g as unknown as SimGovdesi;
+        const b = durum.bugun;
+        b.simIstekleri.push(gv);
+        if (!(gv.amount > 0) || gv.amount > 100_000_000) return dogrulama(r, "Amount", "'Amount' 0 ile 100.000.000 arasında olmalı.");
+        if (!["one_off", "monthly", "installment"].includes(gv.type)) return dogrulama(r, "Type", "type one_off, monthly ya da installment olmalı.");
+        if (gv.type === "installment" && (gv.installments == null || gv.installments < 1 || gv.installments > 36))
+          return dogrulama(r, "Installments", "'Installments' 1 ile 36 arasında olmalı.");
+        if (gv.type !== "installment" && gv.installments != null) return dogrulama(r, "Installments", "installments yalnız taksitte.");
+        if (gv.startDate && (gv.startDate < b.bugun || gv.startDate > gunSonra(b.bugun, 365)))
+          return problem(r, 400, "invalid_date", "Başlangıç tarihi bugün ile bir yıl sonrası arasında olmalı.");
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        return yaz(r, 200, b.simulasyon(gv));
       }
       case "GET /cards/cycles": {
         if (!kimlik(q)) return yetkisiz(r);

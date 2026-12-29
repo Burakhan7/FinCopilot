@@ -240,9 +240,13 @@ public sealed record PaymentPlanDto(
 /// <summary>Kartın ödeme planı; kart kullanıcının değilse null (404).</summary>
 public sealed record GetCardPaymentPlanQuery(Guid UserId, Guid CardId) : IRequest<PaymentPlanDto?>;
 
-public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock)
+public sealed partial class GetCardPaymentPlanHandler(
+    IAppDbContext db, IFinancialParameterProvider parameters, TimeProvider clock, IOptions<CardsOptions> cardsOptions,
+    IOptions<Forecast.ForecastOptions> forecastOptions)
     : IRequestHandler<GetCardPaymentPlanQuery, PaymentPlanDto?>
 {
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+
     public async Task<PaymentPlanDto?> Handle(GetCardPaymentPlanQuery request, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(TurkeyTime.StartOfDay(clock.GetUtcNow()).DateTime);
@@ -271,6 +275,9 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
         var plan = CardPaymentPlanner.Plan(new PaymentPlanInput(
             card.Card.HhsKod, card.BankName, s.StatementDate, cycle.NextStatementDate, due, s.PeriodDebt, card.RemainingDebt,
             card.RemainingMinPayment, buffer, unattributed, accounts, today), p);
+        if (plan.Status == PaymentPlanStatus.Full
+            && await ViaCardBankAsync(request.UserId, card, accounts, due, buffer, today, p, plan, ct) is { } via)
+            plan = via;
 
         return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, s.StatementDate, s.DueDate, s.PeriodDebt,
             card.RemainingDebt, cycle.MinPayment, card.RemainingMinPayment, card.Overdue,
@@ -279,6 +286,50 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
             card.RemainingDebt > 0 && card.InterestIfMinPaid is { } i ? InterestEstimateDto.Of(i) : null,
             plan.Interest is { } pi ? InterestEstimateDto.Of(pi) : null, plan.LateInterest, buffer,
             notes.Concat(plan.Notes).ToList(), plan.Explanation, card.NextStatementDate, card.OpenKnown);
+    }
+}
+
+public sealed partial class GetCardPaymentPlanHandler
+{
+    /// <summary>
+    /// D20 (2A): tamamı bugünkü bakiyelerle ödenebiliyorsa ve kartın bankasında bir hesap varsa (önce kartı ödeyen hesap, yoksa o bankadaki
+    /// en büyük bakiyeli hesap) eksik o hesaba tek aktarım kuralıyla aktarılır, kart oradan ödenir; tutar uyarı ve nakit akışıyla aynı.
+    /// Hesap şu an KMH'deyse (aktarılan para önce KMH'yi kapatır), kartı ödeyen hesap başka bankadaysa, o bankada hesap yoksa ya da
+    /// kural eksiyi kapatamıyorsa null: doğrudan ödeme planı kalır.
+    /// </summary>
+    private async Task<PaymentPlan?> ViaCardBankAsync(Guid userId, CardState card, List<SourceAccount> sources, DateOnly due,
+        decimal buffer, DateOnly today, FinancialParameters p, PaymentPlan plan, CancellationToken ct)
+    {
+        var c = await Forecast.CashflowData.LoadAsync(db, userId, today, p, cardsOptions.Value, forecastOptions.Value, ct);
+        var payers = await AccountSources.CardPayersAsync(db, [card.Card.Id], ct);
+        CashAccount? target;
+        if (payers.TryGetValue(card.Card.Id, out var payerId) && c.Accounts.FirstOrDefault(a => a.Id == payerId) is { } payer)
+            target = payer.HhsKod == card.Card.HhsKod ? payer : null;
+        else
+            target = c.Accounts.Where(a => a.HhsKod == card.Card.HhsKod).OrderByDescending(a => a.Balance).FirstOrDefault();
+        if (target is null) return null;
+        if (target.Balance < 0 || sources.FirstOrDefault(a => a.AccountId == target.Id) is { KmhUsed: > 0 }) return null;
+
+        // Bu kartın ödemeleri hedeften (kartı son ödeyen hesap bilinmese de).
+        var events = c.KnownEvents(due.AddDays(PreventiveTransferRule.SourceWindowDays))
+            .Select(e => e.SourceId == card.Card.Id && e.Kind == "card" ? e with { AccountId = target.Id } : e).ToList();
+        var input = new CashflowInput(today, due, c.Accounts.Select(a => a with { VariableDaily = 0 }).ToList(), events, buffer, p);
+        var rule = PreventiveTransferRule.Plan(input, due, new HashSet<Guid> { target.Id });
+        if (rule.Transfers.Any(t => t.Shortfall > 0) || rule.KnownRisks.Any(r => !r.Rescued)) return null;
+
+        var debt = card.RemainingDebt;
+        var moved = rule.Transfers.Sum(t => t.Amount);
+        var steps = rule.Transfers.SelectMany(t => t.Steps).ToList();
+        steps.Add(new PaymentStep(target.Id, target.Name, target.BankName, debt, false,
+            string.Format(Tr, "{0} {1} hesabından {2:N2} TL kart borcunu öde.", target.BankName, target.Name, debt)));
+        var explanation = moved > 0
+            ? string.Format(Tr, "{0:N2} TL kart borcu {1} {2} hesabından ödenir: önce {3:N2} TL aktar, {4}",
+                debt, target.BankName, target.Name, moved, rule.Transfers.All(t => t.Amount >= t.Needed)
+                    ? string.Format(Tr, "ödemeden sonra hesapta güvenlik payı ({0:N2} TL) kalır.", buffer)
+                    : "hesap eksiye düşmez; başka hesaplarındaki para güvenlik payının tamamına yetmiyor.")
+            : string.Format(Tr, "{0:N2} TL kart borcu {1} {2} hesabından son ödeme günü {3:dd.MM.yyyy} tarihine kadar ödenebilir; güvenli tampon ({4:N2} TL) korunur.",
+                debt, target.BankName, target.Name, due, buffer);
+        return plan with { Steps = steps, Explanation = explanation };
     }
 }
 
@@ -308,6 +359,8 @@ internal static class AccountSources
 
         var items = (await db.RecurringItems.AsNoTracking().Where(r => r.UserId == userId && r.NextExpectedDate != null).ToListAsync(ct))
             .Where(RecurringForecast.Includes).ToList();
+        var bothLegs = await OwnTransferLegs.BothLegsVisibleAsync(db, userId, items, ct);
+        items = items.Where(r => !bothLegs.Contains(r.Id)).ToList();
         var itemIds = items.Select(r => r.Id).ToList();
         // Kalemin hesabı: bağlı en son hesap hareketi. Yalnız kart satırına bağlı kalem kartın ödemesine girer, hesaptan düşülmez.
         var (itemAccount, onCard) = await ItemAccountsAsync(db, itemIds, ct);

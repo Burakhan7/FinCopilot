@@ -53,7 +53,7 @@ test("tam ödeme: kalan borç, adımlar sırayla, bankadan ödenir (düğme yok)
 
 test("tam ödeme başka bankadan aktarımla: başlık söyler, adım Aktarım etiketli", async ({ page }) => {
   await ekstreAc(page, {
-    steps: [adim("Ege Bank Vadesiz hesabından 29.999,39 TL'yi FAST ile Marmara Bank'na aktar (ya da başka banka kartı ödemesiyle öde).", true)],
+    steps: [adim("Ege Bank Vadesiz hesabından 29.999,39 TL'yi FAST ile Marmara Bank hesabına aktar (ya da başka banka kartı ödemesiyle öde).", true)],
   });
   await expect(hal(page).getByRole("heading")).toHaveText("Aktarımla tamamını ödeyebilirsin");
   await expect(page.locator("[data-aktarim]")).toContainText("Aktarım");

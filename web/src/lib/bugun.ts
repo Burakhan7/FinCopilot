@@ -137,6 +137,8 @@ export interface CizgiOlayi {
   durum: string | null;
   /** Backend'in tam notu (title ve ekran okuyucu metninde; görünen kısa etiket durum). */
   not?: string | null;
+  /** Riskli ödemenin çözümü (W6): Plan, ödemenin hesabı seçili. */
+  hedef?: string | null;
 }
 
 export interface CizgiIsareti {
@@ -310,6 +312,7 @@ export function yukumlulukOlayi(o: Yukumluluk, i: number): CizgiOlayi {
     risk: k.risk,
     durum: k.metin ?? o.note ?? null,
     not: k.metin ? (o.note ?? null) : null,
+    hedef: k.risk ? (o.accountId ? `/plan?hesap=${o.accountId}` : "/plan") : null,
   };
 }
 

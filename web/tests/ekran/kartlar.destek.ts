@@ -28,7 +28,7 @@ export function plan(o: Record<string, unknown> = {}): Record<string, unknown> {
     shortfall: 0, remainingAfter: 0, payFrom: bugun(),
     steps: [{ accountId: "a1", accountName: "Vadesiz", bankName: "Marmara Bank", amount: 8240, transfer: false, text: "Marmara Bank Vadesiz hesabından 8.240,00 TL öde." }],
     interestIfMinPaid: dongu().interestIfMinPaid, interest: null, lateInterest: null, safetyBuffer: 1000,
-    notes: ["Değişken harcamalar (market, yemek vb.) henüz düşülmedi; tahmin hazır olunca eklenecek.", "KMH ve nakit avans önerilmez: KMH faizi aylık %4,25 (vergiler hariç), kart akdi faizi %3,25–4,25."],
+    notes: ["Market gibi günlük harcamalar bu plana dahil değil.", "KMH ve nakit avans önerilmez: KMH faizi aylık %4,25 (vergiler hariç), kart akdi faizi %3,25–4,25."],
     explanation: "8.240,00 TL borç 1 hesaptan son ödeme günü kadar ödenebilir; güvenli tampon (1.000,00 TL) korunur.",
     nextStatementDate: gun(21), openPeriodKnown: 4160, ...o,
   };

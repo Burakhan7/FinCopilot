@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using FinCopilot.Application.Alerts;
+using FinCopilot.Application.Forecast;
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Cards;
 using FinCopilot.Application.Consents;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Outputs;
 using FinCopilot.Domain.Rules;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -171,6 +175,89 @@ public class CardAdviceTests(ApiFactory factory)
         Assert.Equal((PaymentPlanStatus.FullAfterIncome, "info", Today.AddDays(2)), (salary.Status, salary.Severity, salary.PayFrom));
         Assert.Equal(27_182.54m, Assert.Single(salary.Steps).Amount);
         Assert.Contains("Maaş", salary.Explanation);
+    }
+
+    /// <summary>Kartı <paramref name="payerRef"/> hesabının son ödediğini kaydeder (eşleşmiş KK ödemesi, önceki dönemde).</summary>
+    private async Task<Guid> SetPayerAsync(Guid userId, Guid cardId, string payerRef)
+    {
+        await using var db = factory.CreateDbContext();
+        var account = await db.Accounts.SingleAsync(a => a.UserId == userId && a.HspRef == payerRef);
+        var at = DateTimeOffset.UtcNow.AddDays(-40);
+        var tx = new Transaction
+        {
+            Id = Guid.NewGuid(), AccountId = account.Id, IslNo = "KK-" + Guid.NewGuid().ToString("N")[..8], Amount = 5_000m, Currency = "TRY",
+            Direction = "B", IslTur = "KK_ODEMESI", DescriptionRaw = "KREDI KARTI ODEMESI", OccurredAt = at,
+            CategoryId = CategoryCatalog.IdOf("kredi-karti-odemesi"),
+        };
+        db.Add(tx);
+        db.Add(new CardTransaction
+        {
+            Id = Guid.NewGuid(), CardId = cardId, IslemNo = "P-" + Guid.NewGuid().ToString("N")[..8], Amount = 5_000m, Currency = "TRY",
+            Direction = "A", DescriptionRaw = "ODEME", OccurredAt = at, MatchedTransactionId = tx.Id,
+        });
+        await db.SaveChangesAsync();
+        return account.Id;
+    }
+
+    /// <summary>
+    /// D20 (1e): uyarı, /forecast (30, 60, 90) ve ödeme planı aynı aktarım tutarını verir. Kartı ödeyen A3 2.000 TL, son ödemede 27.182,54:
+    /// bilinen olaylarla −25.182,54, güvenlik payıyla 26.182,54 A1'den (aynı banka) A3'e; kart A3'ten ödenir.
+    /// </summary>
+    [Fact]
+    public async Task Alert_forecast_and_payment_plan_give_the_same_transfer_amount()
+    {
+        var (client, userId, cardId) = await ConnectedUserAsync(edit: d =>
+        {
+            d.Accounts.Add(new HhsAccount("A3", "TR120006100519786457841399", "AYSE YILMAZ", "KADIKOY", "Esnek", "TRY", "B", "VADESIZ",
+                "Esnek Hesap", "AKTIF", DateTimeOffset.UtcNow.AddYears(-2)));
+            d.Balances.Clear();
+            d.Balances.AddRange([
+                new HhsBalance("A1", 60_000m, 0m, "TRY", DateTimeOffset.UtcNow.AddMinutes(-5), null, null),
+                new HhsBalance("A2", 3_000m, 0m, "TRY", DateTimeOffset.UtcNow.AddMinutes(-5), 250m, "0"),
+                new HhsBalance("A3", 2_000m, 0m, "TRY", DateTimeOffset.UtcNow.AddMinutes(-5), null, null),
+            ]);
+            d.Transactions["A3"] = [];
+        });
+        var a3 = await SetPayerAsync(userId, cardId, "A3");
+        const decimal expected = 26_182.54m;
+        var due = Today.AddDays(5);
+
+        var plan = (await client.GetFromJsonAsync<PaymentPlanDto>($"/cards/{cardId}/payment-plan"))!;
+        Assert.Equal(PaymentPlanStatus.Full, plan.Status);
+        Assert.Equal([expected, 27_182.54m], plan.Steps.Select(x => x.Amount));
+        Assert.Equal((false, a3), (plan.Steps[0].AccountId == a3, plan.Steps[^1].AccountId));
+        Assert.Contains("kart borcunu öde", plan.Steps[^1].Text);
+
+        foreach (var days in new[] { 30, 60, 90 })
+        {
+            var f = (await client.GetFromJsonAsync<ForecastDto>($"/forecast?days={days}"))!;
+            var t = f.Transfers.First(x => x.AccountId == a3);
+            Assert.Equal((due, expected, 0m), (t.Before, t.Amount, t.Shortfall));
+        }
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<AlertEvaluator>().RunAsync(userId, default);
+        await using var db = factory.CreateDbContext();
+        var alert = await db.Alerts.SingleAsync(a => a.UserId == userId && a.GroupKey == $"{AlertType.NegativeForecast}:{a3}" && a.ResolvedAt == null);
+        using var payload = JsonDocument.Parse(alert.Payload!);
+        Assert.Equal(a3, payload.RootElement.GetProperty("accountId").GetGuid());
+        var transfer = Assert.Single(payload.RootElement.GetProperty("transfers").EnumerateArray());
+        Assert.Equal(expected, transfer.GetProperty("amount").GetDecimal());
+    }
+
+    /// <summary>D20 (1d): kartın bankasındaki ödeyen hesap şu an KMH'de → aktarılan para önce KMH'yi kapatır; doğrudan ödeme önerisi kalır.</summary>
+    [Fact]
+    public async Task Payer_in_kmh_keeps_the_direct_payment_plan()
+    {
+        var (client, userId, cardId) = await ConnectedUserAsync(edit: d =>
+            d.Balances[0] = d.Balances[0] with { BkyTtr = 60_000m });
+        await SetPayerAsync(userId, cardId, "A2");
+
+        var plan = (await client.GetFromJsonAsync<PaymentPlanDto>($"/cards/{cardId}/payment-plan"))!;
+        Assert.Equal(PaymentPlanStatus.Full, plan.Status);
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal(("Vadesiz TL", 27_182.54m), (step.AccountName, step.Amount));
+        Assert.DoesNotContain("kart borcunu öde", step.Text);
     }
 
     [Fact]

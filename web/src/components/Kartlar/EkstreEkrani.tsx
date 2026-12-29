@@ -27,7 +27,7 @@ export function EkstreEkrani({ id }: { id: string }) {
     return (
       <>
         <Geri />
-        <h1 className="baslik1">Ekstre</h1>
+        <h1 className={`baslik1 ${s.sayfaBasligi}`}>Ekstre</h1>
         <BosHal
           baslik="Bu kart bulunamadı"
           metin="Kart bağlantısı kaldırılmış ya da bu kart sana ait değil."
@@ -39,7 +39,7 @@ export function EkstreEkrani({ id }: { id: string }) {
     return (
       <>
         <Geri />
-        <h1 className="baslik1">Ekstre</h1>
+        <h1 className={`baslik1 ${s.sayfaBasligi}`}>Ekstre</h1>
         <HataHal baslik="Ödeme planı alınamadı." tekrar={() => void plan.refetch()} />
       </>
     );
@@ -47,7 +47,7 @@ export function EkstreEkrani({ id }: { id: string }) {
     return (
       <>
         <Geri />
-        <h1 className="baslik1">{d ? `${d.cardName} ekstresi` : "Ekstre"}</h1>
+        <h1 className={`baslik1 ${s.sayfaBasligi}`}>{d ? `${d.cardName} ekstresi` : "Ekstre"}</h1>
         <Iskelet satir={6} etiket="Ödeme planı yükleniyor" />
       </>
     );
@@ -62,7 +62,7 @@ export function EkstreEkrani({ id }: { id: string }) {
   return (
     <div className={s.ekstre} data-plan={p.status}>
       <Geri />
-      <h1 className="baslik1">{p.cardName} ekstresi</h1>
+      <h1 className={`baslik1 ${s.sayfaBasligi}`}>{p.cardName} ekstresi</h1>
       <p className="ikincil">
         {p.bankName}
         {p.sonNo && <> ••&nbsp;{p.sonNo}</>}
@@ -77,7 +77,7 @@ export function EkstreEkrani({ id }: { id: string }) {
 
       {p.statementDate && (
         <>
-          <p className={`${s.buyukTutar} num`} style={{ "--n": tutarMetni.length } as React.CSSProperties} data-kalan-borc="">
+          <p className={`${s.buyukTutar} buyuk-tutar`} style={{ "--n": tutarMetni.length } as React.CSSProperties} data-kalan-borc="">
             {tutarMetni}
           </p>
           <p className="ikincil">

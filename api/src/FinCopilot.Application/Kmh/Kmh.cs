@@ -183,7 +183,7 @@ public sealed class GetKmhHandler(
                 if (firstDataDay is not { } fd || from >= fd)
                     return (KmhCalculator.Estimate(eod, from, to, p, Approx(from, to)), null);
                 var start = fd > to ? to : fd;
-                var note = string.Format(Tr, "Verimiz {0:dd.MM.yyyy}'de başlıyor; dönemin ilk {1} günü bilinmiyor, tahmin o günden itibaren.",
+                var note = string.Format(Tr, "Verimiz {0:dd.MM.yyyy} tarihinde başlıyor; dönemin ilk {1} günü bilinmiyor, tahmin o günden itibaren.",
                     fd, fd.DayNumber - from.DayNumber);
                 return (KmhCalculator.Estimate(eod, start, to, p, approximate: true), note);
             }
@@ -213,7 +213,7 @@ public sealed class GetKmhHandler(
                 mismatches.Count, mismatches.Max(m => Math.Abs(m.Difference)));
             var explanation = current.NegativeDays == 0
                 ? "Bu dönemde gün sonunda eksi bakiye yok; KMH faizi işlemiyor."
-                : string.Format(Tr, "{0:dd.MM.yyyy}'den bu yana {1} gün gün sonunda eksi bakiye (ortalama {2:N2} TL); tahmini faiz {3:N2} TL, vergilerle {4:N2} TL.",
+                : string.Format(Tr, "{0:dd.MM.yyyy} tarihinden bu yana {1} gün gün sonunda eksi bakiye (ortalama {2:N2} TL); tahmini faiz {3:N2} TL, vergilerle {4:N2} TL.",
                     current.From, current.NegativeDays, current.AverageNegative, current.Interest, current.Total);
             // Ödenen faiz: bankanın faiz satırları (son 12 ay); hesapta hiç faiz satırı yoksa aynı süre için gün sonu tahmini.
             var paidFrom = today.AddMonths(-o.HistoryMonths).AddDays(1);
