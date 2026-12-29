@@ -163,14 +163,32 @@ public sealed record AccountRisk(
     Guid AccountId, string Name, string BankName, string Kind, DateOnly FirstNegative, decimal Lowest, DateOnly LowestDate,
     decimal KmhInterest, IReadOnlyList<CashEvent> Triggers, string Text);
 
-/// <summary>Hesap eksiye düşmeden önce başka hesaptan aktarım (İP5-4 mantığı: tampon toplamdan bir kez, önce aynı banka).</summary>
+/// <summary>
+/// Aktarımda bir hesabın bakiyeleri (S9): bugün, aktarmazsan ve aktarırsan projeksiyonun (seçilen dönemin tahmini) en düşüğü.
+/// "Aktarırsan" önerilen aktarımların hepsinin bugün yapıldığı varsayımıyla.
+/// </summary>
+/// <param name="Role"><c>target</c> (aktarılan hesap) ya da <c>source</c>.</param>
+public sealed record TransferBalance(
+    Guid AccountId, string Name, string BankName, string Role, decimal Today, decimal LowestWithout, DateOnly LowestWithoutDate,
+    decimal LowestWith, DateOnly LowestWithDate);
+
+/// <summary>Hesap eksiye düşmeden önce başka hesaptan aktarım (D20, <see cref="PreventiveTransferRule"/>).</summary>
+/// <param name="Before">D günü: hedefin bilinen olaylarla eksiye düştüğü ilk gün; aktarım bundan önce yapılır.</param>
+/// <param name="Needed">Eksiyi kapatıp hedefte güvenlik payını bırakmak için gereken (güvenlik payı − D'ye kadar en düşük bakiye).</param>
+/// <param name="Amount">Önerilen aktarım (kaynak kapasitesi yetmezse daha az; önce eksi kapatılır, kalan kapasite kadar pay).</param>
+/// <param name="Shortfall">Aktarımdan sonra da 0'ın altında kalan kısım (güvenlik payı eksikliği sayılmaz).</param>
+/// <param name="Balances">S9: hedef ve kaynakların bugünkü, aktarmazsan ve aktarırsan en düşük bakiyeleri.</param>
 public sealed record PreventiveTransfer(
     Guid AccountId, string AccountName, DateOnly Before, decimal Needed, decimal Amount, decimal Shortfall, IReadOnlyList<PaymentStep> Steps,
-    string Text);
+    string Text, IReadOnlyList<TransferBalance>? Balances = null);
+
+/// <summary>Bilinen olaylarla eksiye düşen hesap (D20) ve aktarımla kurtarılıp kurtarılamadığı.</summary>
+/// <param name="Rescued">Önerilen aktarımlarla ufuk içinde 0'ın altında kalan kısım yok.</param>
+public sealed record KnownRisk(Guid AccountId, string Name, DateOnly FirstNegative, bool Rescued);
 
 public sealed record CashflowResult(
     IReadOnlyList<CashDay> Days, decimal Lowest, DateOnly LowestDate, DateOnly? FirstNegative, IReadOnlyList<AccountRisk> Risks,
-    IReadOnlyList<PreventiveTransfer> Transfers);
+    IReadOnlyList<PreventiveTransfer> Transfers, IReadOnlyList<KnownRisk>? KnownRisks = null);
 
 /// <summary>
 /// Günlük bakiye projeksiyonu (İP5-5): bugün = güncel bakiye + bugünkü olaylar; değişken harcama yarından itibaren her gün
@@ -229,56 +247,157 @@ public static class CashflowProjector
                         a.Name, neg.Date, cause)));
         }
 
-        return new CashflowResult(days, lowest.Total, lowest.Date, firstNegative, risks, Transfers(i, days, risks));
+        var plan = PreventiveTransferRule.Plan(i, i.Until);
+        var transfers = WithBalances(i, days, plan.Transfers);
+        return new CashflowResult(days, lowest.Total, lowest.Date, firstNegative, risks, transfers, plan.KnownRisks);
     }
 
-    /// <summary>Toplam artıdayken eksiye düşen hesaba, eksiye düşmeyen hesapların ufuk boyunca en düşük bakiyesinden aktarım.</summary>
-    private static List<PreventiveTransfer> Transfers(CashflowInput i, List<CashDay> days, List<AccountRisk> risks)
+    /// <summary>S9: aktarımlardaki hesapların bu projeksiyondaki (seçilen dönem) en düşük bakiyeleri, aktarmazsan ve hepsini bugün yaparsan.</summary>
+    private static List<PreventiveTransfer> WithBalances(CashflowInput i, List<CashDay> days, IReadOnlyList<PreventiveTransfer> transfers)
     {
-        var result = new List<PreventiveTransfer>();
-        var risky = risks.Select(r => r.AccountId).ToHashSet();
-        var free = i.Accounts.Where(a => !risky.Contains(a.Id))
-            .ToDictionary(a => a.Id, a => Math.Max(0, days.Min(x => x.Accounts[a.Id])));
-        foreach (var r in risks.OrderBy(r => r.FirstNegative))
+        if (transfers.Count == 0) return [];
+        var offset = new Dictionary<Guid, decimal>();
+        foreach (var t in transfers)
         {
-            if (days.First(x => x.Date == r.FirstNegative).Total < 0) continue;
-            var target = i.Accounts.First(a => a.Id == r.AccountId);
-            var needed = Money(-r.Lowest);
-            // Tampon kaynakların toplamından bir kez ayrılır (en büyükten başlayarak); her aktarımda güncel fazladan yeniden düşülür.
-            var caps = new List<(CashAccount Account, decimal Free)>();
-            var reserve = i.SafetyBuffer;
-            foreach (var (id, f) in free.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value))
-            {
-                var take = Math.Min(reserve, f);
-                reserve -= take;
-                if (f - take > 0) caps.Add((i.Accounts.First(a => a.Id == id), f - take));
-            }
+            offset[t.AccountId] = offset.GetValueOrDefault(t.AccountId) + t.Amount;
+            foreach (var st in t.Steps) offset[st.AccountId] = offset.GetValueOrDefault(st.AccountId) - st.Amount;
+        }
+        TransferBalance Of(Guid id, string role)
+        {
+            var a = i.Accounts.First(x => x.Id == id);
+            var without = days.MinBy(d => d.Accounts[id])!;
+            var with = days.MinBy(d => d.Accounts[id] + offset.GetValueOrDefault(id))!;
+            return new TransferBalance(id, a.Name, a.BankName, role, a.Balance, without.Accounts[id], without.Date,
+                Money(with.Accounts[id] + offset.GetValueOrDefault(id)), with.Date);
+        }
+        return transfers.Select(t => t with
+        {
+            Balances = [Of(t.AccountId, "target"), .. t.Steps.Select(x => x.AccountId).Distinct().Select(id => Of(id, "source"))],
+        }).ToList();
+    }
+
+    private static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+}
+
+// ---------------------------------------------------------------- önleyici aktarım (D20)
+
+/// <summary>
+/// Tek aktarım kuralı (D20, 29.12.2026): uyarı, nakit akışı tahmini (30/60/90) ve kart ödeme planı aynı tutarı verir.
+/// <list type="bullet">
+/// <item>Yalnız bilinen olaylar (düzenli kalemler, kartların kesin tutarı, simülasyon ödemesi); günlük harcama tahmini ve kart tahmini
+/// girmez (güvenlik payı onu karşılar).</item>
+/// <item>D günü = hedefin bilinen olaylarla eksiye düştüğü ilk gün (ekranın ufku içinde). Tutar = güvenlik payı − bugünden D'ye kadar
+/// (D dahil) en düşük bakiye; ufka bağlı değil.</item>
+/// <item>Kaynak kapasitesi = bugünden D + <see cref="SourceWindowDays"/> güne kadar bilinen en düşük bakiye − güvenlik payı (seçilen
+/// döneme bağlı değil; D'den hemen sonraki kira düşmesin). Aynı kaynaktan birden çok aktarımda kapasite her birinde düşülür.</item>
+/// <item>Kapasite yetmezse önce eksi kapatılır (0'a kadar), kalan kapasite kadar pay eklenir; eksik yalnız 0'ın altında kalan kısım.</item>
+/// <item>D günü bilinen toplam eksideyse aktarım önerilmez (İP5-5: toplam artıdayken). Aktarımdan sonra hesap ufukta yine eksiye
+/// düşüyorsa sonraki D için ayrı aktarım.</item>
+/// </list>
+/// </summary>
+public static class PreventiveTransferRule
+{
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    /// <summary>Kaynak kapasitesinin D'den sonraki penceresi (gün). Olaylar en az <c>Until + SourceWindowDays</c>'e kadar verilmeli.</summary>
+    public const int SourceWindowDays = 30;
+
+    private const int MaxTransfers = 24;
+
+    /// <summary>Olayın bilinen kısmı: kart olayında tahmin düşülür.</summary>
+    public static decimal KnownAmount(CashEvent e) => e.Kind == "card" ? e.Amount + e.Estimated : e.Amount;
+
+    public sealed record Result(IReadOnlyList<PreventiveTransfer> Transfers, IReadOnlyList<KnownRisk> KnownRisks);
+
+    /// <param name="lastRiskDay">D günü en geç bu gün (ekranın ufku).</param>
+    /// <param name="targets">Yalnız bu hesaplar hedef olabilir (kart planında kartın bankasındaki hesap); null → hepsi.</param>
+    public static Result Plan(CashflowInput i, DateOnly lastRiskDay, IReadOnlySet<Guid>? targets = null)
+    {
+        var end = lastRiskDay.AddDays(SourceWindowDays);
+        var n = end.DayNumber - i.Today.DayNumber + 1;
+        if (n <= 0 || i.Accounts.Count == 0) return new([], []);
+        var ids = i.Accounts.Select(a => a.Id).ToList();
+        var series = ids.ToDictionary(id => id, _ => new decimal[n]);
+        var unattributed = new decimal[n];
+        var balances = i.Accounts.ToDictionary(a => a.Id, a => a.Balance);
+        decimal un = 0;
+        var byDay = i.Events.Where(e => e.Date >= i.Today && e.Date <= end).ToLookup(e => e.Date);
+        for (var k = 0; k < n; k++)
+        {
+            foreach (var e in byDay[i.Today.AddDays(k)])
+                if (e.AccountId is { } id && balances.ContainsKey(id)) balances[id] += KnownAmount(e);
+                else un += KnownAmount(e);
+            foreach (var id in ids) series[id][k] = balances[id];
+            unattributed[k] = un;
+        }
+
+        var lastK = lastRiskDay.DayNumber - i.Today.DayNumber;
+        var offset = ids.ToDictionary(id => id, _ => 0m);
+        decimal At(Guid id, int k) => series[id][k] + offset[id];
+        int? FirstNegative(Guid id, int from = 0)
+        {
+            for (var k = from; k <= lastK; k++) if (At(id, k) < 0) return k;
+            return null;
+        }
+
+        var candidates = ids.Where(id => targets is null || targets.Contains(id)).ToList();
+        var risks = candidates.Select(id => (Id: id, K: FirstNegative(id))).Where(x => x.K is not null)
+            .ToDictionary(x => x.Id, x => x.K!.Value);
+        var unrescued = new HashSet<Guid>();
+        var transfers = new List<PreventiveTransfer>();
+        for (var round = 0; round < MaxTransfers; round++)
+        {
+            var next = candidates.Where(id => !unrescued.Contains(id)).Select(id => (Id: id, K: FirstNegative(id)))
+                .Where(x => x.K is not null).OrderBy(x => x.K).ThenBy(x => ids.IndexOf(x.Id)).FirstOrDefault();
+            if (next.K is not { } d) break;
+            var target = i.Accounts.First(a => a.Id == next.Id);
+            var total = ids.Sum(id => At(id, d)) + unattributed[d];
+            if (total < 0) { unrescued.Add(target.Id); continue; }
+
+            var low = Enumerable.Range(0, d + 1).Min(k => At(target.Id, k));
+            var toZero = Money(-low);
+            var needed = Money(i.SafetyBuffer - low);
+            var window = Math.Min(n - 1, d + SourceWindowDays);
+            var caps = ids.Where(id => id != target.Id)
+                .Select(id => (Account: i.Accounts.First(a => a.Id == id),
+                    Free: Money(Math.Max(0, Enumerable.Range(0, window + 1).Min(k => At(id, k)) - i.SafetyBuffer))))
+                .Where(c => c.Free > 0).ToList();
             var amount = Money(Math.Min(needed, caps.Sum(c => c.Free)));
-            if (amount <= 0) continue;
+            if (amount <= 0) { unrescued.Add(target.Id); continue; }
+
             var single = caps.Where(c => c.Free >= amount)
                 .OrderByDescending(c => c.Account.HhsKod == target.HhsKod).ThenByDescending(c => c.Free)
                 .Select(c => ((CashAccount, decimal)?)c).FirstOrDefault();
-            var order = single is { } one ? [one] : caps;
+            var order = single is { } one ? [one] : caps.OrderByDescending(c => c.Free).ToList();
             var steps = new List<PaymentStep>();
             var left = amount;
+            var date = i.Today.AddDays(d);
             foreach (var (a, f) in order)
             {
                 if (left <= 0) break;
                 var x = Money(Math.Min(f, left));
                 left -= x;
-                free[a.Id] -= x;
+                offset[a.Id] -= x;
                 var fast = a.HhsKod != target.HhsKod;
                 steps.Add(new PaymentStep(a.Id, a.Name, a.BankName, x, fast, fast
                     ? string.Format(Tr, "{0:dd.MM.yyyy} tarihinden önce {1} {2} hesabından {3:N2} TL'yi FAST ile {4} {5} hesabına aktar.",
-                        r.FirstNegative, a.BankName, a.Name, x, target.BankName, target.Name)
-                    : string.Format(Tr, "{0:dd.MM.yyyy} tarihinden önce {1} hesabından {2:N2} TL'yi {3} hesabına aktar.", r.FirstNegative, a.Name, x, target.Name)));
+                        date, a.BankName, a.Name, x, target.BankName, target.Name)
+                    : string.Format(Tr, "{0:dd.MM.yyyy} tarihinden önce {1} hesabından {2:N2} TL'yi {3} hesabına aktar.", date, a.Name, x, target.Name)));
             }
-            var shortfall = Money(needed - amount);
-            var text = string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşmesin diye {2:N2} TL aktar.", target.Name, r.FirstNegative, amount)
-                       + (shortfall > 0 ? string.Format(Tr, " Kalan {0:N2} TL için başka hesapta fazla yok.", shortfall) : "");
-            result.Add(new PreventiveTransfer(target.Id, target.Name, r.FirstNegative, needed, amount, shortfall, steps, text));
+            offset[target.Id] += amount;
+            var shortfall = Money(Math.Max(0, toZero - amount));
+            var text = string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşmesin diye {2:N2} TL aktar.", target.Name, date, amount)
+                       + (shortfall > 0 ? string.Format(Tr, " Kalan {0:N2} TL için başka hesaplarında yeterli para yok.", shortfall) : "");
+            transfers.Add(new PreventiveTransfer(target.Id, target.Name, date, needed, amount, shortfall, steps, text));
+            if (shortfall > 0) unrescued.Add(target.Id);
         }
-        return result;
+
+        var known = risks.OrderBy(r => r.Value).Select(r =>
+        {
+            var a = i.Accounts.First(x => x.Id == r.Key);
+            return new KnownRisk(a.Id, a.Name, i.Today.AddDays(r.Value), !unrescued.Contains(a.Id) && FirstNegative(a.Id) is null);
+        }).ToList();
+        return new(transfers, known);
     }
 
     private static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);

@@ -10,7 +10,8 @@ namespace FinCopilot.Application.Recurring;
 
 /// <param name="AutoDetected">Tespitten gelen, kullanıcı henüz onaylamamış (<c>suggested</c>): onay beklemeden tahmine girer;
 /// mobil yalnız "otomatik bulundu" etiketi gösterir.</param>
-/// <param name="InForecast">Nakit akışı tahminine giriyor mu (<see cref="RecurringForecast.Includes"/>).</param>
+/// <param name="InForecast">Nakit akışı tahminine giriyor mu (<see cref="RecurringForecast.Includes"/>; own_transfer'da karşı bacak bağlı
+/// bir hesapta görünüyorsa girmez, D19).</param>
 public sealed record RecurringItemDto(
     Guid Id, [property: ValuesFrom(typeof(RecurringTypes))] string Type, string Name, string Direction, decimal ExpectedAmount, decimal ForecastAmount, bool AmountVariable,
     decimal? PreviousAmount, DateTimeOffset? AmountChangedAt, bool PriceIncrease, int PeriodDays, int? DayOfMonth,
@@ -18,10 +19,10 @@ public sealed record RecurringItemDto(
     [property: ValuesFrom(typeof(RecurringStatus))] string Status, [property: ValuesFrom(typeof(RecurringActivity))] string Activity, bool AutoDetected,
     bool InForecast, Guid? MerchantId, bool AmountUserSet, bool NameUserSet, bool TypeUserSet)
 {
-    public static RecurringItemDto Of(RecurringItem r) => new(
+    public static RecurringItemDto Of(RecurringItem r, bool bothLegsVisible = false) => new(
         r.Id, r.Type, r.Name, r.Direction, r.ExpectedAmount, RecurringForecast.AmountOf(r), r.AmountVariable, r.PreviousAmount,
         r.AmountChangedAt, r.PriceIncrease, r.PeriodDays, r.DayOfMonth, r.NextExpectedDate, r.LastSeenAt, r.Occurrences, r.Status,
-        r.Activity, r.Status == RecurringStatus.Suggested, RecurringForecast.Includes(r), r.MerchantId, r.AmountUserSet,
+        r.Activity, r.Status == RecurringStatus.Suggested, RecurringForecast.Includes(r) && !bothLegsVisible, r.MerchantId, r.AmountUserSet,
         r.NameUserSet, r.TypeUserSet);
 }
 
@@ -38,7 +39,9 @@ public sealed class ListRecurringHandler(IAppDbContext db) : IRequestHandler<Lis
         if (!r.IncludeRejected) q = q.Where(x => x.Status != RecurringStatus.Rejected);
         if (!r.IncludeInactive) q = q.Where(x => x.Activity != RecurringActivity.Inactive);
         var items = await q.ToListAsync(ct);
-        return items.OrderBy(x => x.Direction == "A" ? 0 : 1).ThenByDescending(x => x.ExpectedAmount).Select(RecurringItemDto.Of).ToList();
+        var bothLegs = await OwnTransferLegs.BothLegsVisibleAsync(db, r.UserId, items, ct);
+        return items.OrderBy(x => x.Direction == "A" ? 0 : 1).ThenByDescending(x => x.ExpectedAmount)
+            .Select(x => RecurringItemDto.Of(x, bothLegs.Contains(x.Id))).ToList();
     }
 }
 

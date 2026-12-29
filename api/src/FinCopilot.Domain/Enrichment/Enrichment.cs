@@ -159,10 +159,26 @@ public class RecurringItem
 public static class RecurringTypes
 {
     public const string Subscription = "subscription", Rent = "rent", Dues = "dues", Salary = "salary", Bill = "bill",
-        Loan = "loan", TransferIn = "transfer_in", TransferOut = "transfer_out", Other = "other";
+        Loan = "loan", TransferIn = "transfer_in", TransferOut = "transfer_out";
+
+    /// <summary>
+    /// D19 (29.12.2026): düzenli giden "kendi hesapları arası" aktarım. Yalnız karşı bacağı bağlı bir hesapta görünmüyorsa nakit akışına
+    /// gider olarak girer (para gördüğümüz hesaplardan çıkıyor); iki bacak da bizdeyse toplam değişmez, sayılmaz. Kategori ve harcama
+    /// dağılımı değişmez. Kalemin adı <see cref="RecurringNames.OwnTransfer"/>.
+    /// </summary>
+    public const string OwnTransfer = "own_transfer";
+
+    public const string Other = "other";
 
     public static readonly IReadOnlyList<string> All =
-        [Subscription, Rent, Dues, Salary, Bill, Loan, TransferIn, TransferOut, Other];
+        [Subscription, Rent, Dues, Salary, Bill, Loan, TransferIn, TransferOut, OwnTransfer, Other];
+}
+
+/// <summary>Tespitin koyduğu sabit kalem adları.</summary>
+public static class RecurringNames
+{
+    /// <summary>Kendi hesabına aktarım (D19; karşı taraf kullanıcının kendisi).</summary>
+    public const string OwnTransfer = "Kendi hesabına aktarım";
 }
 
 public static class RecurringStatus

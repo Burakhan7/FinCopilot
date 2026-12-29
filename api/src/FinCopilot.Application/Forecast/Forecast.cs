@@ -97,10 +97,16 @@ internal sealed class CashflowContext
         return SafeToSpendCalculator.Compute(Today, payday, Cash + SpentTodayAccount, reserved, Buffer, SpentTodayAccount + SpentTodayCard);
     }
 
+    /// <summary>Önleyici aktarımın kaynak penceresi için olaylar ufuktan bu kadar ileriye üretilir (D20).</summary>
+    private static DateOnly EventsUntil(DateOnly until) => until.AddDays(PreventiveTransferRule.SourceWindowDays);
+
+    /// <summary>Düzenli gelir kalemi var mı (yoksa gelecek gelir tahmine girmez; not ve simülasyon metni).</summary>
+    public bool HasRegularIncome => Items.Any(r => r.Direction == "A");
+
     /// <summary>Yalnız bilinen olaylarla (düzenli kalemler + kartların bilinen tutarı; değişken harcama ve kart tahmini yok).</summary>
     public CashflowResult ProjectKnown(DateOnly until) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts.Select(a => a with { VariableDaily = 0 }).ToList(),
-            KnownEvents(until).ToList(), Buffer, Parameters));
+            KnownEvents(EventsUntil(until)).ToList(), Buffer, Parameters));
 
     /// <summary>Bilinen olaylar: düzenli kalemler + kartların bilinen tutarı.</summary>
     public IEnumerable<CashEvent> KnownEvents(DateOnly until, bool incomes = true) =>
@@ -110,11 +116,11 @@ internal sealed class CashflowContext
     /// <summary>Bilinen olaylarla, gelir hariç.</summary>
     public CashflowResult ProjectKnownWithoutIncome(DateOnly until) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts.Select(a => a with { VariableDaily = 0 }).ToList(),
-            KnownEvents(until, incomes: false).ToList(), Buffer, Parameters));
+            KnownEvents(EventsUntil(until), incomes: false).ToList(), Buffer, Parameters));
 
     public CashflowResult Project(DateOnly until, IEnumerable<CashEvent>? extra = null) =>
         CashflowProjector.Project(new CashflowInput(Today, until, Accounts,
-            RecurringEvents(until).Concat(CardDues(until).Select(EventOf)).Concat(extra ?? []).ToList(), Buffer, Parameters));
+            RecurringEvents(EventsUntil(until)).Concat(CardDues(EventsUntil(until)).Select(EventOf)).Concat(extra ?? []).ToList(), Buffer, Parameters));
 }
 
 internal static class CashflowData
@@ -167,6 +173,8 @@ internal static class CashflowData
 
         var items = (await db.RecurringItems.AsNoTracking().Where(r => r.UserId == userId && r.NextExpectedDate != null).ToListAsync(ct))
             .Where(RecurringForecast.Includes).ToList();
+        var bothLegs = await OwnTransferLegs.BothLegsVisibleAsync(db, userId, items, ct);
+        items = items.Where(r => !bothLegs.Contains(r.Id)).ToList();
         var (itemAccounts, onCard) = await AccountSources.ItemAccountsAsync(db, items.Select(r => r.Id).ToList(), ct);
 
         // Kartlar: güncel durum, ödeyen hesap, taksit planı, aylık harcama medyanı.
@@ -231,15 +239,31 @@ public sealed record AccountRiskDto(
     Guid AccountId, string Name, string BankName, string Kind, DateOnly FirstNegative, decimal Lowest, DateOnly LowestDate, decimal KmhInterest,
     string Text);
 
+/// <summary>S9: aktarımdaki bir hesabın bakiyeleri; en düşükler seçilen dönemin tahmininden (günlük harcama dahil).</summary>
+/// <param name="Role"><c>target</c> ya da <c>source</c>.</param>
+/// <param name="LowestWith">Önerilen aktarımların hepsi bugün yapılırsa dönemin en düşüğü.</param>
+public sealed record TransferBalanceDto(
+    Guid AccountId, string Name, string BankName, string Role, decimal Today, decimal LowestWithout, DateOnly LowestWithoutDate,
+    decimal LowestWith, DateOnly LowestWithDate);
+
+/// <summary>
+/// Önleyici aktarım (D20): tutar yalnız bilinen olaylarla, hedefte güvenlik payı kalacak şekilde; seçilen döneme bağlı değil (uyarı ve
+/// kart ödeme planıyla aynı). Bakiyeler (<see cref="Balances"/>) seçilen dönemin tahmininden, dönem değişince değişebilir.
+/// </summary>
+/// <param name="Before">D günü: hedefin bilinen olaylarla eksiye düştüğü ilk gün.</param>
+/// <param name="Needed">Eksiyi kapatıp güvenlik payını bırakmak için gereken.</param>
+/// <param name="Shortfall">Aktarımdan sonra da 0'ın altında kalan kısım (güvenlik payı eksikliği sayılmaz).</param>
 public sealed record PreventiveTransferDto(
     Guid AccountId, string AccountName, DateOnly Before, decimal Needed, decimal Amount, decimal Shortfall, IReadOnlyList<PaymentStepDto> Steps,
-    string Text);
+    string Text, IReadOnlyList<TransferBalanceDto> Balances);
 
 /// <param name="Unattributed">Hesabı bilinmeyen olayların toplamı (hesaplar + dağıtılmamış = toplam).</param>
+/// <param name="KnownRisks">Bilinen olaylarla (düzenli + kartın bilinen tutarı) eksiye düşen hesaplar (D20). <paramref name="Risks"/>'ta
+/// olup burada olmayan hesabın riski yalnız harcama hızından (değişken harcama, kart tahmini): aktarım önerilmez (8A).</param>
 public sealed record ForecastDto(
     DateOnly From, DateOnly To, decimal StartBalance, IReadOnlyList<CashAccountDto> Accounts, IReadOnlyList<CashDayDto> Days,
     IReadOnlyList<CashEventDto> Events, decimal Lowest, DateOnly LowestDate, DateOnly? FirstNegative, IReadOnlyList<AccountRiskDto> Risks,
-    IReadOnlyList<PreventiveTransferDto> Transfers, IReadOnlyList<string> Notes, string Explanation);
+    IReadOnlyList<PreventiveTransferDto> Transfers, IReadOnlyList<string> Notes, string Explanation, IReadOnlyList<KnownRiskDto> KnownRisks);
 
 public sealed record SafeToSpendDto(
     DateOnly Until, [property: ValuesFrom(typeof(PaydaySource))] string PaydaySource, int Days, decimal CashStartOfDay, decimal Reserved, decimal SafetyBuffer, decimal DailyLimit,
@@ -247,21 +271,25 @@ public sealed record SafeToSpendDto(
 
 internal static class ForecastMap
 {
-    public static ForecastDto Forecast(CashflowContext c, DateOnly until, CashflowResult r, IEnumerable<CashEvent> events, string explanation) =>
+    public static ForecastDto Forecast(CashflowContext c, DateOnly until, CashflowResult r, IEnumerable<CashEvent> events, string explanation,
+        IReadOnlyList<string> notes) =>
         new(c.Today, until, c.Cash,
             c.Accounts.Select(a => new CashAccountDto(a.Id, a.Name, a.BankName, a.Balance, a.HasKmh, a.VariableDaily)).ToList(),
             r.Days.Select(d => new CashDayDto(d.Date, d.Total, d.Unattributed,
                 d.Accounts.Select(kv => new AccountBalanceDto(kv.Key, kv.Value)).ToList())).ToList(),
             events.Where(e => e.Date <= until).OrderBy(e => e.Date).ThenBy(e => e.Amount)
                 .Select(e => new CashEventDto(e.Date, e.AccountId, e.Amount, e.Kind, e.Label, e.Estimated)).ToList(),
-            r.Lowest, r.LowestDate, r.FirstNegative, Risks(r), Transfers(r), c.Notes, explanation);
+            r.Lowest, r.LowestDate, r.FirstNegative, Risks(r), Transfers(r), notes, explanation,
+            (r.KnownRisks ?? []).Select(k => new KnownRiskDto(k.AccountId, k.Name, k.FirstNegative, k.Rescued)).ToList());
 
     public static List<AccountRiskDto> Risks(CashflowResult r) =>
         r.Risks.Select(x => new AccountRiskDto(x.AccountId, x.Name, x.BankName, x.Kind, x.FirstNegative, x.Lowest, x.LowestDate, x.KmhInterest, x.Text)).ToList();
 
     public static List<PreventiveTransferDto> Transfers(CashflowResult r) =>
         r.Transfers.Select(t => new PreventiveTransferDto(t.AccountId, t.AccountName, t.Before, t.Needed, t.Amount, t.Shortfall,
-            t.Steps.Select(s => new PaymentStepDto(s.AccountId, s.AccountName, s.BankName, s.Amount, s.Transfer, s.Text)).ToList(), t.Text)).ToList();
+            t.Steps.Select(s => new PaymentStepDto(s.AccountId, s.AccountName, s.BankName, s.Amount, s.Transfer, s.Text)).ToList(), t.Text,
+            (t.Balances ?? []).Select(b => new TransferBalanceDto(b.AccountId, b.Name, b.BankName, b.Role, b.Today, b.LowestWithout,
+                b.LowestWithoutDate, b.LowestWith, b.LowestWithDate)).ToList())).ToList();
 
     public static SafeToSpendDto Safe(SafeToSpend s, Payday payday) =>
         new(s.Until, payday.Source, s.Days, s.CashStartOfDay, s.Reserved, s.SafetyBuffer, s.DailyLimit, s.SpentToday, s.RemainingToday, s.Deficit,
@@ -283,6 +311,9 @@ public sealed class GetForecastHandler(
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
+    /// <summary>Düzenli gelir kalemi yokken (serbest çalışan gibi) gelecek gelir tahmine girmez.</summary>
+    public const string NoIncomeNote = "Düzenli gelir bulunamadı; gelecek gelirler tahmine girmedi.";
+
     public async Task<ForecastDto> Handle(GetForecastQuery request, CancellationToken ct)
     {
         var today = CashflowData.Today(clock);
@@ -297,7 +328,8 @@ public sealed class GetForecastHandler(
             + "kart ekstreleri tam ödenir varsayıldı (kartı son ödeyen hesaptan); değişken harcama son {1} günün günlük ortalaması ({2:N2} TL/gün). "
             + "En düşük toplam {3:N2} TL ({4:dd.MM.yyyy}).", c.Cash, options.Value.VariableDays, c.Accounts.Sum(a => a.VariableDaily), r.Lowest, r.LowestDate);
         if (r.FirstNegative is { } neg) explanation += string.Format(Tr, " Toplam {0:dd.MM.yyyy} tarihinde eksiye düşüyor.", neg);
-        return ForecastMap.Forecast(c, until, r, events, explanation);
+        IReadOnlyList<string> notes = c.HasRegularIncome ? c.Notes : [NoIncomeNote, .. c.Notes];
+        return ForecastMap.Forecast(c, until, r, events, explanation, notes);
     }
 }
 
@@ -342,20 +374,113 @@ public sealed class SimulateExpenseValidator : AbstractValidator<SimulateExpense
     }
 }
 
+/// <param name="KnownRisks">Bilinen olaylarla eksiye düşen hesaplar (D20) ve aktarımla kurtarılıp kurtarılamadığı (günlük ufuk içinde).</param>
 public sealed record SimulationScenarioDto(
-    decimal Lowest, DateOnly LowestDate, DateOnly? FirstNegative, decimal DailyLimit, decimal Deficit, IReadOnlyList<AccountRiskDto> Risks);
+    decimal Lowest, DateOnly LowestDate, DateOnly? FirstNegative, decimal DailyLimit, decimal Deficit, IReadOnlyList<AccountRiskDto> Risks,
+    IReadOnlyList<KnownRiskDto> KnownRisks);
+
+/// <param name="Rescued">Başka hesaptan önerilen aktarımla 0'ın altında kalan kısım yok.</param>
+public sealed record KnownRiskDto(Guid AccountId, string Name, DateOnly FirstNegative, bool Rescued);
 
 /// <param name="Reliability"><c>estimate</c> (ilk 3 ay) ya da <c>rough</c> (4–12. ay, kaba tahmin).</param>
 /// <param name="Risky">Ayın en düşük toplam bakiyesi (harcamayla) güvenli tamponun altında.</param>
+/// <param name="RiskyBefore">Harcama olmadan da ayın en düşüğü güvenli tamponun altında.</param>
 public sealed record SimulationMonthDto(
-    int Year, int Month, string Reliability, decimal LowestBefore, decimal LowestAfter, decimal Expense, bool Risky);
+    int Year, int Month, string Reliability, decimal LowestBefore, decimal LowestAfter, decimal Expense, bool Risky, bool RiskyBefore);
+
+/// <summary>Simülasyon cevabı (<c>SimulationDto.verdict</c>); öncelik sırası: cannot → strained → already_negative → can.</summary>
+public static class SimulationVerdict
+{
+    public const string Cannot = "cannot", Strained = "strained", AlreadyNegative = "already_negative", Can = "can";
+}
+
+/// <summary>Cevabın gerekçesi (<c>SimulationDto.verdictReason</c>).</summary>
+public static class SimulationVerdictReason
+{
+    /// <summary>Kart limiti yetmiyor ya da uygun kart yok (sonuç hesaplanmadı).</summary>
+    public const string CardLimit = "card_limit";
+    /// <summary>Toplam harcama yüzünden ilk kez eksiye düşüyor.</summary>
+    public const string TotalNegative = "total_negative";
+    /// <summary>Toplam zaten eksiye düşüyordu; harcama tarihi öne çekiyor.</summary>
+    public const string TotalEarlier = "total_earlier";
+    /// <summary>Bir hesap eksiye düşüyor, başka hesaptan aktarımla kapatılamıyor.</summary>
+    public const string AccountUnrescuable = "account_unrescuable";
+    /// <summary>Bir hesap eksiye düşüyor, aktarımla kapatılabilir.</summary>
+    public const string AccountTransfer = "account_transfer";
+    /// <summary>Yalnız güvenlik payı bozuluyor (tahmin aylarında ya da günlük limitte).</summary>
+    public const string Buffer = "buffer";
+    /// <summary>Yalnız kaba tahmin aylarında güvenlik payının altı.</summary>
+    public const string RoughMonths = "rough_months";
+    /// <summary>Harcama olmadan da toplam eksiye düşüyor; harcama tarihi öne çekmiyor.</summary>
+    public const string AlreadyNegative = "already_negative";
+    public const string None = "none";
+}
 
 /// <param name="Status"><c>ok</c> ya da <c>card_limit_insufficient</c> (sonuç hesaplanmadı).</param>
 /// <param name="Card">Kullanılan kart (verilen ya da önerilen) ve gerekçe.</param>
+/// <param name="Verdict">Cevap: <see cref="SimulationVerdict"/>.</param>
+/// <param name="VerdictReason">Gerekçe kodu: <see cref="SimulationVerdictReason"/>.</param>
+/// <param name="VerdictText">Cevabın Türkçe cümlesi (aynen gösterilir).</param>
 public sealed record SimulationDto(
     string Status, [property: ValuesFrom(typeof(SimulationTypes))] string Type, decimal Amount, int? Installments, DateOnly StartDate, CardChoiceDto? Card, string? CardReason,
     IReadOnlyList<CashEventDto> Payments, SimulationScenarioDto? Before, SimulationScenarioDto? After, decimal LowestChange,
-    IReadOnlyList<SimulationMonthDto> Months, IReadOnlyList<string> RiskyMonths, IReadOnlyList<string> Notes, string Explanation);
+    IReadOnlyList<SimulationMonthDto> Months, IReadOnlyList<string> RiskyMonths, IReadOnlyList<string> Notes, string Explanation,
+    [property: ValuesFrom(typeof(SimulationVerdict))] string Verdict, [property: ValuesFrom(typeof(SimulationVerdictReason))] string VerdictReason,
+    string VerdictText);
+
+/// <summary>Simülasyon cevabı (W6 kararı 29.12.2026); saf, sınırları birim testli.</summary>
+public static class SimulationVerdicts
+{
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    public static (string Verdict, string Reason, string Text) Decide(SimulationScenarioDto b, SimulationScenarioDto a,
+        IReadOnlyList<SimulationMonthDto> months, bool hasRegularIncome, decimal buffer)
+    {
+        // 1) Kaldıramazsın: toplam harcama yüzünden ilk kez ya da daha erken eksiye düşüyor.
+        if (a.FirstNegative is { } an && b.FirstNegative is null)
+            return (SimulationVerdict.Cannot, SimulationVerdictReason.TotalNegative,
+                string.Format(Tr, "Kaldıramazsın: bu harcamayla toplam bakiyen {0:dd.MM.yyyy} tarihinde eksiye düşüyor.", an));
+        if (a.FirstNegative is { } ae && b.FirstNegative is { } be && ae < be)
+            return (SimulationVerdict.Cannot, SimulationVerdictReason.TotalEarlier,
+                string.Format(Tr, "Kaldıramazsın: toplam bakiyen harcama olmadan {0:dd.MM.yyyy}, bu harcamayla {1:dd.MM.yyyy} tarihinde eksiye düşüyor.", be, ae));
+        // Harcamanın getirdiği ya da öne çektiği hesap riski.
+        bool New(KnownRiskDto r) => b.KnownRisks.FirstOrDefault(x => x.AccountId == r.AccountId) is not { } old
+                                    || r.FirstNegative < old.FirstNegative || (old.Rescued && !r.Rescued);
+        if (a.KnownRisks.FirstOrDefault(r => !r.Rescued && New(r)) is { } u)
+            return (SimulationVerdict.Cannot, SimulationVerdictReason.AccountUnrescuable,
+                string.Format(Tr, "Kaldıramazsın: {0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor ve başka hesaplarında aktaracak kadar para yok.", u.Name, u.FirstNegative));
+
+        // 2) Zorlanırsın: aktarımla kurtarılan hesap, güvenlik payı, yalnız kaba tahmin ayları.
+        if (a.KnownRisks.FirstOrDefault(r => r.Rescued && New(r)) is { } t)
+            return (SimulationVerdict.Strained, SimulationVerdictReason.AccountTransfer,
+                string.Format(Tr, "Zorlanırsın: {0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor; başka hesabından aktarımla kapatılabilir.", t.Name, t.FirstNegative));
+        var newly = months.Where(m => m.Risky && !m.RiskyBefore).ToList();
+        if (newly.FirstOrDefault(m => m.Reliability == "estimate") is { } m0)
+            return (SimulationVerdict.Strained, SimulationVerdictReason.Buffer,
+                string.Format(Tr, "Zorlanırsın: {0} ayında bakiyen güvenlik payının ({1:N2} TL) altına iniyor.", MonthName(m0), buffer));
+        if (a.Deficit > 0 && b.Deficit == 0)
+            return (SimulationVerdict.Strained, SimulationVerdictReason.Buffer,
+                string.Format(Tr, "Zorlanırsın: ödemelerden sonra güvenlik payının {0:N2} TL'si kalmıyor; bugünkü günlük limitin sıfıra iniyor.", a.Deficit));
+        if (newly.Count > 0)
+            return (SimulationVerdict.Strained, SimulationVerdictReason.RoughMonths,
+                string.Format(Tr, "Zorlanırsın: {0} (kaba tahmin) bakiyen güvenlik payının altına inebilir.", string.Join(", ", newly.Select(MonthName))));
+
+        // 3) Zaten eksiye düşüyorsun: harcama tarihi öne çekmiyor.
+        if (b.FirstNegative is { } bn)
+        {
+            var text = string.Format(Tr, "Bu harcama olmadan da toplam bakiyen {0:dd.MM.yyyy} tarihinde eksiye düşüyor; harcamayla da {1:dd.MM.yyyy}. Harcama bu tarihi öne çekmiyor.",
+                bn, a.FirstNegative ?? bn);
+            if (!hasRegularIncome) text += " Düzenli gelir bulunamadığı için gelecek gelirlerin hesaba katılmadı.";
+            return (SimulationVerdict.AlreadyNegative, SimulationVerdictReason.AlreadyNegative, text);
+        }
+
+        // 4) Kaldırırsın.
+        return (SimulationVerdict.Can, SimulationVerdictReason.None,
+            string.Format(Tr, "Kaldırırsın: tahmin boyunca bakiyen güvenlik payının ({0:N2} TL) üstünde kalıyor.", buffer));
+    }
+
+    private static string MonthName(SimulationMonthDto m) => new DateOnly(m.Year, m.Month, 1).ToString("MMMM yyyy", Tr);
+}
 
 /// <summary>
 /// Yeni harcamanın etkisi (İP5-5): hiçbir şey kaydetmez, aynı istek aynı sonucu verir. Kartla ödenen harcama nakitten o dönemin son
@@ -401,8 +526,9 @@ public sealed class SimulateExpenseHandler(
             if (picked is null)
             {
                 var why = rec.Excluded.FirstOrDefault()?.Reason ?? "uygun kredi kartı yok";
+                var cardText = string.Format(Tr, "Kart limiti yetmiyor ya da kart uygun değil: {0}.", why);
                 return new SimulationDto("card_limit_insufficient", r.Type, r.Amount, r.Installments, start, null, null, [], null, null, 0, [], [], notes,
-                    string.Format(Tr, "Kart limiti yetmiyor ya da kart uygun değil: {0}.", why));
+                    cardText, SimulationVerdict.Cannot, SimulationVerdictReason.CardLimit, "Kaldıramazsın: " + cardText);
             }
             card = states.Single(s => s.Card.Id == picked.Card.CardId);
             reason = picked.Reason;
@@ -424,9 +550,12 @@ public sealed class SimulateExpenseHandler(
         var dailyEnd = today.AddDays(o.SimulationDays);
         var until = monthlyEnd > dailyEnd ? monthlyEnd : dailyEnd;
 
+        // Liste ve aylar eskisi gibi (aylık harcama ufukta kesilir, taksitlerin hepsi); projeksiyona önleyici aktarımın kaynak
+        // penceresine kadar olanlar da girer (D20).
         var payments = Payments(r, start, n, card, co, c, until);
+        var allPayments = Payments(r, start, n, card, co, c, until.AddDays(PreventiveTransferRule.SourceWindowDays));
         var before = c.Project(until);
-        var after = c.Project(until, payments);
+        var after = c.Project(until, allPayments);
         var safeBefore = c.SafeToSpend();
         var safeAfter = c.SafeToSpend(payments);
 
@@ -435,7 +564,9 @@ public sealed class SimulateExpenseHandler(
             var daily = x.Days.Where(d => d.Date <= dailyEnd).ToList();
             var low = daily.MinBy(d => d.Total)!;
             var risks = ForecastMap.Risks(x).Where(k => k.FirstNegative <= dailyEnd).ToList();
-            return new SimulationScenarioDto(low.Total, low.Date, daily.FirstOrDefault(d => d.Total < 0)?.Date, s.DailyLimit, s.Deficit, risks);
+            var known = (x.KnownRisks ?? []).Where(k => k.FirstNegative <= dailyEnd)
+                .Select(k => new KnownRiskDto(k.AccountId, k.Name, k.FirstNegative, k.Rescued)).ToList();
+            return new SimulationScenarioDto(low.Total, low.Date, daily.FirstOrDefault(d => d.Total < 0)?.Date, s.DailyLimit, s.Deficit, risks, known);
         }
 
         var b = Scenario(before, safeBefore);
@@ -451,7 +582,8 @@ public sealed class SimulateExpenseHandler(
             var lowA = after.Days.Where(d => In(d.Date)).Min(d => d.Total);
             var expense = payments.Where(e => In(e.Date)).Sum(e => -e.Amount);
             var isRisky = lowA < c.Buffer;
-            monthRows.Add(new SimulationMonthDto(m.Year, m.Month, k < o.ReliableMonths ? "estimate" : "rough", lowB, lowA, expense, isRisky));
+            monthRows.Add(new SimulationMonthDto(m.Year, m.Month, k < o.ReliableMonths ? "estimate" : "rough", lowB, lowA, expense, isRisky,
+                lowB < c.Buffer));
             if (isRisky) risky.Add(m.ToString("MMMM yyyy", Tr));
         }
         if (months > o.ReliableMonths)
@@ -465,9 +597,10 @@ public sealed class SimulateExpenseHandler(
         if (risky.Count > 0) explanation += " Riskli aylar: " + string.Join(", ", risky) + ".";
         if (reason is not null) explanation += " Kart: " + reason;
 
+        var (verdict, why2, verdictText) = SimulationVerdicts.Decide(b, a, monthRows, c.HasRegularIncome, c.Buffer);
         return new SimulationDto("ok", r.Type, r.Amount, r.Installments, start, choice, reason,
             payments.OrderBy(e => e.Date).Select(e => new CashEventDto(e.Date, e.AccountId, e.Amount, e.Kind, e.Label, 0)).ToList(),
-            b, a, change, monthRows, risky, notes, explanation);
+            b, a, change, monthRows, risky, notes, explanation, verdict, why2, verdictText);
     }
 
     private static string Describe(SimulateExpenseCommand r, int n, CardState? card) => r.Type switch

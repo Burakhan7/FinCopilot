@@ -157,14 +157,15 @@ public class RecurringItemWriterTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Card_payments_own_transfers_refunds_and_installments_never_become_recurring()
+    public async Task Card_payments_incoming_own_transfers_refunds_and_installments_never_become_recurring()
     {
         var u = await SeedUserAsync();
         var ccPayment = Monthly(u.Account, "KK", 6, 6, 5000, islTur: "KK_ODEMESI", islAmc: "99",
             category: CategoryCatalog.IdOf("kredi-karti-odemesi"), counterparty: null, desc: "KREDI KARTI ODEMESI");
         var ccByFast = Monthly(u.Account, "KF", 6, 6, 4000, islAmc: "99", category: CategoryCatalog.IdOf("kredi-karti-odemesi"),
             counterparty: "EGE BANK A.S.", desc: "KART ODEME");
-        var own = Monthly(u.Account, "OW", 6, 6, 1500, islAmc: "99", category: CategoryCatalog.IdOf("kendi-hesaplari-arasi"),
+        // Gelen kendi aktarımı kalem olmaz (D19 yalnız giden)
+        var own = Monthly(u.Account, "OW", 6, 6, 1500, dir: "A", islAmc: "99", category: CategoryCatalog.IdOf("kendi-hesaplari-arasi"),
             counterparty: "DENIZ ARSLAN", desc: "HESAPLARIM ARASI");
         var installments = Enumerable.Range(0, 6).Select(i => new CardTransaction
         {
@@ -179,6 +180,21 @@ public class RecurringItemWriterTests(ApiFactory factory)
         await AddAsync(ccPayment, ccByFast, own, installments, refunds);
 
         Assert.Equal(0, (await RunAsync(u.UserId)).Detected);
+    }
+
+    [Fact]
+    public async Task Regular_outgoing_own_transfer_is_an_own_transfer_item_and_keeps_its_category()
+    {
+        var u = await SeedUserAsync();
+        var own = CategoryCatalog.IdOf("kendi-hesaplari-arasi");
+        await AddAsync(Monthly(u.Account, "OW", 6, 6, 11_000, islAmc: "99", category: own, counterparty: "DENIZ ARSLAN", desc: "HESAPLARIM ARASI"));
+
+        Assert.Equal(1, (await RunAsync(u.UserId)).Detected);
+        await using var db = factory.CreateDbContext();
+        var item = await db.RecurringItems.SingleAsync(r => r.UserId == u.UserId);
+        Assert.Equal((RecurringTypes.OwnTransfer, RecurringNames.OwnTransfer, "B", 30), (item.Type, item.Name, item.Direction, item.PeriodDays));
+        Assert.All(await db.Transactions.Where(t => t.AccountId == u.Account).ToListAsync(), t =>
+            Assert.Equal((item.Id, own), (t.RecurringItemId, t.CategoryId)));
     }
 
     [Fact]

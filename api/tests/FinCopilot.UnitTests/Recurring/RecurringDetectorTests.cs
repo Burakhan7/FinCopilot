@@ -199,6 +199,17 @@ public class RecurringDetectorTests
         Assert.Equal(RecurringTypes.TransferOut, Single([P(0), P(7), P(14), P(21)], Start.AddDays(22)).Type);
     }
 
+    [Fact]
+    public void Outgoing_own_transfer_is_an_own_transfer_with_person_rules()
+    {
+        // D19: Zeynep'in Ege → Esnek aktarımı gibi (ayın 2'si, değişen tutar); kişi transferi gibi ≥ 3 işlem, aylık/haftalık bant
+        var own = CategoryCatalog.IdOf("kendi-hesaplari-arasi");
+        RecurringTx O1(int month, decimal amount) => Tx(Start.AddMonths(month), amount, "cp:ZEYNEP DEMIR:B", islTur: "FAST", islAmc: "99", category: own);
+        var s = Single([O1(0, 8_955m), O1(1, 14_780m), O1(2, 11_000m), O1(3, 10_200m)], Start.AddMonths(3).AddDays(2));
+        Assert.Equal((RecurringTypes.OwnTransfer, RecurringNames.OwnTransfer, 30, true), (s.Type, s.Name, s.PeriodDays, s.AmountVariable));
+        Assert.Empty(RecurringDetector.Detect([O1(0, 11_000m), O1(1, 11_000m)], Start.AddMonths(1).AddDays(2), O)); // 2 işlem yetmez
+    }
+
     // ---------------------------------------------------------------- kredi
 
     [Fact]

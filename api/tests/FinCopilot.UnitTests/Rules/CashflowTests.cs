@@ -148,12 +148,18 @@ public class CashflowTests
         Assert.Contains("ödeme başarısız olabilir", risk.Text);
         Assert.Contains("Kira", risk.Text);
 
-        // Toplam artıda: A'nın ufuktaki en düşüğü 3.200 − tampon 1.000 → 500 TL FAST
+        // D20: B'nin D'ye kadar en düşüğü −500 → güvenlik payıyla 1.500; A'nın bilinen en düşüğü 3.800 (değişken harcama yok) − 1.000 = 2.800
         var t = Assert.Single(r.Transfers);
-        Assert.Equal((B, D("2027-01-03"), 500m, 500m, 0m), (t.AccountId, t.Before, t.Needed, t.Amount, t.Shortfall));
+        Assert.Equal((B, D("2027-01-03"), 1_500m, 1_500m, 0m), (t.AccountId, t.Before, t.Needed, t.Amount, t.Shortfall));
         var step = Assert.Single(t.Steps);
         Assert.True(step.Transfer);
-        Assert.Contains("03.01.2027 tarihinden önce Anadolu Maaş hesabı hesabından 500,00 TL'yi FAST ile", step.Text);
+        Assert.Contains("03.01.2027 tarihinden önce Anadolu Maaş hesabı hesabından 1.500,00 TL'yi FAST ile", step.Text);
+        // S9: hedef ve kaynak; bu projeksiyonla (A'da değişken harcama dahil) aktarmazsan / bugün aktarırsan en düşük
+        Assert.Collection(t.Balances!,
+            b => Assert.Equal(("target", 2_000m, -500m, D("2027-01-03"), 1_000m, D("2027-01-03")),
+                (b.Role, b.Today, b.LowestWithout, b.LowestWithoutDate, b.LowestWith, b.LowestWithDate)),
+            b => Assert.Equal(("source", A, 5_000m, 3_200m, D("2027-01-07"), 1_700m, D("2027-01-07")),
+                (b.Role, b.AccountId, b.Today, b.LowestWithout, b.LowestWithoutDate, b.LowestWith, b.LowestWithDate)));
     }
 
     [Fact]
@@ -170,8 +176,8 @@ public class CashflowTests
         // Limit bankadan gelmiyor: faiz "limit yeterse" diye yazılır (sayı aynı).
         Assert.EndsWith("KMH limitin yeterse tahmini faiz 22,10 TL; yetmezse ödeme gerçekleşmeyebilir.", risk.Text);
         var step = Assert.Single(Assert.Single(r.Transfers).Steps);
-        Assert.Equal((A, 2_000m, false), (step.AccountId, step.Amount, step.Transfer));
-        Assert.Contains("05.01.2027 tarihinden önce Birikim hesabından 2.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);
+        Assert.Equal((A, 3_000m, false), (step.AccountId, step.Amount, step.Transfer));
+        Assert.Contains("05.01.2027 tarihinden önce Birikim hesabından 3.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);
     }
 
     [Fact]
@@ -193,6 +199,7 @@ public class CashflowTests
         Assert.Equal((D("2027-01-08"), -350m, D("2027-01-10")), (r.FirstNegative, r.Lowest, r.LowestDate));
         Assert.Equal("payment_failure", Assert.Single(r.Risks).Kind);
         Assert.Empty(r.Transfers);
+        Assert.Empty(r.KnownRisks!); // yalnız harcama hızından: bilinen risk değil (8A)
     }
 
     // ------------------------------------------------------------ maaş günü
