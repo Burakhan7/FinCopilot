@@ -23,7 +23,9 @@ public sealed class ConsentsController(ISender mediator) : ControllerBase
 {
     /// <param name="GkdYontem">Y: banka sayfasına yönlendirme (varsayılan), A: bankanın kendi uygulamasından onay.</param>
     /// <param name="RedirectUri">Web istemcisi kendi adresini verir (izin listesinde olmalı); mobil boş bırakır.</param>
-    public sealed record CreateConsentRequest(string HhsKod, string? GkdYontem, string? RedirectUri);
+    /// <param name="Renew">İzin yenileme (D23): banka bağlıyken yeni izin istenir; onaya kadar eski izin çalışır. Yoksa bağlı bankada
+    /// <c>consent_already_active</c>.</param>
+    public sealed record CreateConsentRequest(string HhsKod, string? GkdYontem, string? RedirectUri, bool? Renew = null);
 
     /// <summary>Bankanın deep link ile döndürdüğü parametreler (yetKod sadece onayda gelir).</summary>
     public sealed record GkdCallbackRequest(string RizaNo, string DrmKod, string? YetKod);
@@ -40,7 +42,7 @@ public sealed class ConsentsController(ISender mediator) : ControllerBase
     [ProducesResponseType<CreateConsentResult>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CreateConsentResult>> Create(CreateConsentRequest request, CancellationToken ct)
     {
-        var result = await mediator.Send(new CreateConsentCommand(User.GetUserId(), request.HhsKod, request.GkdYontem ?? "Y", request.RedirectUri), ct);
+        var result = await mediator.Send(new CreateConsentCommand(User.GetUserId(), request.HhsKod, request.GkdYontem ?? "Y", request.RedirectUri, request.Renew == true), ct);
         return CreatedAtAction(nameof(Get), new { id = result.ConsentId }, result);
     }
 

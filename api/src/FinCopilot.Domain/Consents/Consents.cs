@@ -9,7 +9,7 @@ public static class RizaDurumu
     public const string YetkiSonlandirildi = "S";
     public const string YetkiIptal = "I";
 
-    /// <summary>Bir kullanıcının bir bankada aynı anda tek rızası bu durumlarda olabilir.</summary>
+    /// <summary>Kapanmamış rıza durumları. Bir bankada aynı anda en çok bir K ve bir bekleyen (B/Y) olur (D23, yenileme).</summary>
     public static readonly IReadOnlyList<string> Aktif = [YetkiBekleniyor, Yetkilendirildi, YetkiKullanildi];
 
     public static bool IsTerminal(string drm) => drm is YetkiSonlandirildi or YetkiIptal;

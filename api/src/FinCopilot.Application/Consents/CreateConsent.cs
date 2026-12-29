@@ -20,7 +20,10 @@ namespace FinCopilot.Application.Consents;
 /// </list>
 /// </summary>
 /// <param name="RedirectUri">Banka dönüş adresi; boşsa Hhs:RedirectUri. Sadece Hhs:AllowedRedirectUris listesindekiler kabul edilir.</param>
-public sealed record CreateConsentCommand(Guid UserId, string HhsKod, string GkdYontem = "Y", string? RedirectUri = null) : IRequest<CreateConsentResult>;
+/// <param name="Renew">D23 izin yenileme: bağlı (K) izin varken yeni izin açılır; eski izin onaya kadar çalışır, onaylanınca satırlar
+/// yeni izne taşınır (<see cref="ConsentService"/>). Vazgeçme, ret ya da süre aşımında eski izin K kalır.</param>
+public sealed record CreateConsentCommand(Guid UserId, string HhsKod, string GkdYontem = "Y", string? RedirectUri = null, bool Renew = false)
+    : IRequest<CreateConsentResult>;
 
 /// <param name="GkdUrl">Sadece Y: mobil bu adresi açar; adres tek kullanımlık drmKod'u içerir.</param>
 public sealed record CreateConsentResult(Guid ConsentId, string GkdYontem, string? GkdUrl);
@@ -64,7 +67,7 @@ public sealed class CreateConsentHandler(
         var active = await db.Consents
             .Where(c => c.UserId == request.UserId && c.HhsKod == request.HhsKod && RizaDurumu.Aktif.Contains(c.RizaDrm))
             .ToListAsync(ct);
-        if (active.Any(c => c.RizaDrm == RizaDurumu.YetkiKullanildi))
+        if (!request.Renew && active.Any(c => c.RizaDrm == RizaDurumu.YetkiKullanildi))
             throw AppProblemException.Conflict("consent_already_active", "Bu banka zaten bağlı.");
 
         // Ayrık GKD sonucu olayla gelir; HHS abonelik yoksa rızayı reddeder.
@@ -83,8 +86,9 @@ public sealed class CreateConsentHandler(
             redirectUri,
             decoupled), ct);
 
-        // Yarım kalmış eski talepler: HHS yeni talebi açınca eskisini 01 ile iptal eder; yerelde de kapat.
-        foreach (var old in active)
+        // Yarım kalmış eski talepler: HHS yeni talebi açınca eskisini 01 ile iptal eder; yerelde de kapat. Bağlı izin (yenilemede)
+        // onaya kadar çalışır, onaylanınca ConsentService kapatır.
+        foreach (var old in active.Where(c => c.RizaDrm != RizaDurumu.YetkiKullanildi))
             old.TransitionTo(RizaDurumu.YetkiIptal, RizaIptalKodu.YeniRiza, now);
         await db.SaveChangesAsync(ct);
 

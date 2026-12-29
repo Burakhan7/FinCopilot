@@ -141,8 +141,9 @@ public sealed class GetKmhHandler(
             select new { a.Id, a.ConsentId, a.HhsKod, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr, last.KulKrdTtr, last.BkyZmn })
             .ToListAsync(ct);
         // Verinin kesintisiz başladığı an (rızanın başlangıcı değil, başarılı senkron pencereleri). Hesap satırı rızaya bağlı ve
-        // hareketler yalnız bu hesap satırından okunduğu için kapsama da yalnız o rızanın pencerelerinden.
-        var dataFrom = await SyncService.SyncedFromAsync(db, accounts.Select(a => a.ConsentId).Distinct().ToList(), ct);
+        // hareketler yalnız bu hesap satırından okunur; satır izin yenilenince yeni izne taşındığı için (D23) kapsama o bankadaki bütün
+        // izinlerin pencerelerinden.
+        var dataFrom = await SyncService.CoverageFromAsync(db, accounts.Select(a => a.ConsentId).Distinct().ToList(), ct);
 
         var historyFrom = new DateOnly(today.Year, today.Month, 1).AddMonths(-o.HistoryMonths);
         var since = KmhCalculator.StartOf(historyFrom.AddMonths(-1));

@@ -3054,6 +3054,7 @@ export interface components {
             hhsKod: string;
             gkdYontem: null | string;
             redirectUri: null | string;
+            renew?: null | boolean;
         };
         CreateConsentResult: {
             /** Format: uuid */

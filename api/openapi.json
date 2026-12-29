@@ -4381,6 +4381,12 @@
               "null",
               "string"
             ]
+          },
+          "renew": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

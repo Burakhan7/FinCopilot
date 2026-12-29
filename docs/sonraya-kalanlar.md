@@ -59,10 +59,10 @@ Karar verilecekler:
 
 | No | Konu | Not |
 |---|---|---|
-| S21 | İzin yenileme ve `consent_already_active` | Bugün bağlı bankada "Bağla" yok; ekran yalnız mesaj gösterir. İzin sonu yaklaşınca yenileme akışı (aynı banka, yeni rıza, eski satırlar) **W8'den önce** karar |
+| ~~S21~~ | ~~İzin yenileme ve `consent_already_active`~~ | **Çözüldü (W8, D23):** `POST /consents` `renew: true`; onaya kadar eski izin çalışır, onayda hesap/kart satırları yeni izne taşınır |
 | S22 | `/banks` bankanın uygulamadan onayı (A) destekleyip desteklemediğini söylemiyor | Bugün A denenir, `decoupled_not_supported` gelirse BFF bir kez Y'ye geçer, kullanıcı doğrudan bankanın sayfasına gider (ekranda ayrıca not yok). Backend `BankDto`'ya alan eklenirse ilk istekte doğru yöntem |
 | S23 | `tckn_change_blocked` yalnız mesaj (onaylı banka varken kimlik düzeltilemez) | Hesap → Bağlı bankalar ekranı gelince (W8) "bağlantıyı kaldır" bağlantısı |
-| S24 | KMH: izin yenilenince (yeni rıza) hesap satırları yeniden oluşuyor; KMH hesabı eski satırları görmüyor | W8 yenilemede satırlar yeniden kullanılırsa KMH'nin veri başlangıcı tüm rızaların senkron pencerelerinden hesaplanmalı (bugün hesabın kendi pencerelerinden) |
+| ~~S24~~ | ~~KMH: izin yenilenince hesap satırları yeniden oluşuyor~~ | **Çözüldü (W8, D23):** satırlar yeniden kullanılır; KMH veri başlangıcı ve son eşitleme aynı bankadaki bütün izinlerin pencerelerinden |
 | S25 | BFF'nin banka dönüşü tek uçuşu süreç belleğinde | S20 ile aynı: çok örnekte paylaşılan depo; olmazsa ikinci callback `consent_not_pending` alır, sonuç yine doğru |
 | S26 | Gerçek banka testinin "Deniz Arslan Test" kullanıcısı dev DB'de kalıyor (bağlantıları test sonunda kaldırılıyor) | S17 ile birlikte: hesap silme ucu gelince |
 | S27 | Bankanın kategorizasyonu bitti mi bilinmiyor (`enrichment_runs` API'de yok, düzenli kalemde banka/hesap bağı yok) | İkinci banka bağlanırken eşitleme ekranı düzenli ödemeleri 2 dk boyunca tazeler, sayılar güncellenir. Backend `ConsentDto.lastSync`'e kategorizasyon durumu (ya da `/recurring`'e hesap) eklerse ekran tam bitişi bekler |

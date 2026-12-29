@@ -985,10 +985,15 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_consents_riza_no")
                         .HasFilter("[riza_no] IS NOT NULL");
 
-                    b.HasIndex("UserId", "HhsKod")
+                    b.HasIndex(new[] { "UserId", "HhsKod" }, "ux_consents_user_bank_connected")
                         .IsUnique()
-                        .HasDatabaseName("ux_consents_user_bank_active")
-                        .HasFilter("[riza_drm] IN ('B','Y','K')");
+                        .HasDatabaseName("ux_consents_user_bank_connected")
+                        .HasFilter("[riza_drm] = 'K'");
+
+                    b.HasIndex(new[] { "UserId", "HhsKod" }, "ux_consents_user_bank_pending")
+                        .IsUnique()
+                        .HasDatabaseName("ux_consents_user_bank_pending")
+                        .HasFilter("[riza_drm] IN ('B','Y')");
 
                     b.ToTable("consents", t =>
                         {

@@ -80,16 +80,21 @@ public class SchemaTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task User_cannot_have_two_active_consents_for_same_bank()
+    public async Task User_cannot_have_two_connected_or_two_pending_consents_for_same_bank()
     {
+        // D23: bağlı (K) izin yenilenirken yanında bir bekleyen (B/Y) olabilir; iki K ya da iki bekleyen olamaz.
         await using var db = factory.CreateDbContext();
         var user = NewUser();
         db.Users.Add(user);
         db.Consents.Add(NewConsent(user.Id, RizaDurumu.YetkiKullanildi));
+        db.Consents.Add(NewConsent(user.Id, RizaDurumu.YetkiBekleniyor));
         await db.SaveChangesAsync();
 
-        db.Consents.Add(NewConsent(user.Id, RizaDurumu.YetkiBekleniyor));
+        db.Consents.Add(NewConsent(user.Id, RizaDurumu.YetkiKullanildi));
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        db.ChangeTracker.Clear();
 
+        db.Consents.Add(NewConsent(user.Id, RizaDurumu.Yetkilendirildi));
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
