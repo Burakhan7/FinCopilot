@@ -207,7 +207,7 @@ public sealed record GetObligationsQuery(Guid UserId, int Days = 30, bool Includ
 
 public sealed class GetObligationsValidator : AbstractValidator<GetObligationsQuery>
 {
-    public GetObligationsValidator() => RuleFor(x => x.Days).InclusiveBetween(7, 90);
+    public GetObligationsValidator() => RuleFor(x => x.Days).InclusiveBetween(0, 90); // 0: yalnız bugün (maaşa 1 gün kala günlük limitin ödemeleri)
 }
 
 /// <summary>

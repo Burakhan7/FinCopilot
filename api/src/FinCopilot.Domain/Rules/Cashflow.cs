@@ -367,7 +367,11 @@ public static class SafeToSpendCalculator
         var remaining = Math.Max(0, limit - spentToday);
         var text = string.Format(Tr, "{0} Gün başı nakit {1:N2} TL − ayrılan {2:N2} TL − tampon {3:N2} TL, {4} güne bölündü.",
             payday.Text, cashStartOfDay, reserved, buffer, days);
-        if (deficit > 0) text += string.Format(Tr, " Bütçe açığı {0:N2} TL: maaşa kadar yükümlülükler nakdi aşıyor.", deficit);
+        // Açık iki türlü: ayrılan ödemeler gün başı nakdi aşıyor, ya da ödemeler karşılanıyor ama tampon tam ayrılamıyor.
+        if (deficit > 0)
+            text += reserved > cashStartOfDay
+                ? string.Format(Tr, " Bütçe açığı {0:N2} TL (güvenlik payı dahil): ayrılan ödemeler gün başı nakdi aşıyor.", deficit)
+                : string.Format(Tr, " Ayrılan ödemeler gün başı nakitle karşılanıyor, ama güvenlik payından {0:N2} TL eksik kalıyor.", deficit);
         return new SafeToSpend(payday.Until, days, cashStartOfDay, reserved, buffer, limit, spentToday, remaining, deficit, text);
     }
 }

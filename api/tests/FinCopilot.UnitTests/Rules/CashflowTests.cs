@@ -238,6 +238,17 @@ public class CashflowTests
 
         var gap = SafeToSpendCalculator.Compute(D("2027-01-10"), payday, 1_000m, 3_000m, 1_000m, 0m);
         Assert.Equal((0m, 3_000m), (gap.DailyLimit, gap.Deficit));
-        Assert.Contains("Bütçe açığı 3.000,00 TL", gap.Explanation);
+        Assert.Contains("Bütçe açığı 3.000,00 TL (güvenlik payı dahil): ayrılan ödemeler gün başı nakdi aşıyor.", gap.Explanation);
+
+        // Ödemelere para yetiyor, yalnız tampon eksik: açık var ama "nakdi aşıyor" denmez; sayılar aynı formülden.
+        var buffer = SafeToSpendCalculator.Compute(D("2027-01-10"), payday, 3_500m, 3_000m, 1_000m, 0m);
+        Assert.Equal((0m, 0m, 500m), (buffer.DailyLimit, buffer.RemainingToday, buffer.Deficit));
+        Assert.Contains("Ayrılan ödemeler gün başı nakitle karşılanıyor, ama güvenlik payından 500,00 TL eksik kalıyor.", buffer.Explanation);
+        Assert.DoesNotContain("aşıyor", buffer.Explanation);
+
+        // Ayrılan tam nakit kadarsa ödemeler karşılanıyor sayılır.
+        var equal = SafeToSpendCalculator.Compute(D("2027-01-10"), payday, 3_000m, 3_000m, 1_000m, 0m);
+        Assert.Equal(1_000m, equal.Deficit);
+        Assert.Contains("güvenlik payından 1.000,00 TL eksik", equal.Explanation);
     }
 }

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { GORUNTU, KOKEN, apiIleGiris, arkaUc } from "./destek";
 
 /** 360–1440 px yatay taşma yok; Archivo yüklü ve genişlik ekseni çalışıyor; ekran görüntüleri (tests/ekran/cikti). */
-const SAYFALAR = ["/", "/hareketler", "/kartlar", "/plan", "/takvim", "/hesap", "/stil"];
+const SAYFALAR = ["/", "/uyarilar", "/gunluk-limit", "/hareketler", "/kartlar", "/plan", "/takvim", "/hesap", "/stil"];
 const GENISLIKLER = [360, 390, 768, 1440];
 
 // Uygulama sayfaları oturum ister (W1): sahte backend'le giriş yapılmış bağlamda.

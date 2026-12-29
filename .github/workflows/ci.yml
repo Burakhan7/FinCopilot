@@ -70,15 +70,37 @@ jobs:
       - run: npm run build
       # Derlenmiş uygulama (next start) + sahte backend: tek uçuşlu yenileme route paketleri arasında.
       - run: npm run test:sunucu
-      # Sahte backend'le (test sürecinde) ayrı geliştirme sunucusu: 360–1440 px taşma, Archivo, giriş akışı, hata kodları,
-      # iki sekme, kilit, geri tuşu, ekran görüntüleri. Gerçek backend testi (ekran:gercek) yalnız yerelde.
+
+  # Sahte backend'le (test sürecinde) ayrı geliştirme sunucusu: 360–1440 px taşma, Archivo, giriş akışı, hata kodları,
+  # iki sekme, kilit, geri tuşu, ekran görüntüleri. Gerçek backend testi (ekran:gercek) yalnız yerelde.
+  # Dosya bazında 3 parçaya bölünür (Playwright --shard); her parça ayrı makinede kendi sahte backend'i ve portuyla.
+  web-ekran:
+    name: Web ekran (${{ matrix.parca }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run ekran
+      - run: npm run ekran -- --shard=${{ matrix.parca }}/3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-ekran
+          name: web-ekran-${{ matrix.parca }}
           path: web/tests/ekran/cikti
+          if-no-files-found: ignore
 
   api:
     name: Backend (.NET)

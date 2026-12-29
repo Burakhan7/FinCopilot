@@ -174,6 +174,61 @@ yalnız sorgusuz kendi yolumuzu kabul eder. Her adım atlanabilir.
 - Oturumun tamamen bitmesi (yenileme token'ı da geçersiz) banka onayını kaybettirebilir: dönüş çerezi 10 dk, giriş bu sürede
   yapılmazsa bağlantı baştan başlatılır (kabul edildi).
 
+## Bugün ve Uyarılar (W3)
+
+İlke: istemci para toplamaz, çıkarmaz, bölmez; ekrandaki her tutar bir DTO alanı (`src/lib/bugun.ts`, `src/lib/uyarilar.ts` yalnız
+hangi alanın hangi metinle gösterileceğini seçer).
+
+- **Bağlantı hâlleri** (`/consents`, kabukla aynı sorgu; `src/lib/esitleme.ts`): onaylı (K) yok → yalnız "Banka bağla" (sayı yok);
+  K yok ama kapanmış (I/S) var → "Banka bağlantıların kapandı" + Yeniden bağla; bütün K'ler ilk yüklemede (syncedUntil yok) → "Hareketlerin
+  bankadan geliyor", bitince kabuğun /consents izlemesi sayfayı doldurur; bir kısmı ilk yüklemedeyse veri + bilgi şeridi.
+- **Büyük sayı** (`/safe-to-spend`, `limitHali`): remainingToday 0'ın altına inmez, hâller ayrı: `acik` (deficit > 0 ve reserved >
+  cashStartOfDay: büyük sayı deficit, kırmızı, "ayrılan ödemeler gün başı nakdini aşıyor"), `tampon` (deficit > 0, ödemelere yetiyor:
+  "Bugün için harcama payı kalmadı" + "güvenlik payından X eksik", kırmızı değil), `asildi` (spentToday > dailyLimit: "Bugünkü limitini
+  aştın" + iki sayı, fark yok, nötr), `sifir`, `harcamaYok`, `normal`. TL vadesiz hesap yoksa (`/overview.dailyLimit` null) limit yok.
+  Gün cümlesi `paydaySource`'a göre: `salary` "Maaşa N gün var." (1 gün: "Maaş yarın."), `setting` "… (maaş günü ayarından)",
+  `transfer_in` "Sonraki düzenli gelirine N gün var." (maaş denmez), `month_end` "Düzenli gelir bulunamadı; limit ay sonuna kadar N güne
+  bölündü.", bilinmeyen "Limit N güne bölündü.". Büyük sayının yazı boyutu karakter sayısıyla küçülür (`--n`, kapsayıcı sorgusu).
+- **"Nasıl hesaplandı?"** kendi adresinde (`/gunluk-limit`: Bugün + pencere); Bugün'den açıldıysa kapatma ve geri tuşu geri gider,
+  doğrudan açıldıysa Bugün'e geçer. Satırlar: gün başı nakit, ayrılan ödemeler (reserved), güvenlik payı, gün, günlük limit, bugün
+  harcanan, bugün kalan, (varsa) açık; altında backend'in `explanation`'ı. Bugün harcama varsa ayrılan satırının altında "Bugün kartla
+  harcadığın buraya değil, “Bugün harcadığın” satırına sayılıyor." (backend bugünkü kart harcamasını ayrı vermiyor; koşul spentToday > 0).
+- **Para çizgisi**: kalemler `/obligations?days=min(90, days − 1)` (maaştan önceki son güne kadar, `reserved` ile aynı aralık; 0 = yalnız
+  bugün), başlık `totalKnown` ("Maaşa kadar X ödeme var"; 90 günle kesilirse "90 gün içinde"). reserved ile fark: kart son ödemesinin
+  bilinen tutarı bugünkü kart harcamasını içerir, reserved içermez (spentToday'de). Gelir noktası `/forecast?days=30|60|90` (`until`'i
+  kapsayan en küçüğü) `income` olayları. Konum tarihe orantılı; aynı gün tek işaret; etiketler üst/alt sıraya, iki sırada da yer yoksa son
+  etiketle birleşir ("3 ödeme, 12–14 Ocak"; tutarlar toplanmaz, kalemler `title`'da ve ekran okuyucu metninde). Karşılama: `kmh`, `short`
+  kırmızı + metin; `covered_after_income` "Gelirle karşılanır", `unknown_account` "Hesabı bilinmiyor" (kırmızı değil). 760 px altında gün
+  başına 40 px, geçmiş solda (`/transactions?from&to&limit=200`, sayfalı, `recurringItemId`'li satırlar), bugün ortada; kaydırma alanı
+  odaklanır, oklarla kayar, etiketler tarih sırasıyla `<ol>`.
+- **Özet üçlü** `/overview`: TL nakit (diğer para birimleri ayrı satırda, kodla, çevrilmez), kart borcu, KMH. **Son hareketler**
+  `/transactions?limit=6` (mobilde 3): Kategorisiz gri, soru yok; Bekliyor, taksit (`installment.label`), İade; satırlar tıklanmaz (W4).
+- **Uyarılar** (`/alerts`): Bugün'de en yüksek şiddet, eşitse en yeni (`escalatedAt ?? createdAt`) öne çıkar; web'de en çok iki diğeri,
+  mobilde "Diğer uyarılar (n)" → `/uyarilar`; yoksa "Şu an ilgilenmen gereken bir şey yok." Uyarılar ekranı (`?include=resolved`):
+  "Şimdi ilgilen" (critical, warning), "Bilgi" (info ve tanınmayan şiddet), "Kapananlar". `title` aynen; payload'dan (Alerts.cs ve
+  ConsentMaintenance biçimleri) metin, açıklama, adımlar ve tutar alanları; eksik/bozuk alan atlanır, tanınmayan tipte yalnız başlık. "Neden
+  geldi" tip başına sabit istemci metni. Hedefler tek dosyada (`src/lib/uyariHedefleri.ts`; şimdilik hepsi `/uyarilar#uyari-{id}`, o
+  ekrandayken düğme yok). Ekranda en az yarısı görünen okunmamış açık uyarı tek tek `PUT /alerts/{id}/read` (sırayla; hata sessiz,
+  sonraki açılışta yeniden); zil `?unread=true` sayısını izler.
+- **Hata ve yükleme**: her bölüm ayrı sorgu; hata yalnız o bölümde "Tekrar dene". Bağımlılıklar: çizgi `/safe-to-spend`'e (until),
+  limit `/overview`'a yalnız TL hesap var mı diye (overview hatasında limit yine görünür). İskeletler dolu bölümle aynı yükseklikte
+  (`Bugun.module.css`, ekran testi ölçer).
+- **Kabuk eşitleme alanı** (`Kabuk/EsitlemeAlani.tsx`): "Son eşitleme" onaylı bankaların `syncedUntil`'lerinin en eskisi (bugünse saat,
+  değilse gün + saat); son eşitlemesi failed/quota/revoked olan banka adıyla ("· Ege Bank eşitlenemedi"); 480 px altında Bugün başlığının
+  altında. Eşitle → `POST /sync`; hepsi atlandıysa (5 dk sınırı) "Az önce güncellendi"; kuyruğa alınanlar `/consents`'ten 3 sn'de bir
+  izlenir (yeni `startedAt` ve running değil; en çok 2 dk), bitince consents dışındaki sorgular tazelenir, 30 sn sonra bir kez daha
+  (kategorizasyon ve uyarılar ayrı işte). Açılışta ve kilit açılınca (kabuk yeniden kurulur) bir kez kendiliğinden, yalnız onaylı banka
+  varsa ve eşitleme sürmüyorsa (ilk yükleme sürerken `user_refresh` gönderilmez); sekme gizliyse görünür olunca. Arka plan istekleri
+  kilidi uzatmaz.
+
+### Testler
+
+- Ekran testleri `bugun.spec.ts`, `uyarilar.spec.ts`, `esitleme.spec.ts` (sahte backend'in `bugun` verisi DTO biçiminde; `rizaEkle`,
+  `yolGecikmesi`). Ekran görüntüleri ayrı: `npm run ekran:goruntu` (`@goruntu`, `goruntu.spec.ts` → `tests/ekran/cikti/bugun-*.png`);
+  `npm run ekran` bunları atlar. CI'da ekran testleri dosya bazında 3 parçaya bölünür (`--shard`, "Web ekran (n/3)" işleri).
+- Gerçek backend: `bugun.gercek.spec.ts` (Deniz, 9001 A; ekrandaki limit/ayrılan/nakit/kart borcu = API; çizgi kalemleri toplamı =
+  `totalKnown`; `reserved ↔ totalKnown` farkı loga yazılır). `npm run ekran:gercek -- tests/ekran/bugun.gercek.spec.ts`.
+
 ## API tipleri
 
 Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:

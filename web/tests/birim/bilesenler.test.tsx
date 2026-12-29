@@ -40,5 +40,7 @@ describe("bileşenler", () => {
     expect(seciliMi("/", "/kartlar")).toBe(false);
     expect(seciliMi("/kartlar", "/kartlar/ekstre")).toBe(true);
     expect(seciliMi("/plan", "/planlar")).toBe(false);
+    expect(seciliMi("/", "/gunluk-limit")).toBe(true);
+    expect(seciliMi("/", "/uyarilar")).toBe(true);
   });
 });
