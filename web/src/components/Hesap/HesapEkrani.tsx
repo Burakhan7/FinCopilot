@@ -61,7 +61,7 @@ function HesapAyarlari() {
   return (
     <section className={s.bolum} aria-labelledby="hesap-baslik" data-hesap-ayarlari="">
       <h2 id="hesap-baslik" className="baslik2">
-        Hesap
+        Hesap ayarları
       </h2>
       <dl className={s.ayarlar}>
         <div>

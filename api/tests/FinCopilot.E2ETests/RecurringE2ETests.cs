@@ -83,10 +83,11 @@ public class RecurringE2ETests(E2EEnvironment env)
         Assert.StartsWith("iban:", rent.CounterpartyKey);
         var rows = await db.Transactions.Where(t => t.RecurringItemId == rent.Id).ToListAsync();
         Assert.Contains(rows, t => t.IslAmc == "99"); // amaç kodu olmayan kira da aynı kalemde
-        // D22: Bağ-Kur primi ve 3 aylık geçici vergi (tutarı değişken) vergi/SGK kalemi.
+        // D22: Bağ-Kur primi ve 3 aylık geçici vergi vergi/SGK kalemi. Tutarın değişken çıkması Mock
+        // verisinin gününe bağlı, burada denetlenmez (birim testinde sabit seriyle).
         var bagkur = Assert.Single(items, r => r.Name.Contains("SOSYAL GUVENLIK", StringComparison.OrdinalIgnoreCase));
         Assert.Equal((RecurringTypes.Tax, 30), (bagkur.Type, bagkur.PeriodDays));
         var tax = Assert.Single(items, r => r.Name.Contains("GELIR IDARESI", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal((RecurringTypes.Tax, 90, 17, true), (tax.Type, tax.PeriodDays, tax.DayOfMonth, tax.AmountVariable));
+        Assert.Equal((RecurringTypes.Tax, 90, 17), (tax.Type, tax.PeriodDays, tax.DayOfMonth));
     }
 }

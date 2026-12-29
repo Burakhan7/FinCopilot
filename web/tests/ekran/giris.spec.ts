@@ -379,7 +379,7 @@ test.describe("koruma", () => {
       await page.waitForTimeout(5_000);
     }
     await expect(page).toHaveURL(/\/hesap$/);
-    await expect(page.getByRole("heading", { name: "Hesap" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hesap", exact: true })).toBeVisible();
   });
 
   test("iki sekme: bir sekmedeki etkinlik diğerini kilitlemez; kilit ve çıkış diğer sekmeye geçer; geri tuşu veri göstermez", async ({
@@ -416,7 +416,7 @@ test.describe("koruma", () => {
     await ikinci.waitForURL(/\/giris/, { timeout: 3_000 });
     await page.goBack();
     await expect(page).toHaveURL(/\/giris/);
-    await expect(page.getByRole("heading", { name: "Hesap" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Hesap", exact: true })).toHaveCount(0);
   });
 
   test("uyku: süre belirsizse içerik gizlenir ve sunucuya sorulur; yanıt yoksa kapalı kalır, Tekrar dene", async ({ page, context }) => {
@@ -431,10 +431,10 @@ test.describe("koruma", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await expect(page.getByTestId("oturum-perdesi")).toContainText("sunucuya ulaşılamıyor");
-    await expect(page.getByRole("heading", { name: "Hesap" })).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Hesap", exact: true })).toBeHidden();
     await context.setOffline(false);
     await page.getByRole("button", { name: "Tekrar dene" }).click();
-    await expect(page.getByRole("heading", { name: "Hesap" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hesap", exact: true })).toBeVisible();
   });
 
   test("PIN sıfırlama kilitliyken açılır, vazgeçince kilide döner; sıfırlama sonrası yeni PIN, diğer oturumlar kapalı", async ({

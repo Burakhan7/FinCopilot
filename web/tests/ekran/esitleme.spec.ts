@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { tarih } from "../../src/lib/bicim";
 import { hazirla, yuklendi } from "./bugun.destek";
 
 /**
  * Kabuk eşitleme alanı (W3): son eşitleme (onaylı bankaların en eskisi), başarısız banka, POST /sync (5 dk sınırı →
  * "Az önce güncellendi"), ilerleme ve tazeleme, açılışta bir kez, sekme gizliyken istek yok.
  */
-const SAAT = (iso: string) => new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(iso));
+/** Bugünse saat, değilse gün + saat (İstanbul): gece yarısından sonra "3 saat önce" dünkü güne düşer. */
+const SAAT = (iso: string) => tarih(iso, tarih(new Date(), "kisa") === tarih(iso, "kisa") ? "saat" : "tarihSaat");
 const esitleSayisi = (a: Awaited<ReturnType<typeof hazirla>>) => a.istekler.filter((i) => i.yontem === "POST" && i.yol === "/sync").length;
 
 test("son eşitleme: onaylı bankaların en eskisi; başarısız banka gizlenmez (web ve 390)", async ({ page }) => {
