@@ -16,7 +16,8 @@ Kullanıcının farklı bankalardaki hesap ve kart verilerini Açık Bankacılı
 
 | Klasör | İçerik | Teknoloji |
 |---|---|---|
-| `mobile/` | Mobil istemci | Flutter |
+| `web/` | Web istemcisi ve BFF (tarayıcı yalnız `/api/*` ile konuşur, token httpOnly çerezde) | Next.js 16, TypeScript, TanStack Query |
+| `mobile/` | Mobil istemci (web bitene kadar donduruldu) | Flutter |
 | `api/` | Ana backend: kullanıcı, rıza, senkronizasyon, kural motoru | .NET 10, Clean Architecture, CQRS/MediatR, EF Core |
 | `ai-service/` | Kategorizasyon, tahmin, LLM orkestrasyonu | Python, FastAPI |
 | `mock-hhs/` | ÖHVPS şemalarına uyumlu sahte banka (HHS) sunucusu ve GKD simülasyonu | Python, FastAPI |
@@ -30,10 +31,36 @@ Kullanıcının farklı bankalardaki hesap ve kart verilerini Açık Bankacılı
 - [Backend fonksiyon listesi](docs/backend-fonksiyon-listesi.md)
 - [Fonksiyon / veri kaynağı / sorun tablosu (PDF)](docs/fincopilot-fonksiyon-tablosu.pdf)
 - [Yol planı](docs/yol-plani.md)
+- [Web istemcisi planı](docs/istemci-web-plani.md) · [web/README](web/README.md) · [Mobil için notlar](docs/mobil-icin-notlar.md) · [Sonraya kalanlar](docs/sonraya-kalanlar.md)
 
 ## Durum
 
-Faz 0 ✅ hazırlık · Faz 1 ✅ Mock HHS · Faz 2 backend ✅ (kayıt/giriş, banka bağlama, senkronizasyon, olaylar, uçtan uca testler); sırada mobil. Ayrıntılar için [yol planı](docs/yol-plani.md).
+Faz 0 ✅ hazırlık · Faz 1 ✅ Mock HHS · Faz 2 backend ✅ (kayıt/giriş, banka bağlama, senkronizasyon, olaylar) · İP4 ✅ kategorizasyon (kurallar + yerel BERTurk modeli), düzenli kalemler · İP5 ✅ kart önerisi, ödeme planı, KMH kurtarma, nakit akışı, günlük limit, simülasyon, uyarılar · **Web istemcisi ✅ (W0–W9, 30.12.2026)**. Sırada mobil (Flutter, aynı uçlar), sonra İP6 sohbet modeli. Ayrıntılar için [yol planı](docs/yol-plani.md).
+
+## Web
+
+Tarayıcıdan bütün akış: kayıt (telefon + SMS + PIN), banka bağlama (bankanın uygulamasında ya da sayfasında onay), ilk eşitleme, Bugün (günlük harcama limiti, para çizgisi, uyarılar), Hareketler (kategori düzeltme, dağılım), Kartlar ("Hangi kartla alayım?", ödeme planı), Plan (30/60/90 gün tahmin, aktarım önerisi, harcama denemesi, KMH), Takvim (ödemeler, taksitler, düzenli ödemeler), Hesap (izin yenileme, bağlantı kaldırma, kategori kuralları). Açık/koyu tema, 390 px'e kadar.
+
+| Bugün | Kartlar | Plan (koyu) |
+|---|---|---|
+| ![Bugün](docs/ekran-goruntuleri/bugun.png) | ![Kartlar](docs/ekran-goruntuleri/kartlar.png) | ![Plan](docs/ekran-goruntuleri/plan.png) |
+| **Takvim** | **Bugün (koyu, 390 px)** | |
+| ![Takvim](docs/ekran-goruntuleri/takvim.png) | ![Bugün koyu](docs/ekran-goruntuleri/bugun-koyu-390.png) | |
+
+Görüntüler testlerin sahte verisiyle (`npm run ekran:goruntu`); gerçek kişi verisi yok.
+
+### Çalıştırma
+
+Docker Desktop açık olmalı. Repo kökünde (PowerShell):
+
+```powershell
+.\scripts\dev-baslat.ps1          # SQL Server, ai-service, Mock HHS (8090), Api (8080), Worker
+cd web
+npm ci                            # ilk kez
+npm run dev                       # http://localhost:3000
+```
+
+Deneme kullanıcıları Mock HHS'de (`http://localhost:8090/_mock/info`): SMS kodu `123456`, banka şifresi `Test1234`. Testler: `npm test` (birim), `npm run ekran` (Playwright, sahte backend), `npm run ekran:gercek` (çalışan ortamla). Ayrıntı [web/README](web/README.md).
 
 ## Doğrulanması gerekenler
 
