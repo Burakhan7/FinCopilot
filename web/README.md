@@ -404,6 +404,45 @@ ortak `BaglantiKapisi`. 1440'ta mock'un iki sütunu (solda ödemeler, sağda tak
 - Gerçek backend: `takvim.gercek.spec.ts` (Deniz, 9001 + 9002): elle 3.000 TL gider eklenince `/safe-to-spend` `reserved` 3.000 artar
   ve Bugün yeni limiti gösterir; silinince eski değer; bağlantılar kaldırılır.
 
+## Hesap (W8)
+
+Kodu `src/components/Hesap/`, kurallar `src/lib/hesap.ts`, yazma uçları `src/lib/hesapIstemcisi.ts`. Mock "ben" (web): profil
+satırı, iki sütun (solda bağlı bankalar, sağda kategori kuralları + hesap), 760 px altında alt alta.
+
+- **Bağlı bankalar** (`/consents`): banka başına bir satır, bağlı izin (K) öncelikli (D23: yenileme beklerken ya da bankada
+  reddedilince banka bağlı kalır; `bankaBaglantilari` W2 listesinde de böyle). Satırda izin bitişi ya da "N gün sonra bitiyor" + son
+  eşitleme (`syncedUntil`, bankanın bütün izinlerinden). 7 gün ve altı: kırmızı "N gün kaldı" + "İzni yenile". Onay bekleyen ilk
+  bağlantı "Devam et" (W2 listesine). Kapanan bağlantılar kapalı listede (yalnız açık bağlantısı kalmayan bankalar; "Yeniden bağla").
+  "Banka ekle" → `/banka`.
+- **Bankanın izni** (pencere, adreste `?banka={hhsKod}`): bitiş + kalan gün, son eşitleme, izin verildi (`createdAt`), erişim "yalnız
+  okuma", izinler sade Türkçe (`IZIN_ADLARI`, kod görünmez), o bankanın hesapları ve kartları (`/accounts`, `/cards`, `hhsKod` ile).
+  - "İzni yenile": W2 onay akışı `yenile` ile (BFF `POST /consents` `renew: true`, bayrak şifreli `fc_riza`'da). Banka uygulaması
+    (A) ya da sayfası (Y); dönüş eşitleme ekranı yerine `/hesap?banka=…&yenileme=tamam|iptal`. Bağlıysa "İznin {tarih} tarihine
+    kadar yenilendi." ya da "Yenileme tamamlanmadı. Eski iznin devam ediyor."; bağlı izin kalmadıysa "Bağlantı koptu…". Onay verilip
+    jeton alınamazsa (banka onayla eski izni kapatır) dönüş ekranı "Bağlantı koptu" + "Yeniden bağla".
+  - "Bağlantıyı kaldır" (kırmızı, onay adımı): yeni veri gelmez, izin iptal edilir; hesaplar günlük limitten, tahminden, ödeme
+    planından çıkar; kaydedilmiş geçmiş silinmez, yeniden bağlanınca geri gelir (D23). Sonra bütün sorgular tazelenir.
+- **Kategori kuralların** (`/category-rules`): ad, kategori, işyeri / kişi / açıklama (`keyType`), gelen yönde "gelen", etkilenen
+  hareket sayısı (`rows`). "Sil" → "{ad} kuralı silindi. N hareket otomatik kategoriye döndü." (`reset`); sonra hareketler, dağılım,
+  düzenli kalemler tazelenir. Kural yoksa kısa metin. Soru yok (D10).
+- **Hesap**: ad, telefon, maskeli T.C. kimlik no (salt okunur, `/me`); PIN → mevcut SMS ile sıfırlama akışı (`/pin-sifirla` oturum
+  açıkken de açılır; sonunda bütün oturumlar kapanır, ekranda yazılı; yeni uç yok). Bildirimler `<Yakinda>` (göstermelik, kaydetmez;
+  S3), görünüm, oturum (çıkış, S13).
+- **Uyarı hedefleri**: `consent_expiring` → `/hesap?banka={hhsKod}` ("İzni yenile"). Kimlik düzeltmede `tckn_change_blocked`
+  mesajının yanında "Bağlı bankalarına git" (`/hesap#bagli-bankalar`, S23).
+- Menü 390 px'te yana kayar; sayfa açılınca seçili sekme görünür alana getirilir (yalnız menünün `scrollLeft`'i, sayfa kaymaz).
+
+### Testler
+
+- Birim: `hesap.test.ts` (gruplar, kalan gün, eşitleme metni, izin adları, yenileme mesajı, kural metinleri, telefon, menü kaydırma);
+  `banka.test.ts` (K öncelikli banka, `baslat` `yenile` → `renew` + çerez bayrağı, yeni izin K olunca eski I/01); `uyarilar.test.ts`.
+- Ekran: `hesap.spec.ts` (9: liste, uyarıdan ayrıntı, yenile Y, bankada vazgeç, yenile A, kaldır + tazeleme, kural sil, bölüm hatası,
+  390 px taşma + seçili sekme); sahte backend `renew`, eski izni kapatma, `GET/DELETE /category-rules`. Görüntüler `hesap.goruntu.spec.ts`
+  (`tests/ekran/cikti/hesap-{hesap,banka}-{acik,koyu}-{1440,390}.png`).
+- Gerçek backend: `hesap.gercek.spec.ts` (Deniz, 9002): bağla → bir hareketin kategorisi elle → Hesap'tan izni yenile (önceki her
+  hareket aynı kimlikle, hesap/kart kimlikleri ve düzeltme aynı, eski izin I/01) → kaldır → kapanan listeden yeniden bağla (geçmiş
+  geri gelir) → sonda kaldırılır.
+
 ## API tipleri
 
 Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:

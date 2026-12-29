@@ -4,6 +4,7 @@ import type { NakitOlayi, Yukumluluk } from "@/lib/bugun";
 import {
   type DuzenliKalem,
   aciklanamayanlar,
+  degiskenKalemler,
   formHatasi,
   gunlereBol,
   kalemAyristir,
@@ -73,6 +74,13 @@ describe("önümüzdeki ödemeler", () => {
     expect(e[3]).toMatchObject({ risk: false, durum: "Hesabı bilinmiyor", hedef: `/kartlar/${KART}` });
     expect(e[0]!.hedef).toBeNull();
     expect(gunlereBol(e).map((g) => [g.gun, g.olaylar.length])).toEqual([["2027-01-02", 1], ["2027-01-05", 2], ["2027-01-10", 1]]);
+  });
+
+  it("tutarı değişken düzenli kalemin ödemesi 'yaklaşık' (D22: vergi/SGK)", () => {
+    const vergi = yuk({ date: "2027-01-17", type: "tax", label: "GELIR IDARESI BASKANLIGI", known: 18_316.31, recurringItemId: KALEM });
+    const degisken = degiskenKalemler([kalem({ amountVariable: true }), kalem({ id: "x", amountVariable: false })]);
+    expect(takvimOlaylari({ from: "2026-12-30", to: "2027-01-28", items: [vergi] }, [], degisken)[0]!.tutar).toBe(`yaklaşık ${tutar(18_316.31)}`);
+    expect(takvimOlaylari({ from: "2026-12-30", to: "2027-01-28", items: [vergi] }, [])[0]!.tutar).toBe(tutar(18_316.31));
   });
 });
 

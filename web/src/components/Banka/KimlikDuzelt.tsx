@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { bankaHataEylemi } from "@/lib/banka";
@@ -45,7 +46,7 @@ export function KodIste() {
 
 /**
  * 2. adım (SMS doğrulandı): yeni numara + PIN → PUT /api/me/tckn (bileti BFF ekler). Bağlı banka varken değiştirilemez
- * (tckn_change_blocked: yalnız mesaj; kaldırma ekranı W8).
+ * (tckn_change_blocked: mesaj + Hesap'ta bağlı bankalara bağlantı, orada kaldırılır; S23).
  */
 export function YeniKimlikFormu() {
   const router = useRouter();
@@ -56,6 +57,7 @@ export function YeniKimlikFormu() {
   const [kilitli, setKilitli] = useState(false);
   const [bitti, setBitti] = useState(false);
   const [bekliyor, setBekliyor] = useState(false);
+  const [engel, setEngel] = useState(false);
 
   async function gonder() {
     const h = { tckn: tcknHatasi(tckn), pin: pin.length === 6 && /^\d+$/.test(pin) ? null : pinHatasi(pin) ?? "PIN 6 haneli rakam olmalı." };
@@ -77,6 +79,7 @@ export function YeniKimlikFormu() {
       return;
     }
     if (k === "account_locked") setKilitli(true);
+    setEngel(k === "tckn_change_blocked");
     const e = bankaHataEylemi(r.hata);
     if (e.tur === "oturum") return;
     if (k === "validation") setHatalar({ tckn: r.hata.baslik });
@@ -119,7 +122,19 @@ export function YeniKimlikFormu() {
       <div style={{ marginTop: 16 }}>
         <PinKutusu etiket="PIN" deger={pin} degis={setPin} hata={hatalar.pin} />
       </div>
-      {hata && <GirisMesaji tur="hata">{hata}</GirisMesaji>}
+      {hata && (
+        <GirisMesaji tur="hata">
+          {hata}
+          {engel && (
+            <>
+              {" "}
+              <Link href="/hesap#bagli-bankalar" className={g.bag}>
+                Bağlı bankalarına git
+              </Link>
+            </>
+          )}
+        </GirisMesaji>
+      )}
       <div className={g.eylem}>
         <Dugme type="submit" genis yukleniyor={bekliyor} disabled={kilitli}>
           Numarayı güncelle

@@ -31,6 +31,8 @@ export interface BekleyenRiza {
   yontem: Yontem;
   /** Yalnız Y: bankanın sayfası (backend'in yanıtından; tarayıcıya yalnız /api/banka/git yönlendirmesiyle gider). */
   gkdUrl: string | null;
+  /** D23: bağlı bankanın iznini yenileme (backend'e renew: true); dönüş ve sonuç Hesap ekranında. */
+  yenile?: boolean;
   bitis: number;
 }
 
@@ -53,6 +55,7 @@ function rizaMi(j: unknown): j is BekleyenRiza {
     typeof r.hhsKod === "string" &&
     (r.yontem === "A" || r.yontem === "Y") &&
     (r.gkdUrl === null || typeof r.gkdUrl === "string") &&
+    (r.yenile === undefined || typeof r.yenile === "boolean") &&
     typeof r.bitis === "number"
   );
 }
@@ -83,7 +86,7 @@ export function bankaHali(c: CerezOkuyucu, a: Ayarlar) {
   const r = rizaCoz(c.get(CEREZ.riza)?.value, a);
   const d = donusCoz(c.get(CEREZ.gkd)?.value, a);
   return {
-    bekleyen: r ? { hhsKod: r.hhsKod, yontem: r.yontem } : null,
+    bekleyen: r ? { hhsKod: r.hhsKod, yontem: r.yontem, yenile: r.yenile === true } : null,
     donusVar: d !== null,
   };
 }
@@ -242,6 +245,7 @@ export async function bankaIslemi(istek: Request): Promise<Response> {
     const govde = await jsonGovde(istek);
     const hhsKod = typeof govde?.hhsKod === "string" ? govde.hhsKod : "";
     const istenen: Yontem = govde?.yontem === "Y" ? "Y" : "A";
+    const yenile = govde?.yenile === true;
     if (!HHS_KOD.test(hhsKod)) return c.yanit(problem(400, "invalid_body", "Banka seçilmedi."));
     const o = OturumluIstek.ac(istek, c, a);
     if (!(o instanceof OturumluIstek)) return c.yanit(o);
@@ -250,7 +254,7 @@ export async function bankaIslemi(istek: Request): Promise<Response> {
     const redirectUri = `${istek.headers.get("origin")}${DONUS_YOLU}`;
     const gonder = (y: Yontem) =>
       o.gonder("POST", "/consents", {
-        govde: JSON.stringify({ hhsKod, gkdYontem: y, redirectUri }),
+        govde: JSON.stringify({ hhsKod, gkdYontem: y, redirectUri, ...(yenile ? { renew: true } : {}) }),
         icerik: "application/json",
         etiket: "/consents",
       });
@@ -276,6 +280,7 @@ export async function bankaIslemi(istek: Request): Promise<Response> {
       hhsKod,
       yontem: y,
       gkdUrl: y === "Y" ? (j.gkdUrl as string) : null,
+      ...(yenile ? { yenile: true } : {}),
       bitis: Date.now() + RIZA_OMRU_SN * 1000,
     };
     c.yaz(CEREZ.riza, sifrele(yeni, SURUM, a.anahtar.riza), RIZA_OMRU_SN);

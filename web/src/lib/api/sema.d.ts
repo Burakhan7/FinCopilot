@@ -3054,6 +3054,7 @@ export interface components {
             hhsKod: string;
             gkdYontem: null | string;
             redirectUri: null | string;
+            renew?: null | boolean;
         };
         CreateConsentResult: {
             /** Format: uuid */
@@ -3340,7 +3341,7 @@ export interface components {
         NewRecurringBody: {
             name: string;
             /** @enum {string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other";
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "tax" | "other";
             /** Format: double */
             amount: number;
             /** Format: int32 */
@@ -3354,7 +3355,7 @@ export interface components {
             date: string;
             kind: string;
             /** @enum {null|string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other" | null;
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "tax" | "other" | null;
             label: string;
             /** Format: double */
             known: number;
@@ -3535,13 +3536,13 @@ export interface components {
             expectedAmount: null | number;
             name: null | string;
             /** @enum {null|string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other" | null;
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "tax" | "other" | null;
         };
         RecurringItemDto: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "other";
+            type: "subscription" | "rent" | "dues" | "salary" | "bill" | "loan" | "transfer_in" | "transfer_out" | "own_transfer" | "tax" | "other";
             name: string;
             direction: string;
             /** Format: double */

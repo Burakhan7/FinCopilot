@@ -52,9 +52,13 @@ public sealed class FakeHhsClient : IHhsClient
     /// <summary>Bankanın erişim belirtecini geçersiz kılar (süresi beklenenden önce bitmiş gibi).</summary>
     public void InvalidateAccessToken(string rizaNo) => Consents[rizaNo].AccessToken = "gecersiz-" + Guid.NewGuid().ToString("N");
 
+    /// <summary>Kullanıcı bankada onayladı (mock-hhs authorize): B → Y, yetKod; aynı kişinin bu bankadaki önceki aktif rızası 01 ile iptal.</summary>
     public string Authorize(string rizaNo)
     {
         var s = Consents[rizaNo];
+        foreach (var (no, p) in Consents)
+            if (no != rizaNo && p.Request.Tckn == s.Request.Tckn && p.Request.HhsKod == s.Request.HhsKod && p.Drm is "B" or "Y" or "K")
+                (p.Drm, p.IptalKodu) = ("I", "01");
         s.Drm = "Y";
         s.YetKod = Guid.NewGuid().ToString("N");
         return s.YetKod;

@@ -29,18 +29,33 @@ export function takvimAdresi(ufuk: Ufuk, kalem: string | null): string {
 
 // ---------------------------------------------------------------- önümüzdeki ödemeler
 
-/** Takvim satırı: Bugün'ün çizgi olayı + hedef (karşılanmayan → Plan, kart ödemesi → kartın sayfası). */
-export function takvimOlayi(o: Yukumluluk, i: number): CizgiOlayi {
+/**
+ * Takvim satırı: Bugün'ün çizgi olayı + hedef (karşılanmayan → Plan, kart ödemesi → kartın sayfası). Tutarı değişken
+ * düzenli kalemin (D22: vergi/SGK, mevsimlik fatura) tutarı "yaklaşık" yazılır.
+ */
+export function takvimOlayi(o: Yukumluluk, i: number, degiskenler: ReadonlySet<string> = new Set()): CizgiOlayi {
   const e = yukumlulukOlayi(o, i);
-  return { ...e, hedef: e.hedef ?? (o.cardId && guidMi(o.cardId) ? `/kartlar/${o.cardId}` : null) };
+  return {
+    ...e,
+    tutar: o.recurringItemId && degiskenler.has(o.recurringItemId) ? `yaklaşık ${e.tutar}` : e.tutar,
+    hedef: e.hedef ?? (o.cardId && guidMi(o.cardId) ? `/kartlar/${o.cardId}` : null),
+  };
 }
 
 /** Ödemeler + aralıktaki tahmini gelirler (/forecast `income`), tarih sırasıyla; aynı günde önce gelir. */
-export function takvimOlaylari(yuk: { items: Yukumluluk[]; from: string; to: string }, olaylar: NakitOlayi[]): CizgiOlayi[] {
+export function takvimOlaylari(
+  yuk: { items: Yukumluluk[]; from: string; to: string },
+  olaylar: NakitOlayi[],
+  degiskenler: ReadonlySet<string> = new Set(),
+): CizgiOlayi[] {
   const gelirler = olaylar.filter((e) => e.kind === "income" && e.date >= yuk.from && e.date <= yuk.to).map(gelirOlayi);
   const sira = (e: CizgiOlayi) => (e.tur === "gelir" ? 0 : 1);
-  return [...gelirler, ...yuk.items.map(takvimOlayi)].sort((a, b) => a.gun.localeCompare(b.gun) || sira(a) - sira(b));
+  return [...gelirler, ...yuk.items.map((o, i) => takvimOlayi(o, i, degiskenler))].sort((a, b) => a.gun.localeCompare(b.gun) || sira(a) - sira(b));
 }
+
+/** Tutarı değişken düzenli kalemlerin kimlikleri (ödemeler listesinde "yaklaşık"). */
+export const degiskenKalemler = (liste: Pick<DuzenliKalem, "id" | "amountVariable">[] | undefined): ReadonlySet<string> =>
+  new Set((liste ?? []).filter((k) => k.amountVariable).map((k) => k.id));
 
 /** Gün grupları (dikey çizgide gün başına bir tarih). */
 export function gunlereBol(olaylar: CizgiOlayi[]): { gun: string; olaylar: CizgiOlayi[] }[] {
@@ -115,6 +130,7 @@ export const TUR_ADLARI: Record<KalemTuru, string> = {
   dues: "Aidat",
   bill: "Fatura",
   loan: "Kredi taksiti",
+  tax: "Vergi ve SGK",
   salary: "Maaş",
   transfer_in: "Kişiden gelen para",
   transfer_out: "Kişiye giden para",

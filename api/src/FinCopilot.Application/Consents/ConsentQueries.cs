@@ -20,7 +20,7 @@ public sealed class ListConsentsHandler(IAppDbContext db) : IRequestHandler<List
 
         var ids = rows.Select(r => r.Consent.Id).ToList();
         var syncs = await ConsentService.LastSyncsAsync(db, ids, ct);
-        var syncedUntil = await Sync.SyncService.SyncedUntilAsync(db, ids, ct);
+        var syncedUntil = await Sync.SyncService.CoverageUntilAsync(db, ids, ct);
         return rows.Select(r => ConsentService.ToDto(
             r.Consent, r.BankName, syncs.GetValueOrDefault(r.Consent.Id),
             syncedUntil.TryGetValue(r.Consent.Id, out var until) ? until : null)).ToList();

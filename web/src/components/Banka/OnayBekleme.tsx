@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { type ConsentDto, bankaHataEylemi, iptalMetni } from "@/lib/banka";
+import { type BekleyenBaglanti, type ConsentDto, bankaHataEylemi, iptalMetni, yenilemeAdresi } from "@/lib/banka";
 import { bankaIste, bankaSayfasinaGit, oku } from "@/lib/bankaIstemcisi";
 import { Dugme, DugmeBag } from "../Dugme";
 import { GirisCercevesi, GirisMesaji } from "../Giris/GirisCercevesi";
@@ -65,7 +65,7 @@ const AKIS_YOK_METNI = "Bağlantı isteğinin süresi dolmuş ya da başka bir t
  * hemen; 5 dk sonra durur ("Tekrar dene"). Sorgular etkileşim sayılmaz (kilidi uzatmaz); kilitlenirse PIN'den sonra
  * bu ekrana dönülür. Geri sayım yok (S7).
  */
-export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: "A" | "Y" } | null }) {
+export function OnayBekleme({ bekleyen }: { bekleyen: BekleyenBaglanti | null }) {
   const router = useRouter();
   const bankalar = useQuery({ queryKey: ["banks"], queryFn: () => oku("/banks") });
   const banka = bankalar.data?.find((b) => b.hhsKod === bekleyen?.hhsKod)?.name ?? "Banka";
@@ -77,6 +77,9 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
 
   const hhsKod = bekleyen?.hhsKod;
   const yontem = bekleyen?.yontem;
+  const yenile = bekleyen?.yenile === true;
+  /** Yenilemede geri ve vazgeç Hesap'ta bankanın ayrıntısına (eski izin sürer). */
+  const geri = yenile && hhsKod ? { href: yenilemeAdresi(hhsKod, "iptal"), metin: "Hesap" } : { href: "/banka", metin: "Bankalar" };
 
   useEffect(() => {
     if (!hhsKod || yontem !== "A") return;
@@ -107,13 +110,17 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
           bitti = true;
           if (!ilerledi.current) {
             ilerledi.current = true;
-            router.replace(`/banka/esitleme/${encodeURIComponent(hhsKod)}`);
+            router.replace(yenile ? yenilemeAdresi(hhsKod, "tamam") : `/banka/esitleme/${encodeURIComponent(hhsKod)}`);
           }
           return;
         }
         if (c.rizaDrm === "I" || c.rizaDrm === "S") {
           bitti = true;
-          setHal({ tur: "kapandi", consent: c });
+          if (yenile && !ilerledi.current) {
+            // Yenileme bankada kapandı (vazgeçildi, süre aşımı): eski izin sürer, sonuç Hesap'ta.
+            ilerledi.current = true;
+            router.replace(yenilemeAdresi(hhsKod, "iptal"));
+          } else setHal({ tur: "kapandi", consent: c });
           return;
         }
       } else {
@@ -145,7 +152,7 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
       if (zaman) clearTimeout(zaman);
       document.removeEventListener("visibilitychange", gorunurluk);
     };
-  }, [hhsKod, yontem, router, tur]);
+  }, [hhsKod, yontem, yenile, router, tur]);
 
   if (!bekleyen) return <AkisYok metin={AKIS_YOK_METNI} />;
   if (hal.tur === "kapandi") return <KapananBaglanti consent={hal.consent} />;
@@ -153,13 +160,13 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
 
   if (bekleyen.yontem === "Y")
     return (
-      <GirisCercevesi baslik="Bankada onay" alt={`Onayı ${banka} sayfasında vereceksin.`} geri={{ href: "/banka", metin: "Bankalar" }}>
+      <GirisCercevesi baslik="Bankada onay" alt={`Onayı ${banka} sayfasında vereceksin.`} geri={geri}>
         <div className={g.eylem}>
           <Dugme genis onClick={() => bankaSayfasinaGit()}>
             Banka sayfasına git
           </Dugme>
           <div className={g.ortala}>
-            <button type="button" className={g.bagDugme} onClick={() => void baslat(bekleyen.hhsKod)} disabled={ucusta !== null}>
+            <button type="button" className={g.bagDugme} onClick={() => void baslat(bekleyen.hhsKod, undefined, yenile)} disabled={ucusta !== null}>
               Baştan başla
             </button>
           </div>
@@ -171,7 +178,7 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
     <GirisCercevesi
       baslik="Onay bekleniyor"
       alt={`${banka} uygulamasına bildirim gönderdik. Orada "Onayla"ya bas; bu ekran kendiliğinden ilerler.`}
-      geri={{ href: "/banka", metin: "Bankalar" }}
+      geri={geri}
     >
       <ol className={s.adimlar}>
         <li className={`${s.adim} ${s.tamam}`}>
@@ -217,13 +224,13 @@ export function OnayBekleme({ bekleyen }: { bekleyen: { hhsKod: string; yontem: 
         <Dugme
           genis
           tur="cerceveli"
-          onClick={() => void baslat(bekleyen.hhsKod, "Y")}
+          onClick={() => void baslat(bekleyen.hhsKod, "Y", yenile)}
           yukleniyor={ucusta !== null}
         >
           Bildirim gelmedi, bağlantıyla aç
         </Dugme>
         <div className={g.ortala}>
-          <Link href="/banka" className={g.bag}>
+          <Link href={geri.href} className={g.bag}>
             Vazgeç
           </Link>
         </div>

@@ -168,10 +168,16 @@ public static class RecurringTypes
     /// </summary>
     public const string OwnTransfer = "own_transfer";
 
+    /// <summary>
+    /// D22 (30.12.2026): vergi ve SGK (Bağ-Kur primi, geçici vergi). Yalnız <c>islTur</c> VERGI_ODEMESI / SGK_ODEMESI'den;
+    /// tutar değişse de tarihler düzenliyse kalem olur (tutar tutarlılığı tespit ölçütü değil), beklenen değişken tutar kuralıyla.
+    /// </summary>
+    public const string Tax = "tax";
+
     public const string Other = "other";
 
     public static readonly IReadOnlyList<string> All =
-        [Subscription, Rent, Dues, Salary, Bill, Loan, TransferIn, TransferOut, OwnTransfer, Other];
+        [Subscription, Rent, Dues, Salary, Bill, Loan, TransferIn, TransferOut, OwnTransfer, Tax, Other];
 }
 
 /// <summary>Tespitin koyduğu sabit kalem adları.</summary>

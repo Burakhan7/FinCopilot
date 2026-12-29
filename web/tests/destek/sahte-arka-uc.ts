@@ -117,7 +117,7 @@ export interface SahteBanka {
   /** Kullanıcının en yeni rızası. */
   sonRiza(telefon?: string): SahteRiza | undefined;
   /** Akışsız hazır bağlantı (Bugün testleri): varsayılan K, ilk yükleme bitmiş. */
-  rizaEkle(o?: Partial<Pick<SahteRiza, "hhsKod" | "rizaDrm" | "lastSync" | "syncedUntil" | "telefon">>): SahteRiza;
+  rizaEkle(o?: Partial<Pick<SahteRiza, "hhsKod" | "rizaDrm" | "rizaIptDtyKod" | "lastSync" | "syncedUntil" | "telefon" | "erisimIzniSonTrh" | "createdAt">>): SahteRiza;
 }
 
 /** Bugün ve Uyarılar verisi (W3): DTO'lar backend'in biçiminde, testler doldurur. */
@@ -142,6 +142,8 @@ export interface SahteBugun {
   dagilim: Map<string, Record<string, unknown>>;
   /** PUT …/category gövdeleri (sıra). */
   duzeltmeler: { kind: string; id: string; categoryId: number; applyToMerchant: boolean }[];
+  /** GET /category-rules (CategoryRuleDto); DELETE silinen kuralın `reset` sayısını döndürür (alan yanıtta çıkmaz). */
+  kurallar: (Record<string, unknown> & { id: string; reset?: number })[];
   /** GET /cards/cycles (CardCycleDto, backend sırasıyla). */
   kartDongu: Record<string, unknown>[];
   /** GET /cards/{id}/payment-plan (PaymentPlanDto); yoksa 404. */
@@ -315,6 +317,7 @@ export function bugunVarsayilan(): SahteBugun {
     kategoriler: kategoriAgaci(),
     dagilim: new Map(),
     duzeltmeler: [],
+    kurallar: [],
     kartDongu: [],
     odemePlani: new Map(),
     taksitTakvimi: { from: bugun, to: gunSonra(bugun, 90), total: 0, unexplainedCount: 0, months: [], notes: [] },
@@ -483,6 +486,15 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     if (drm === "K") {
       c.erisimIzniSonTrh = new Date(Date.now() + 180 * 86_400_000).toISOString();
       c.lastSync = { kind: "backfill", status: "running", startedAt: new Date().toISOString(), finishedAt: null };
+      // D23 (ConsentService.AdoptPreviousAsync): aynı bankadaki eski bağlı izin kapanır (I/01); son eşitleme bütün
+      // izinlerin pencerelerinden olduğu için yeni iznin syncedUntil'i eskininki.
+      for (const e of banka.rizalar.values())
+        if (e !== c && e.telefon === c.telefon && e.hhsKod === c.hhsKod && e.rizaDrm === "K") {
+          c.syncedUntil ??= e.syncedUntil;
+          e.rizaDrm = "I";
+          e.rizaIptDtyKod = "01";
+          e.updatedAt = c.updatedAt;
+        }
     }
   };
   /** ConsentService.SyncStatusAsync: bankadaki karar (ayrık onayda token alınır → K). */
@@ -526,11 +538,11 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         gkdYontem: "Y",
         redirectUri: "http://localhost:3100/gkd-donus",
         rizaDrm: o.rizaDrm ?? "K",
-        rizaIptDtyKod: o.rizaDrm === "I" ? "03" : null,
+        rizaIptDtyKod: o.rizaIptDtyKod !== undefined ? o.rizaIptDtyKod : o.rizaDrm === "I" ? "03" : null,
         drmKod: null,
-        createdAt: simdi,
+        createdAt: o.createdAt ?? simdi,
         updatedAt: simdi,
-        erisimIzniSonTrh: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+        erisimIzniSonTrh: o.erisimIzniSonTrh !== undefined ? o.erisimIzniSonTrh : new Date(Date.now() + 180 * 86_400_000).toISOString(),
         lastSync: o.lastSync !== undefined ? o.lastSync : { kind: "backfill", status: "succeeded", startedAt: simdi, finishedAt: simdi },
         syncedUntil: o.syncedUntil !== undefined ? o.syncedUntil : simdi,
         banka: null,
@@ -801,8 +813,9 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           return problem(r, 400, "redirect_uri_not_allowed", "Bu dönüş adresine izin verilmiyor.");
         const yontem = g.gkdYontem === "A" ? "A" : "Y";
         if (yontem === "A" && !b.ayrik) return problem(r, 400, "decoupled_not_supported", "Bu banka uygulamasından onay (ayrık GKD) desteklemiyor.");
+        // D23: renew ile bağlı (K) izin dururken yenisi istenebilir; bekleyenler (B/Y) her zaman kapanır.
         const ayni = [...banka.rizalar.values()].filter((c) => c.telefon === o.telefon && c.hhsKod === b.hhsKod);
-        if (ayni.some((c) => c.rizaDrm === "K")) return problem(r, 409, "consent_already_active", "Bu banka zaten bağlı.");
+        if ((g.renew as unknown) !== true && ayni.some((c) => c.rizaDrm === "K")) return problem(r, 409, "consent_already_active", "Bu banka zaten bağlı.");
         for (const c of ayni) if (c.rizaDrm === "B" || c.rizaDrm === "Y") gecis(c, "I", "01");
         const simdi = new Date().toISOString();
         const c: SahteRiza = {
@@ -989,6 +1002,11 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         await bekle(b.oneriGecikmesi(gv.amount));
         return yaz(r, 200, b.oneri({ amount: gv.amount, date: gv.date ?? null, installments: gv.installments ?? null }));
       }
+      case "GET /category-rules": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        return yaz(r, 200, durum.bugun.kurallar.map((k) => Object.fromEntries(Object.entries(k).filter(([ad]) => ad !== "reset"))));
+      }
       case "GET /installments/schedule": {
         if (!kimlik(q)) return yetkisiz(r);
         await bekle(durum.yolGecikmesi.get(salt) ?? 0);
@@ -1077,6 +1095,16 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           const p = durum.bugun.odemePlani.get(plan[1]!);
           // Controller: kart kullanıcının değilse gövdesiz 404 (NotFound()).
           return p ? yaz(r, 200, p) : yaz(r, 404, { status: 404, title: "Not Found" }, "application/problem+json");
+        }
+        const kural = /^\/category-rules\/([0-9a-z-]+)$/.exec(salt);
+        if (kural && q.method === "DELETE") {
+          // DeleteCategoryRuleHandler: kuralın değiştirdiği satırlar yeniden kategorize edilir, sayı `reset`.
+          if (!kimlik(q)) return yetkisiz(r);
+          await bekle(durum.yolGecikmesi.get("/category-rules/sil") ?? 0);
+          const i = durum.bugun.kurallar.findIndex((x) => x.id === kural[1]);
+          if (i < 0) return problem(r, 404, "rule_not_found", "Kural bulunamadı.");
+          const [k] = durum.bugun.kurallar.splice(i, 1);
+          return yaz(r, 200, { reset: k!.reset ?? 0 });
         }
         const okundu = /^\/alerts\/([0-9a-z-]+)\/read$/.exec(salt);
         if (okundu && q.method === "PUT") {

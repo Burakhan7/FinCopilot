@@ -41,7 +41,7 @@ Karar verilecekler:
 | S10 | Yüz tanıma / parmak izi | Mobil adımında |
 | S11 | Sohbet ekranı ve menüdeki yeri (bugünkü Flutter menüsünde var, yeni tasarımda yok) | İP6 |
 | S12 | Flutter'ın web sürümünü bırakmak ya da tutmak | Web W9 bitince |
-| S13 | Çıkış düğmesi Hesap sayfasında geçici yerde (onaylı); Hesap ekranında "Oturum" bölümüne taşınacak | W8 |
+| ~~S13~~ | ~~Çıkış düğmesi Hesap sayfasında geçici yerde~~ | **Çözüldü (W8):** Hesap → Oturum |
 | S14 | Bütün cihazlardan çıkış (oturum listesi, tek tek kapatma). Backend'de oturum listesi ucu yok; bugün yalnız PIN sıfırlama hepsini kapatıyor | Konuşulacak |
 
 ## W1'den (28.12.2026)
@@ -59,10 +59,10 @@ Karar verilecekler:
 
 | No | Konu | Not |
 |---|---|---|
-| S21 | İzin yenileme ve `consent_already_active` | Bugün bağlı bankada "Bağla" yok; ekran yalnız mesaj gösterir. İzin sonu yaklaşınca yenileme akışı (aynı banka, yeni rıza, eski satırlar) **W8'den önce** karar |
+| ~~S21~~ | ~~İzin yenileme ve `consent_already_active`~~ | **Çözüldü (W8, D23):** `POST /consents` `renew: true`; onaya kadar eski izin çalışır, onayda hesap/kart satırları yeni izne taşınır |
 | S22 | `/banks` bankanın uygulamadan onayı (A) destekleyip desteklemediğini söylemiyor | Bugün A denenir, `decoupled_not_supported` gelirse BFF bir kez Y'ye geçer, kullanıcı doğrudan bankanın sayfasına gider (ekranda ayrıca not yok). Backend `BankDto`'ya alan eklenirse ilk istekte doğru yöntem |
-| S23 | `tckn_change_blocked` yalnız mesaj (onaylı banka varken kimlik düzeltilemez) | Hesap → Bağlı bankalar ekranı gelince (W8) "bağlantıyı kaldır" bağlantısı |
-| S24 | KMH: izin yenilenince (yeni rıza) hesap satırları yeniden oluşuyor; KMH hesabı eski satırları görmüyor | W8 yenilemede satırlar yeniden kullanılırsa KMH'nin veri başlangıcı tüm rızaların senkron pencerelerinden hesaplanmalı (bugün hesabın kendi pencerelerinden) |
+| ~~S23~~ | ~~`tckn_change_blocked` yalnız mesaj~~ | **Çözüldü (W8):** mesajın yanında "Bağlı bankalarına git" (`/hesap#bagli-bankalar`), kaldırma orada |
+| ~~S24~~ | ~~KMH: izin yenilenince hesap satırları yeniden oluşuyor~~ | **Çözüldü (W8, D23):** satırlar yeniden kullanılır; KMH veri başlangıcı ve son eşitleme aynı bankadaki bütün izinlerin pencerelerinden |
 | S25 | BFF'nin banka dönüşü tek uçuşu süreç belleğinde | S20 ile aynı: çok örnekte paylaşılan depo; olmazsa ikinci callback `consent_not_pending` alır, sonuç yine doğru |
 | S26 | Gerçek banka testinin "Deniz Arslan Test" kullanıcısı dev DB'de kalıyor (bağlantıları test sonunda kaldırılıyor) | S17 ile birlikte: hesap silme ucu gelince |
 | S27 | Bankanın kategorizasyonu bitti mi bilinmiyor (`enrichment_runs` API'de yok, düzenli kalemde banka/hesap bağı yok) | İkinci banka bağlanırken eşitleme ekranı düzenli ödemeleri 2 dk boyunca tazeler, sayılar güncellenir. Backend `ConsentDto.lastSync`'e kategorizasyon durumu (ya da `/recurring`'e hesap) eklerse ekran tam bitişi bekler |
@@ -111,7 +111,17 @@ Karar verilecekler:
 
 | No | Konu | Not |
 |---|---|---|
-| S48 | Üç ayda bir, tutarı değişen ödeme bulunmuyor | Zeynep'in geçici vergisi (Ocak/Nisan/Temmuz/Ekim 17'si, 11.294–18.316 TL, `VERGI_ODEMESI`) düzenli kalem olmuyor; 17.01.2027 ödemesi 30 günlük yükümlülüklerde ve günlük limitte yok. 90 günlük periyotta değişken tutar tespiti ayrıca ele alınmalı (aynı islTur + karşı taraf, ≥ 3 işlem, tutar bağımsız mı?) |
-| S49 | SGK/vergi için kalem tipi yok | Bağ-Kur primi `other` tipinde; tip listesinde vergi/SGK yok. Ekranda "Diğer" görünüyor |
+| ~~S48~~ | ~~Üç ayda bir, tutarı değişen ödeme bulunmuyor~~ | **Çözüldü (W8, D22):** VERGI_ODEMESI / SGK_ODEMESI serisi tutar değişse de `tax` kalemi olur |
+| ~~S49~~ | ~~SGK/vergi için kalem tipi yok~~ | **Çözüldü (W8, D22):** `tax` ("Vergi ve SGK"), Bağ-Kur primi de bu tipte |
 | S50 | Elle eklenen kalemin sıklığı ve tarihi düzenlenmiyor | `PUT /recurring/{id}` yalnız ad, tür, tutar alıyor; sıklık/sonraki tarih için sil + yeniden ekle |
 | S51 | Kartla ödenen abonelik Takvim'in ödeme listesinde ayrı görünmüyor | Backend bilerek kartın son ödemesine katıyor (çift sayım yok); Takvim'de yalnız "Düzenli ödemeler"de. Kart satırında "içinde: Netflix, Adobe…" kırılımı backend'den gelebilir |
+
+## W8'den (30.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S52 | Aynı kuruma ödenen farklı vergiler tek seri | Düzenli kalem anahtarı karşı taraf adı (GELIR IDARESI BASKANLIGI): geçici vergi (3 aylık) ile KDV (aylık) aynı seriye düşer, aralıklar bantta kalmaz ve ikisi de kalem olmayabilir. Açıklamadaki vergi türüyle (GECICI VERGI, KDV, MTV) anahtar ayrılabilir; Mock'ta yalnız geçici vergi var |
+| S53 | Bankanın izninde "İzin verildi" rızanın oluşturulma anı | `ConsentDto`'da izin başlangıcı ayrı alan yok; `createdAt` kullanılıyor (yenilemede yenileme günü). Bankanın verdiği izin başlangıcı (`hesapIslBslZmn` vb.) DTO'ya eklenebilir |
+| S54 | Yenilemeden "Vazgeç" bankadaki bekleyen rızayı iptal etmiyor | Bekleyen (B) yeni rıza bir sonraki istekte (01) ya da rıza bakımında (takılı B/Y) kapanır; eski izin etkilenmez. İstenirse BFF bekleyeni `DELETE /consents/{id}` ile kapatabilir |
+| S55 | Bankanın izninde "Şimdi eşitle" yok | Mock'ta banka başına düğme var; `POST /sync` bütün bankaları eşitliyor, üst çubuktaki "Eşitle" bunu yapıyor. Banka başına eşitleme için uçta `consentId` gerekir |
+| S56 | Oturum açıkken PIN değiştirme SMS ile sıfırlama | Ayrı "eski PIN + yeni PIN" ucu yok; sıfırlama bütün oturumları kapatır (ekranda yazılı). Yeni uç istenirse backend kararı |

@@ -157,7 +157,7 @@ function Riskler({ t, hesap, sec }: { t: Tahmin; hesap: string | null; sec: (h: 
         </p>
       )}
       {gizli.length > 0 && (
-        <p className={s.riskSatiri}>Toplamın bu dönem artıda kalıyor ama bazı hesapların eksiye düşüyor; çubuklar o günleri kırmızı gösteriyor.</p>
+        <p className={s.riskSatiri}>Toplamın bu dönem artıda kalıyor ama bazı hesapların eksiye düşüyor. Alttaki kırmızı işaretler o günleri gösteriyor.</p>
       )}
       <ul className={s.riskListesi}>
         {riskler.map((r) => (

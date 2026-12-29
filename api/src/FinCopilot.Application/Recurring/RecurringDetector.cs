@@ -180,6 +180,7 @@ public static class RecurringDetector
             var t = txs[i];
             if (t.CategoryId == KendiHesap && t.Direction == "B") return RecurringTypes.OwnTransfer;
             if (t.IslTur == "KREDI_ODEMESI" || t.CategoryId == KrediOdemesi) return RecurringTypes.Loan;
+            if (t.IslTur is "VERGI_ODEMESI" or "SGK_ODEMESI") return RecurringTypes.Tax;
             if ((t.Direction == "A" && t.IslAmc == "05") || t.CategoryId == Maas) return RecurringTypes.Salary;
             if (t.CategoryId == Kira || (t.IslAmc is { } a && RentCodes.Contains(a))) return RecurringTypes.Rent;
             if (t.CategoryId == Aidat || t.IslAmc == "11") return RecurringTypes.Dues;

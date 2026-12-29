@@ -100,6 +100,40 @@ public class RecurringDetectorTests
         Assert.False(Single(tiny, Start.AddMonths(4)).PriceIncrease);
     }
 
+    // ---------------------------------------------------------------- D22 vergi ve SGK
+
+    [Fact]
+    public void Quarterly_tax_with_varying_amount_is_a_tax_item_with_variable_amount()
+    {
+        // Zeynep'in geçici vergisi (Mock): Ocak/Nisan/Temmuz/Ekim 17'si, tutar ±%30.
+        decimal[] amounts = [13741.68m, 11294.16m, 18316.31m, 13923.94m];
+        var txs = amounts.Select((a, i) => Tx(new DateOnly(2026, 1, 17).AddMonths(3 * i), a, "gib", islTur: "VERGI_ODEMESI",
+            category: CategoryCatalog.IdOf("vergi-sgk"))).ToList();
+        var s = Single(txs, new DateOnly(2026, 12, 30));
+        Assert.Equal((RecurringTypes.Tax, 90, 17), (s.Type, s.PeriodDays, s.DayOfMonth));
+        Assert.True(s.AmountVariable);
+        Assert.Equal(13923.94m, s.ExpectedAmount); // son 3'ün medyanı
+        Assert.Equal(18316.31m, s.ForecastAmount); // gider: son 3'ün en yükseği
+        Assert.Equal(new DateOnly(2027, 1, 17), s.NextExpectedDate);
+        Assert.Equal(RecurringActivity.Active, s.Activity);
+
+        // Bağ-Kur primi (SGK_ODEMESI, aylık, kayan tutar) da aynı tür.
+        var bagkur = Single(Monthly([9500, 9800, 10200, 10700, 11300, 12069.34m], (d, a) => Tx(d, a, "sgk", islTur: "SGK_ODEMESI")), Start.AddMonths(5));
+        Assert.Equal(RecurringTypes.Tax, bagkur.Type);
+    }
+
+    [Fact]
+    public void Same_varying_amounts_without_a_tax_islTur_stay_out()
+    {
+        // Rastgele tutarlı düzenli tarihli seri (tip ipucu yok) kalem olmaz: tutar tutarlılığı kuralı değişmedi.
+        decimal[] amounts = [13741.68m, 11294.16m, 18316.31m, 13923.94m];
+        var txs = amounts.Select((a, i) => Tx(new DateOnly(2026, 1, 17).AddMonths(3 * i), a, "x", islTur: "EFT")).ToList();
+        Assert.Empty(RecurringDetector.Detect(txs, new DateOnly(2026, 12, 30), O));
+        // Vergi tipi de en az 3 işlem ister.
+        var two = amounts.Take(2).Select((a, i) => Tx(new DateOnly(2026, 1, 17).AddMonths(3 * i), a, "gib", islTur: "VERGI_ODEMESI")).ToList();
+        Assert.Empty(RecurringDetector.Detect(two, new DateOnly(2026, 6, 30), O));
+    }
+
     // ---------------------------------------------------------------- değişken tutar
 
     [Fact]

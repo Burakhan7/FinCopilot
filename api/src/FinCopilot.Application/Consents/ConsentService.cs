@@ -111,6 +111,8 @@ public sealed class ConsentService(
 
     public async Task ApplyStatusAsync(Consent consent, string drm, string? iptalKodu, CancellationToken ct)
     {
+        if (drm == RizaDurumu.YetkiKullanildi && consent.RizaDrm != drm)
+            await AdoptPreviousAsync(consent, ct);
         if (!consent.TransitionTo(drm, iptalKodu, clock.GetUtcNow()) || consent.IsActive)
             return;
 
@@ -124,6 +126,62 @@ public sealed class ConsentService(
             db.ConsentTokens.Remove(consent.Token);
             consent.Token = null;
         }
+    }
+
+    /// <summary>
+    /// D23 izin yenileme / yeniden bağlama: izin bağlanırken (→ K) aynı kullanıcının aynı bankadaki önceki izinlerinin hesap ve
+    /// kart satırları bu izne taşınır (aynı HspRef / KartRef; birden çok eski satır varsa en yeni iznin satırı, eskiler
+    /// birleştirilmez). Satırın kimliği değişmez, aktif olur: hareketler, düzeltmeler, düzenli kalemler, ekstreler, KMH geçmişi
+    /// yerinde kalır. Bankada bu kez seçilmeyen hesap ilk yüklemede pasifleşir (BankDataWriter), silinmez. Önceki aktif izin
+    /// yerelde 01 ile kapanır (banka onay anında iptal etti; olayı bundan önce ya da sonra gelebilir, sonuç aynı: o izne bağlı
+    /// satır kalmadığı için pasifleştirme bir şeyi etkilemez) ve açık "izin bitiyor" uyarıları kapanır. Doğrudan güncellemeler
+    /// (ExecuteUpdate) bu izin K olarak kaydedilmeden önce çalışır: tek K kuralı (ux_consents_user_bank_connected) bozulmaz.
+    /// </summary>
+    private async Task AdoptPreviousAsync(Consent consent, CancellationToken ct)
+    {
+        var previous = await db.Consents.AsNoTracking()
+            .Where(c => c.UserId == consent.UserId && c.HhsKod == consent.HhsKod && c.Id != consent.Id)
+            .OrderByDescending(c => c.CreatedAt)
+            .Select(c => new { c.Id, c.RizaDrm })
+            .ToListAsync(ct);
+        if (previous.Count == 0)
+            return;
+        var order = previous.Select(p => p.Id).ToList();
+        var now = clock.GetUtcNow();
+
+        var accounts = await db.Accounts.AsNoTracking().Where(a => order.Contains(a.ConsentId) || a.ConsentId == consent.Id)
+            .Select(a => new { a.Id, a.ConsentId, Ref = a.HspRef }).ToListAsync(ct);
+        var takenAccounts = accounts.Where(a => a.ConsentId == consent.Id).Select(a => a.Ref).ToHashSet();
+        var moveAccounts = accounts.Where(a => a.ConsentId != consent.Id && !takenAccounts.Contains(a.Ref))
+            .GroupBy(a => a.Ref).Select(g => g.MinBy(a => order.IndexOf(a.ConsentId))!.Id).ToList();
+        if (moveAccounts.Count > 0)
+            await db.Accounts.Where(a => moveAccounts.Contains(a.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.ConsentId, consent.Id).SetProperty(a => a.IsActive, true), ct);
+
+        var cards = await db.Cards.AsNoTracking().Where(c => order.Contains(c.ConsentId) || c.ConsentId == consent.Id)
+            .Select(c => new { c.Id, c.ConsentId, Ref = c.KartRef }).ToListAsync(ct);
+        var takenCards = cards.Where(c => c.ConsentId == consent.Id).Select(c => c.Ref).ToHashSet();
+        var moveCards = cards.Where(c => c.ConsentId != consent.Id && !takenCards.Contains(c.Ref))
+            .GroupBy(c => c.Ref).Select(g => g.MinBy(c => order.IndexOf(c.ConsentId))!.Id).ToList();
+        if (moveCards.Count > 0)
+            await db.Cards.Where(c => moveCards.Contains(c.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsentId, consent.Id).SetProperty(c => c.IsActive, true), ct);
+
+        var connected = previous.Where(p => p.RizaDrm == RizaDurumu.YetkiKullanildi).Select(p => p.Id).ToList();
+        if (connected.Count > 0)
+        {
+            await db.Consents.Where(c => connected.Contains(c.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.RizaDrm, RizaDurumu.YetkiIptal)
+                    .SetProperty(c => c.RizaIptDtyKod, RizaIptalKodu.YeniRiza).SetProperty(c => c.UpdatedAt, now), ct);
+            await db.ConsentTokens.Where(t => connected.Contains(t.ConsentId)).ExecuteDeleteAsync(ct);
+        }
+        var keys = order.Select(id => $"{Domain.Outputs.AlertType.ConsentExpiring}:{id}").ToList();
+        await db.Alerts.Where(a => a.UserId == consent.UserId && a.Type == Domain.Outputs.AlertType.ConsentExpiring && a.ResolvedAt == null
+                                   && keys.Contains(a.DedupeKey))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.ResolvedAt, now), ct);
+
+        logger.LogInformation("İzin {ConsentId}: önceki izinlerden {Accounts} hesap ve {Cards} kart satırı devralındı, {Closed} aktif izin kapandı",
+            consent.Id, moveAccounts.Count, moveCards.Count, connected.Count);
     }
 
     public void StoreTokens(Consent consent, HhsToken token)
@@ -164,7 +222,7 @@ public sealed class ConsentService(
     {
         var bankName = await db.Banks.Where(b => b.HhsKod == c.HhsKod).Select(b => b.Name).FirstAsync(ct);
         var lastSync = (await LastSyncsAsync(db, [c.Id], ct)).GetValueOrDefault(c.Id);
-        var syncedUntil = (await Sync.SyncService.SyncedUntilAsync(db, [c.Id], ct)).GetValueOrDefault(c.Id);
+        var syncedUntil = (await Sync.SyncService.CoverageUntilAsync(db, [c.Id], ct)).GetValueOrDefault(c.Id);
         return ToDto(c, bankName, lastSync, syncedUntil == default ? null : syncedUntil);
     }
 

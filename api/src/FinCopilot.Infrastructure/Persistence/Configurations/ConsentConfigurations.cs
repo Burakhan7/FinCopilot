@@ -34,11 +34,15 @@ internal sealed class ConsentConfiguration : IEntityTypeConfiguration<Consent>
         b.HasOne<Bank>().WithMany().HasForeignKey(x => x.HhsKod).OnDelete(DeleteBehavior.NoAction);
         b.HasOne(x => x.Token).WithOne().HasForeignKey<ConsentToken>(t => t.ConsentId).OnDelete(DeleteBehavior.Cascade);
 
-        // ÖHVPS: bir kullanıcının bir bankada tek aktif (B/Y/K) rızası olur.
-        b.HasIndex(x => new { x.UserId, x.HhsKod })
+        // ÖHVPS: bankada tek aktif rıza; yeni rıza onaylanınca banka eskisini iptal eder. İzin yenilemede (D23) onaya kadar bir bağlı
+        // (K) ve bir bekleyen (B/Y) rıza birlikte durur: ikisi ayrı tekil.
+        // Aynı sütunlarda iki indeks: EF'te adlı HasIndex (adsız ikinci çağrı ilkini değiştirir).
+        b.HasIndex(x => new { x.UserId, x.HhsKod }, "ux_consents_user_bank_connected")
             .IsUnique()
-            .HasFilter("[riza_drm] IN ('B','Y','K')")
-            .HasDatabaseName("ux_consents_user_bank_active");
+            .HasFilter("[riza_drm] = 'K'");
+        b.HasIndex(x => new { x.UserId, x.HhsKod }, "ux_consents_user_bank_pending")
+            .IsUnique()
+            .HasFilter("[riza_drm] IN ('B','Y')");
         b.HasIndex(x => x.ErisimIzniSonTrh);
 
         b.ToTable(t =>

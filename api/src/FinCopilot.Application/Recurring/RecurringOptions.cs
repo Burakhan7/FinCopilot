@@ -25,6 +25,7 @@ public sealed class RecurringOptions
         [RecurringTypes.Salary] = 0.15m,
         [RecurringTypes.Bill] = 0.50m,
         [RecurringTypes.Loan] = 0.02m,
+        [RecurringTypes.Tax] = 0.50m,
         [RecurringTypes.TransferIn] = 0.15m,
         [RecurringTypes.TransferOut] = 0.15m,
         [RecurringTypes.Other] = 0.15m,

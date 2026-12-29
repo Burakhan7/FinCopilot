@@ -4381,6 +4381,12 @@
               "null",
               "string"
             ]
+          },
+          "renew": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5367,6 +5373,7 @@
               "transfer_in",
               "transfer_out",
               "own_transfer",
+              "tax",
               "other"
             ],
             "type": "string"
@@ -5429,6 +5436,7 @@
               "transfer_in",
               "transfer_out",
               "own_transfer",
+              "tax",
               "other",
               null
             ],
@@ -6101,6 +6109,7 @@
               "transfer_in",
               "transfer_out",
               "own_transfer",
+              "tax",
               "other",
               null
             ],
@@ -6154,6 +6163,7 @@
               "transfer_in",
               "transfer_out",
               "own_transfer",
+              "tax",
               "other"
             ],
             "type": "string"

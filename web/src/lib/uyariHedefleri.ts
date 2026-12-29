@@ -1,4 +1,5 @@
 import { guidMi } from "./hareketler";
+import { hhsKodMu } from "./hesap";
 import type { Uyari } from "./uyarilar";
 
 /**
@@ -6,7 +7,7 @@ import type { Uyari } from "./uyarilar";
  *  - W5 Kartlar ✅: card_due_insufficient → /kartlar/{cardId} (ödeme planı); payload'da cardId yoksa bu ekran
  *  - W6 Plan ✅: negative_forecast → /plan?hesap={accountId} (hesap riski; toplamda /plan), kmh_in_use → /plan/kmh
  *  - W7 Takvim ✅: subscription_price_increase, salary_missing → /takvim?kalem={itemId} (kalemin penceresi açık)
- *  - W8 Hesap: consent_expiring (bağlantı yenileme)
+ *  - W8 Hesap ✅: consent_expiring → /hesap?banka={hhsKod} (bankanın izni, "İzni yenile")
  * O ekranlar boşken hepsi Uyarılar ekranındaki uyarının kendisine gider; adımlar orada açık.
  */
 export interface UyariHedefi {
@@ -26,6 +27,10 @@ export function uyariHedefi(u: Pick<Uyari, "id" | "type" | "severity"> & { paylo
     case "negative_forecast": {
       const hesap = u.payload && typeof u.payload === "object" ? (u.payload as Record<string, unknown>).accountId : undefined;
       return { href: typeof hesap === "string" && guidMi(hesap) ? `/plan?hesap=${hesap}` : "/plan", etiket: "Çözümü gör" };
+    }
+    case "consent_expiring": {
+      const banka = u.payload && typeof u.payload === "object" ? (u.payload as Record<string, unknown>).hhsKod : undefined;
+      return { href: hhsKodMu(banka) ? `/hesap?banka=${banka}` : "/hesap", etiket: "İzni yenile" };
     }
     case "kmh_in_use":
       return { href: "/plan/kmh", etiket: "Çözümü gör" };

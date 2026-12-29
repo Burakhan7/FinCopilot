@@ -28,15 +28,19 @@ export function Dugme({ tur = "mavi", boyut = "normal", genis, yukleniyor, class
 export function DugmeBag({
   href,
   tur = "mavi",
+  boyut = "normal",
   genis,
+  className,
   children,
 }: {
   href: string;
   tur?: DugmeTuru;
+  boyut?: "normal" | "kucuk";
   genis?: boolean;
+  className?: string;
   children: React.ReactNode;
 }) {
-  const siniflar = [s.dugme, tur !== "mavi" && s[tur], genis && s.genis].filter(Boolean).join(" ");
+  const siniflar = [s.dugme, tur !== "mavi" && s[tur], boyut === "kucuk" && s.kucuk, genis && s.genis, className].filter(Boolean).join(" ");
   return (
     <Link href={href} className={siniflar}>
       {children}

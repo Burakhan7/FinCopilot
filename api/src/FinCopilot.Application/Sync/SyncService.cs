@@ -85,6 +85,36 @@ public sealed class SyncService(
         return result;
     }
 
+    /// <summary>
+    /// D23: bankanın satırları izin yenilenince (ya da yeniden bağlanınca) yeni izne taşınır; verinin kapsaması o kullanıcının o
+    /// bankadaki bütün izinlerinin pencerelerinden. "Son eşitleme" (<see cref="SyncedUntilAsync(IAppDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>
+    /// yerine) ve KMH'nin veri başlangıcı bunu kullanır; kullanıcı yenilemesinin kaldığı yer rızanın kendi pencerelerinden kalır.
+    /// </summary>
+    public static async Task<Dictionary<Guid, DateTimeOffset>> CoverageUntilAsync(
+        IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct) =>
+        await CoverageAsync(db, consentIds, ContiguousEnd, ct);
+
+    /// <inheritdoc cref="CoverageUntilAsync"/>
+    public static async Task<Dictionary<Guid, DateTimeOffset>> CoverageFromAsync(
+        IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct) =>
+        await CoverageAsync(db, consentIds, ContiguousStart, ct);
+
+    private static async Task<Dictionary<Guid, DateTimeOffset>> CoverageAsync(IAppDbContext db, IReadOnlyCollection<Guid> consentIds,
+        Func<IEnumerable<SyncWindow>, DateTimeOffset?> pick, CancellationToken ct)
+    {
+        var owners = await db.Consents.AsNoTracking().Where(c => consentIds.Contains(c.Id)).Select(c => new { c.Id, c.UserId, c.HhsKod }).ToListAsync(ct);
+        var users = owners.Select(o => o.UserId).Distinct().ToList();
+        var siblings = await db.Consents.AsNoTracking().Where(c => users.Contains(c.UserId)).Select(c => new { c.Id, c.UserId, c.HhsKod }).ToListAsync(ct);
+        var windows = (await WindowsAsync(db, siblings.Select(s => s.Id).ToList(), ct)).ToLookup(w => w.ConsentId);
+        var result = new Dictionary<Guid, DateTimeOffset>();
+        foreach (var o in owners)
+        {
+            var all = siblings.Where(s => s.UserId == o.UserId && s.HhsKod == o.HhsKod).SelectMany(s => windows[s.Id]);
+            if (pick(all) is { } at) result[o.Id] = at;
+        }
+        return result;
+    }
+
     private static Task<List<SyncWindow>> WindowsAsync(IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct) =>
         db.SyncJobs.AsNoTracking()
             .Where(j => consentIds.Contains(j.ConsentId) && j.Status == SyncStatus.Succeeded
@@ -104,22 +134,24 @@ public sealed class SyncService(
     /// </summary>
     public static DateTimeOffset? ContiguousStart(IEnumerable<SyncWindow> windows) => Contiguous(windows)?.Start;
 
+    /// <remarks>
+    /// Boşluktan sonraki zamanlı senkronlar kesintisiz sayılmaz; yeni bir ilk yükleme (yeniden bağlanan bankanın yeni izni, D23)
+    /// boşluktan sonra yeni zincir başlatır ve son zincir döner.
+    /// </remarks>
     private static (DateTimeOffset Start, DateTimeOffset End)? Contiguous(IEnumerable<SyncWindow> windows)
     {
         (DateTimeOffset Start, DateTimeOffset End)? chain = null;
         foreach (var w in windows.OrderBy(w => w.Start))
         {
-            if (chain is not { } c)
+            if (chain is { } c && w.Start <= c.End)
             {
-                // Zamanlı senkron (son 24 saat) geçmişi kapsamaz; zincir ancak ilk yükleme/yenilemeyle başlar.
-                if (w.Kind is SyncKind.Backfill or SyncKind.UserRefresh)
-                    chain = (w.Start, w.End);
+                if (w.End > c.End)
+                    chain = (c.Start, w.End);
                 continue;
             }
-            if (w.Start > c.End)
-                break; // boşluk: sonrası kesintisiz sayılmaz
-            if (w.End > c.End)
-                chain = (c.Start, w.End);
+            // Zincir yok ya da boşluk: zamanlı senkron (son 24 saat) geçmişi kapsamaz; zincir ancak ilk yükleme/yenilemeyle başlar.
+            if (w.Kind is SyncKind.Backfill or SyncKind.UserRefresh)
+                chain = (w.Start, w.End);
         }
         return chain;
     }

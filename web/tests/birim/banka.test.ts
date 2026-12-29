@@ -408,6 +408,25 @@ describe("ayrık onay bekleme (GET /api/banka/durum)", () => {
     expect(k.cerezler.has("fc_riza")).toBe(false);
   });
 
+  it("D23 yenileme: bağlı bankada yenile → backend'e renew, çerezde bayrak; onaylanınca yeni izin K, eski kapanır", async () => {
+    const k = await tcknli();
+    await banka(k, "baslat", { hhsKod: "9001" });
+    const eski = arka.banka.sonRiza()!;
+    arka.banka.bankadaOnayla(eski.id);
+    expect((await json(await banka(k, "durum"))).rizaDrm).toBe("K");
+    // Yenilemesiz istek bugünkü gibi consent_already_active.
+    expect((await json(await banka(k, "baslat", { hhsKod: "9001" }))).code).toBe("consent_already_active");
+    expect((await banka(k, "baslat", { hhsKod: "9001", yenile: true })).status).toBe(200);
+    const govdeler = arka.istekler.filter((i) => i.yol === "/consents" && i.yontem === "POST").map((i) => JSON.parse(i.govde));
+    expect(govdeler.at(-2)?.renew).toBeUndefined();
+    expect(govdeler.at(-1)?.renew).toBe(true);
+    expect(rizaCoz(k.cerezler.get("fc_riza"), ayarlar())).toMatchObject({ hhsKod: "9001", yenile: true });
+    const yeni = arka.banka.sonRiza()!;
+    arka.banka.bankadaOnayla(yeni.id);
+    expect(await json(await banka(k, "durum"))).toMatchObject({ id: yeni.id, rizaDrm: "K" });
+    expect(eski).toMatchObject({ rizaDrm: "I", rizaIptDtyKod: "01" });
+  });
+
   it("bankada reddedildi: I ve iptal kodu; bağlantı yoksa bank_flow_missing", async () => {
     const k = await tcknli();
     await banka(k, "baslat", { hhsKod: "9001" });
@@ -483,7 +502,7 @@ describe("hata kodları → ekranın eylemi", () => {
     if ("metin" in e && e.metin) expect(e.metin).not.toBe("t");
   });
 
-  it("bank_error bankanın kodunu söyler; tckn_change_blocked Hesap ekranına yönlendirmez (W8)", () => {
+  it("bank_error bankanın kodunu söyler; tckn_change_blocked mesaj (bağlantı ekranda, Hesap'ın bağlı bankalarına; S23)", () => {
     expect(bankaHataEylemi(h(502, "bank_error", { bankErrorCode: "TR.X" }))).toMatchObject({ metin: expect.stringContaining("TR.X") });
     const e = bankaHataEylemi(h(409, "tckn_change_blocked"));
     expect(e.tur).toBe("mesaj");
@@ -494,12 +513,22 @@ describe("liste ve eşitleme yardımcıları", () => {
   const r = (hhsKod: string, rizaDrm: ConsentDto["rizaDrm"], createdAt: string, kod: string | null = null) =>
     ({ id: crypto.randomUUID(), hhsKod, rizaDrm, createdAt, rizaIptDtyKod: kod, iptalNedeni: null }) as ConsentDto;
 
-  it("bankanın en yeni bağlantısı karar verir", () => {
-    const m = bankaBaglantilari([r("9001", "K", "2026-12-01T00:00:00Z"), r("9001", "I", "2026-12-20T00:00:00Z", "13"), r("9002", "B", "2026-12-21T00:00:00Z")]);
+  it("bağlı (K) izin varsa o, yoksa bankanın en yeni bağlantısı karar verir (D23: yenileme beklerken ya da reddedilince banka bağlı)", () => {
+    const m = bankaBaglantilari([
+      r("9001", "I", "2026-11-01T00:00:00Z", "03"),
+      r("9001", "I", "2026-12-20T00:00:00Z", "13"),
+      r("9002", "B", "2026-12-21T00:00:00Z"),
+      r("9003", "K", "2026-12-01T00:00:00Z"),
+      r("9003", "B", "2026-12-28T00:00:00Z"),
+      r("9004", "I", "2026-12-28T00:00:00Z", "13"),
+      r("9004", "K", "2026-12-01T00:00:00Z"),
+    ]);
     expect(bankaDurumu(m.get("9001"))).toBe("bagla");
-    expect(bankaDurumu(m.get("9002"))).toBe("bekliyor");
-    expect(bankaDurumu(m.get("9003"))).toBe("bagla");
     expect(iptalMetni(m.get("9001")!)).toMatch(/vazgeçtin/);
+    expect(bankaDurumu(m.get("9002"))).toBe("bekliyor");
+    expect(bankaDurumu(m.get("9003"))).toBe("bagli");
+    expect(bankaDurumu(m.get("9004"))).toBe("bagli");
+    expect(bankaDurumu(m.get("9005"))).toBe("bagla");
     expect(iptalMetni(r("9001", "I", "x", "08"))).toMatch(/kimlik/);
   });
 
