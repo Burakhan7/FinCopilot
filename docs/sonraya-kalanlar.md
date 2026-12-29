@@ -92,7 +92,7 @@ Karar verilecekler:
 
 | No | Konu | Not |
 |---|---|---|
-| S39 | Ana sayfa kart borcu sanal kartı iki kez sayabilir | `GetOverview` kart borcunu bütün aktif kredi kartlarının `UsedLimit ?? PeriodDebt` toplamından alıyor, sanal (`altKartTipi=S`) filtresi yok; sanal kart asıl kartın limitini/borcunu paylaşıyorsa çift sayılır. Mock'ta sanal kart yok (hep `A`). Değiştirilmedi; karar: sanal (ve ek, `E`) kartlar toplamdan çıkarılsın mı, bankanın ayrı borç verip vermediği doğrulanmalı |
+| ~~S39~~ | ~~Ana sayfa kart borcu sanal kartı iki kez sayabilir~~ | **Çözüldü (W9):** kart borcu = sanal olmayan kartlarda kalan borç + yeni dönem (`CardStates`, Kartlar ekranıyla aynı), sanal kart yaklaşan ödemelerde de yok; gelecek taksitler ayrı (`cardFutureInstallments`, Bugün'de "Gelecek taksitler hariç" → Takvim). Ek kart (E) toplamda, README "Doğrulanması gerekenler" |
 | S40 | Kesilmiş ekstrenin taksit dökümü yok | `/installments/schedule` bugünden ileriye bakıyor; ekstre ekranında yalnız "Sıradaki ekstreye girecek taksitler" var. Kesilmiş ekstredeki taksitler için backend'de dönem −1/0 kırılımı gerekir |
 | S41 | Öneri sanal kartları sessizce eliyor | `POST /cards/recommend` sanal kartı `excluded`'a yazmıyor; "Uygun olmayan kartlar" listesinde görünmez. Ek kart (`E`) limit paylaşımı da hesaba katılmıyor |
 | S42 | Ödeme için bankaya bağlantı yok | "Bankanın uygulamasından öde" metni; ÖHVPS ödeme başlatma (ÖBH) kapsam dışı |

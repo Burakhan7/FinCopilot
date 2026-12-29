@@ -112,7 +112,10 @@ public sealed class ConsentService(
     public async Task ApplyStatusAsync(Consent consent, string drm, string? iptalKodu, CancellationToken ct)
     {
         if (drm == RizaDurumu.YetkiKullanildi && consent.RizaDrm != drm)
-            await AdoptPreviousAsync(consent, ct);
+        {
+            await ConnectAsync(consent, iptalKodu, ct);
+            return;
+        }
         if (!consent.TransitionTo(drm, iptalKodu, clock.GetUtcNow()) || consent.IsActive)
             return;
 
@@ -126,6 +129,23 @@ public sealed class ConsentService(
             db.ConsentTokens.Remove(consent.Token);
             consent.Token = null;
         }
+    }
+
+    /// <summary>
+    /// İzin bağlanıyor (→ K): önceki izinlerin devralınması (doğrudan güncellemeler), çağıranın bu izne yazdığı jeton ve K durumu
+    /// tek transaction'da kaydedilir. Arada hata olursa hiçbiri yazılmaz: eski izin K, jetonu ve satırları yerinde kalır, yeni izin
+    /// beklemede kalır (callback, ayrık GKD, olay ve bakım yollarının hepsi buradan geçer). Çağıranın sonraki SaveChanges'i
+    /// bu değişiklikler için boştur.
+    /// </summary>
+    private async Task ConnectAsync(Consent consent, string? iptalKodu, CancellationToken ct)
+    {
+        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        await AdoptPreviousAsync(consent, ct);
+        if (!consent.TransitionTo(RizaDurumu.YetkiKullanildi, iptalKodu, clock.GetUtcNow()))
+            return; // geçersiz geçiş: devralma geri alınır (commit yok)
+        await db.SaveChangesAsync(ct);
+        if (tx is not null)
+            await tx.CommitAsync(ct);
     }
 
     /// <summary>

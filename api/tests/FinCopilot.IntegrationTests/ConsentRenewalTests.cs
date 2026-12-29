@@ -208,4 +208,42 @@ public class ConsentRenewalTests(ApiFactory factory)
         Assert.All(after.Accounts.Concat(after.Cards), r => Assert.Equal((again.ConsentId, true), (r.ConsentId, r.Active)));
         Assert.Equal((before.Transactions, before.CardTransactions, before.Statements), (after.Transactions, after.CardTransactions, after.Statements));
     }
+
+    [Fact]
+    public async Task Failure_while_saving_the_connection_leaves_the_old_consent_untouched()
+    {
+        var (client, first, userId) = await ConnectedAsync();
+        var before = await SnapshotAsync(userId);
+        var renewal = await StartAsync(client, renew: true);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Application.Abstractions.IAppDbContext>();
+            var consents = scope.ServiceProvider.GetRequiredService<ConsentService>();
+            var consent = await db.Consents.Include(c => c.Token).SingleAsync(c => c.Id == renewal.ConsentId);
+            consents.StoreTokens(consent, new Application.Abstractions.HhsToken("a", TimeSpan.FromMinutes(5), "r", TimeSpan.FromDays(1)));
+            consent.GkdYontem = "YY"; // aynı SaveChanges'te sütun sınırını aşar: kayıt hatası
+            await Assert.ThrowsAsync<DbUpdateException>(async () =>
+            {
+                // Callback'in yaptığı gibi: durum uygulanır, sonra kaydedilir.
+                await consents.ApplyStatusAsync(consent, RizaDurumu.YetkiKullanildi, null, default);
+                await db.SaveChangesAsync();
+            });
+        }
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var old = await db.Consents.Include(c => c.Token).SingleAsync(c => c.Id == first.ConsentId);
+            Assert.Equal((RizaDurumu.YetkiKullanildi, (string?)null), (old.RizaDrm, old.RizaIptDtyKod));
+            Assert.NotNull(old.Token);
+            var renewed = await db.Consents.Include(c => c.Token).SingleAsync(c => c.Id == renewal.ConsentId);
+            Assert.Equal(RizaDurumu.YetkiBekleniyor, renewed.RizaDrm);
+            Assert.Null(renewed.Token);
+        }
+        var after = await SnapshotAsync(userId);
+        Assert.Equal(before.Accounts, after.Accounts);
+        Assert.Equal(before.Cards, after.Cards);
+        await using var sync = factory.Services.CreateAsyncScope();
+        Assert.Equal(SyncStatus.Succeeded, await sync.ServiceProvider.GetRequiredService<SyncService>().ScheduledSyncAsync(first.ConsentId, default));
+    }
 }

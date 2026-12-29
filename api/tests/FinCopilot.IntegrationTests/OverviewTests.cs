@@ -49,7 +49,9 @@ public class OverviewTests(ApiFactory factory)
         // TL: 1000,50 + (-250 KMH'de) ; USD ayrı (kur dönüşümü yok)
         Assert.Equal([new CashTotalDto("TRY", 750.50m), new CashTotalDto("USD", 1850m)], o.Cash);
         Assert.Equal(250m, o.KmhUsed);
-        Assert.Equal(28754.11m, o.CardDebt);
+        // Kalan ekstre borcu + yeni dönem harcaması (bekleyenler dahil), gelecek taksitler hariç (S39; eskiden kullanılan limit 28.754,11).
+        Assert.Equal(28200.47m, o.CardDebt);
+        Assert.True(o.CardFutureInstallments > 0);
 
         var payment = Assert.Single(o.UpcomingPayments);
         Assert.Equal((Today.AddDays(5), 27182.54m, 5436.51m, "Gold Kart"), (payment.DueDate, payment.PeriodDebt, payment.MinPayment, payment.CardName));

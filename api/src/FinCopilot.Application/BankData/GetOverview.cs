@@ -40,7 +40,9 @@ public sealed record RecentTransactionDto(
     decimal? InstallmentTotal = null);
 
 /// <param name="Cash">Para birimi bazında (döviz kuru kaynağı henüz yok; TL'ye çevrilmez).</param>
-/// <param name="CardDebt">Kredi kartlarının güncel kullanılan limiti (son ekstre bilgisinden).</param>
+/// <param name="CardDebt">Sanal olmayan kredi kartlarında kalan ekstre borcu + yeni dönem harcaması (bekleyenler dahil); gelecek
+/// dönem taksitleri hariç (Kartlar ekranındaki değerlerin toplamı).</param>
+/// <param name="CardFutureInstallments">Kart borcuna girmeyen gelecek dönem taksitleri (taksit takviminde); yoksa 0.</param>
 public sealed record OverviewDto(
     int ConnectedBanks,
     IReadOnlyList<CashTotalDto> Cash,
@@ -48,7 +50,8 @@ public sealed record OverviewDto(
     decimal CardDebt,
     IReadOnlyList<UpcomingPaymentDto> UpcomingPayments,
     IReadOnlyList<RecentTransactionDto> RecentTransactions,
-    DailyLimitDto? DailyLimit = null);
+    DailyLimitDto? DailyLimit = null,
+    decimal CardFutureInstallments = 0);
 
 /// <summary>Günlük harcama limiti (İP5-5, <c>GET /safe-to-spend</c>'in özeti); TL hesap yoksa null.</summary>
 public sealed record DailyLimitDto(decimal DailyLimit, decimal SpentToday, decimal RemainingToday, DateOnly Until, decimal Deficit, string Explanation);
@@ -66,7 +69,8 @@ public sealed class GetOverviewHandler(
     public async Task<OverviewDto> Handle(GetOverviewQuery request, CancellationToken ct)
     {
         var accounts = db.Accounts.AsNoTracking().Where(a => a.UserId == request.UserId && a.IsActive);
-        var creditCards = db.Cards.AsNoTracking().Where(c => c.UserId == request.UserId && c.IsActive && c.KartTipi == "K");
+        // Sanal kart (altKartTipi S) asıl kartın limitini ve borcunu paylaşabilir: toplamlara ve yaklaşan ödemelere girmez (S39).
+        var creditCards = db.Cards.AsNoTracking().Where(c => c.UserId == request.UserId && c.IsActive && c.KartTipi == "K" && c.AltKartTipi != "S");
 
         var connectedBanks = await accounts.Select(a => a.ConsentId)
             .Union(db.Cards.Where(c => c.UserId == request.UserId && c.IsActive).Select(c => c.ConsentId))
@@ -87,6 +91,7 @@ public sealed class GetOverviewHandler(
             .ToListAsync(ct);
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TurkeyTime.Offset).DateTime);
+        var (cardDebt, futureInstallments) = await CardDebtAsync(request.UserId, ct);
 
         return new OverviewDto(
             connectedBanks,
@@ -95,13 +100,34 @@ public sealed class GetOverviewHandler(
                 .OrderBy(c => c.ParaBirimi == "TRY" ? 0 : 1).ThenBy(c => c.ParaBirimi)
                 .ToList(),
             balances.Sum(b => b.KulKrdTtr ?? 0),
-            statements.Sum(s => s.UsedLimit ?? s.PeriodDebt),
+            cardDebt,
             statements.Where(s => s.DueDate >= today && s.PeriodDebt > 0)
                 .OrderBy(s => s.DueDate)
                 .Select(s => new UpcomingPaymentDto(s.BankName, s.UrunAdi ?? "Kredi kartı", s.SonNo, s.DueDate, s.PeriodDebt, s.MinPayment))
                 .ToList(),
             await RecentAsync(request.UserId, request.RecentCount, ct),
-            await DailyLimitAsync(request.UserId, ct));
+            await DailyLimitAsync(request.UserId, ct),
+            futureInstallments);
+    }
+
+    /// <summary>
+    /// Kart borcu = sanal olmayan kredi kartlarında kalan ekstre borcu + açık dönemin bilinen borcu (bekleyenler dahil); Kartlar
+    /// ekranının kart başına gösterdiği iki değerle aynı kaynak (<see cref="CardStates"/>). Gelecek dönem taksitleri ayrı
+    /// (nakit akışı tahminiyle aynı tanım). Ek kart (E) toplamda: limit/borç paylaşımı spesifikasyonda yazmıyor (doğrulanmalı).
+    /// </summary>
+    private async Task<(decimal Debt, decimal FutureInstallments)> CardDebtAsync(Guid userId, CancellationToken ct)
+    {
+        var today = CashflowData.Today(clock);
+        var p = await parameters.GetForUserAsync(userId, today, ct);
+        var states = (await CardStates.LoadAsync(db, userId, today, p, ct)).Where(s => !s.IsVirtual).ToList();
+        if (states.Count == 0) return (0, 0);
+        var ids = states.Select(s => s.Card.Id).ToList();
+        var bank = (await db.CardInstallmentSchedules.AsNoTracking().Where(x => ids.Contains(x.CardId) && x.DonemDegeri >= 1)
+                .Select(x => new { x.CardId, x.DonemDegeri, x.Amount }).ToListAsync(ct))
+            .GroupBy(x => x.CardId).ToDictionary(g => g.Key, g => g.GroupBy(x => x.DonemDegeri).ToDictionary(k => k.Key, k => k.Sum(x => x.Amount)));
+        var map = await Obligations.InstallmentMap.LoadAsync(db, states, ct);
+        return (states.Sum(s => s.RemainingDebt + s.OpenKnown),
+            states.Sum(s => map.FuturePeriods(s.Card.Id, bank.GetValueOrDefault(s.Card.Id)).Values.Sum()));
     }
 
     private async Task<DailyLimitDto?> DailyLimitAsync(Guid userId, CancellationToken ct)

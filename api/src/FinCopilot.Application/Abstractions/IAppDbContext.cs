@@ -5,6 +5,7 @@ using FinCopilot.Domain.Identity;
 using FinCopilot.Domain.Outputs;
 using FinCopilot.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace FinCopilot.Application.Abstractions;
 
@@ -47,6 +48,9 @@ public interface IAppDbContext
     DbSet<Goal> Goals { get; }
 
     DbSet<FinancialParameter> FinancialParameters { get; }
+
+    /// <summary>Birden çok yazmanın tek transaction'da olması gereken yerler için (izin devralma, D23).</summary>
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -213,8 +213,7 @@ internal static class CashflowData
             inputs.Add(new CardForecastInput(c.Card.Id, c.Name, c.BankName, payers.TryGetValue(c.Card.Id, out var payer) && ids.Contains(payer) ? payer : null,
                 c.RemainingDebt, c.Statement?.DueDate, c.NextStatementDate!.Value, c.NextDueDate!.Value, c.OpenKnown, c.OpenKnownToday,
                 cardsOptions.CutoffInclusiveFor(c.Card.HhsKod),
-                schedules.GetValueOrDefault(c.Card.Id) ?? (derived.ByCard.GetValueOrDefault(c.Card.Id) ?? []).Where(m => m.Period >= 1)
-                    .GroupBy(m => m.Period).ToDictionary(g => g.Key, g => g.Sum(m => m.I.Amount)), est));
+                derived.FuturePeriods(c.Card.Id, schedules.GetValueOrDefault(c.Card.Id)), est));
         }
 
         return new CashflowContext

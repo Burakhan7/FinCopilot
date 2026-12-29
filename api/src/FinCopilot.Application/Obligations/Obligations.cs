@@ -140,6 +140,14 @@ public sealed class GetInstallmentScheduleHandler(
 internal sealed record InstallmentMap(
     List<Installment> Installments, Dictionary<Guid, List<(int Period, Installment I, string Merchant)>> ByCard)
 {
+    /// <summary>
+    /// Kartın gelecek dönemlerinin taksit toplamları (dönem ≥ 1): bankanın 08 planı varsa o, yoksa türetilen. Nakit akışı tahmini
+    /// ve ana sayfanın "gelecek taksitler" bilgisi aynı tanımı kullanır.
+    /// </summary>
+    public Dictionary<int, decimal> FuturePeriods(Guid cardId, Dictionary<int, decimal>? bank) =>
+        bank ?? (ByCard.GetValueOrDefault(cardId) ?? []).Where(m => m.Period >= 1)
+            .GroupBy(m => m.Period).ToDictionary(g => g.Key, g => g.Sum(m => m.I.Amount));
+
     public static async Task<InstallmentMap> LoadAsync(IAppDbContext db, List<CardState> cards, CancellationToken ct)
     {
         var ids = cards.Select(c => c.Card.Id).ToList();
