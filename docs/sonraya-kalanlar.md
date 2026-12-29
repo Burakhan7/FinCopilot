@@ -41,7 +41,7 @@ Karar verilecekler:
 | S10 | Yüz tanıma / parmak izi | Mobil adımında |
 | S11 | Sohbet ekranı ve menüdeki yeri (bugünkü Flutter menüsünde var, yeni tasarımda yok) | İP6 |
 | S12 | Flutter'ın web sürümünü bırakmak ya da tutmak | Web W9 bitince |
-| S13 | Çıkış düğmesi Hesap sayfasında geçici yerde (onaylı); Hesap ekranında "Oturum" bölümüne taşınacak | W8 |
+| ~~S13~~ | ~~Çıkış düğmesi Hesap sayfasında geçici yerde~~ | **Çözüldü (W8):** Hesap → Oturum |
 | S14 | Bütün cihazlardan çıkış (oturum listesi, tek tek kapatma). Backend'de oturum listesi ucu yok; bugün yalnız PIN sıfırlama hepsini kapatıyor | Konuşulacak |
 
 ## W1'den (28.12.2026)
@@ -61,7 +61,7 @@ Karar verilecekler:
 |---|---|---|
 | ~~S21~~ | ~~İzin yenileme ve `consent_already_active`~~ | **Çözüldü (W8, D23):** `POST /consents` `renew: true`; onaya kadar eski izin çalışır, onayda hesap/kart satırları yeni izne taşınır |
 | S22 | `/banks` bankanın uygulamadan onayı (A) destekleyip desteklemediğini söylemiyor | Bugün A denenir, `decoupled_not_supported` gelirse BFF bir kez Y'ye geçer, kullanıcı doğrudan bankanın sayfasına gider (ekranda ayrıca not yok). Backend `BankDto`'ya alan eklenirse ilk istekte doğru yöntem |
-| S23 | `tckn_change_blocked` yalnız mesaj (onaylı banka varken kimlik düzeltilemez) | Hesap → Bağlı bankalar ekranı gelince (W8) "bağlantıyı kaldır" bağlantısı |
+| ~~S23~~ | ~~`tckn_change_blocked` yalnız mesaj~~ | **Çözüldü (W8):** mesajın yanında "Bağlı bankalarına git" (`/hesap#bagli-bankalar`), kaldırma orada |
 | ~~S24~~ | ~~KMH: izin yenilenince hesap satırları yeniden oluşuyor~~ | **Çözüldü (W8, D23):** satırlar yeniden kullanılır; KMH veri başlangıcı ve son eşitleme aynı bankadaki bütün izinlerin pencerelerinden |
 | S25 | BFF'nin banka dönüşü tek uçuşu süreç belleğinde | S20 ile aynı: çok örnekte paylaşılan depo; olmazsa ikinci callback `consent_not_pending` alır, sonuç yine doğru |
 | S26 | Gerçek banka testinin "Deniz Arslan Test" kullanıcısı dev DB'de kalıyor (bağlantıları test sonunda kaldırılıyor) | S17 ile birlikte: hesap silme ucu gelince |
@@ -121,3 +121,7 @@ Karar verilecekler:
 | No | Konu | Not |
 |---|---|---|
 | S52 | Aynı kuruma ödenen farklı vergiler tek seri | Düzenli kalem anahtarı karşı taraf adı (GELIR IDARESI BASKANLIGI): geçici vergi (3 aylık) ile KDV (aylık) aynı seriye düşer, aralıklar bantta kalmaz ve ikisi de kalem olmayabilir. Açıklamadaki vergi türüyle (GECICI VERGI, KDV, MTV) anahtar ayrılabilir; Mock'ta yalnız geçici vergi var |
+| S53 | Bankanın izninde "İzin verildi" rızanın oluşturulma anı | `ConsentDto`'da izin başlangıcı ayrı alan yok; `createdAt` kullanılıyor (yenilemede yenileme günü). Bankanın verdiği izin başlangıcı (`hesapIslBslZmn` vb.) DTO'ya eklenebilir |
+| S54 | Yenilemeden "Vazgeç" bankadaki bekleyen rızayı iptal etmiyor | Bekleyen (B) yeni rıza bir sonraki istekte (01) ya da rıza bakımında (takılı B/Y) kapanır; eski izin etkilenmez. İstenirse BFF bekleyeni `DELETE /consents/{id}` ile kapatabilir |
+| S55 | Bankanın izninde "Şimdi eşitle" yok | Mock'ta banka başına düğme var; `POST /sync` bütün bankaları eşitliyor, üst çubuktaki "Eşitle" bunu yapıyor. Banka başına eşitleme için uçta `consentId` gerekir |
+| S56 | Oturum açıkken PIN değiştirme SMS ile sıfırlama | Ayrı "eski PIN + yeni PIN" ucu yok; sıfırlama bütün oturumları kapatır (ekranda yazılı). Yeni uç istenirse backend kararı |

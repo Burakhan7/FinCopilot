@@ -7,7 +7,7 @@ import { bankaIste, bankaSayfasinaGit } from "@/lib/bankaIstemcisi";
 /**
  * Bağlantıyı başlatır (POST /api/banka/baslat): önce banka uygulamasından onay (A), banka desteklemiyorsa BFF
  * bağlantıyla (Y) yeniden ister. A → bekleme ekranı; Y → banka sayfası (/api/banka/git yönlendirmesiyle: adres
- * tarayıcı JavaScript'ine inmez). Kimlik numarası yoksa kimlik adımına.
+ * tarayıcı JavaScript'ine inmez). Kimlik numarası yoksa kimlik adımına. `yenile`: bağlı bankanın iznini yenile (D23).
  */
 export function useBaslat() {
   const router = useRouter();
@@ -16,12 +16,12 @@ export function useBaslat() {
   const kilit = useRef(false);
 
   const baslat = useCallback(
-    async (hhsKod: string, yontem?: "Y") => {
+    async (hhsKod: string, yontem?: "Y", yenile = false) => {
       if (kilit.current) return;
       kilit.current = true;
       setUcusta(hhsKod);
       setHata(null);
-      const r = await bankaIste<{ yontem: "A" | "Y"; sonraki: string }>("baslat", { hhsKod, ...(yontem ? { yontem } : {}) });
+      const r = await bankaIste<{ yontem: "A" | "Y"; sonraki: string }>("baslat", { hhsKod, ...(yontem ? { yontem } : {}), ...(yenile ? { yenile } : {}) });
       if (r.tamam) {
         if (r.veri.yontem === "Y") bankaSayfasinaGit();
         else router.push(r.veri.sonraki);

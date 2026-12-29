@@ -1,20 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type ConsentDto, bankaHataEylemi } from "@/lib/banka";
+import { type BekleyenBaglanti, type ConsentDto, bankaHataEylemi, yenilemeAdresi } from "@/lib/banka";
 import { bankaIste, bankaSayfasinaGit } from "@/lib/bankaIstemcisi";
 import { Dugme, DugmeBag } from "../Dugme";
 import { GirisCercevesi, GirisMesaji } from "../Giris/GirisCercevesi";
 import g from "../Giris/Giris.module.css";
 import { Iskelet } from "../Hal";
 import { AkisYok, KapananBaglanti } from "./OnayBekleme";
+import { useBaslat } from "./useBaslat";
 
 type Hal =
   | { tur: "gonderiliyor" }
   | { tur: "tekrar"; metin: string }
   | { tur: "yeniden"; metin: string }
   | { tur: "kapandi"; consent: ConsentDto }
-  | { tur: "beklemede"; consent: ConsentDto };
+  | { tur: "beklemede"; consent: ConsentDto }
+  /** D23: yenilemede onay verildi ama yeni izin tamamlanamadı; banka onayla eski izni kapattığı için bağlantı koptu. */
+  | { tur: "koptu" };
 
 /**
  * Bankadan dönüş: kodlar şifreli çerezde; istemci POST /api/banka/donus'u bir kez gönderir (BFF de aynı dönüşü iki
@@ -24,19 +27,24 @@ export function BankaDonusu({
   bekleyen,
   donusVar,
 }: {
-  bekleyen: { hhsKod: string; yontem: "A" | "Y" } | null;
+  bekleyen: BekleyenBaglanti | null;
   donusVar: boolean;
 }) {
   const router = useRouter();
   const [hal, setHal] = useState<Hal>({ tur: "gonderiliyor" });
   const gitti = useRef(false);
+  const yenile = bekleyen?.yenile === true;
+  const { baslat, ucusta } = useBaslat();
 
   const gonder = useCallback(async () => {
     setHal({ tur: "gonderiliyor" });
     const r = await bankaIste<ConsentDto>("donus", {});
     if (r.tamam) {
       const c = r.veri;
-      if (c.rizaDrm === "K") router.replace(`/banka/esitleme/${encodeURIComponent(c.hhsKod)}`);
+      // D23 yenileme: sonuç Hesap'ta bankanın ayrıntısında (vazgeçildiyse eski izin sürer ya da bağlantı koptu).
+      if (yenile && (c.rizaDrm === "K" || c.rizaDrm === "I" || c.rizaDrm === "S"))
+        router.replace(yenilemeAdresi(c.hhsKod, c.rizaDrm === "K" ? "tamam" : "iptal"));
+      else if (c.rizaDrm === "K") router.replace(`/banka/esitleme/${encodeURIComponent(c.hhsKod)}`);
       else if (c.rizaDrm === "I" || c.rizaDrm === "S") setHal({ tur: "kapandi", consent: c });
       else setHal({ tur: "beklemede", consent: c });
       return;
@@ -44,14 +52,18 @@ export function BankaDonusu({
     if (r.hata.kod === "bank_error") {
       // BFF durumu okudu: bağlantı hâlâ bekliyor (ya da durum okunamadı), dönüş çerezi duruyor; aynı dönüş yeniden denenebilir.
       const kod = r.hata.bankaKodu ? ` (kod ${r.hata.bankaKodu})` : "";
-      setHal({ tur: "tekrar", metin: `Banka onayı şu an tamamlayamadı${kod}. Biraz sonra tekrar dene; olmazsa baştan başla.` });
+      setHal(
+        yenile
+          ? { tur: "koptu" }
+          : { tur: "tekrar", metin: `Banka onayı şu an tamamlayamadı${kod}. Biraz sonra tekrar dene; olmazsa baştan başla.` },
+      );
       return;
     }
     const e = bankaHataEylemi(r.hata);
     if (e.tur === "oturum") return;
     if (e.tur === "tekrar") setHal({ tur: "tekrar", metin: e.metin });
     else setHal({ tur: "yeniden", metin: "metin" in e && e.metin ? e.metin : r.hata.baslik });
-  }, [router]);
+  }, [router, yenile]);
 
   useEffect(() => {
     // Geliştirmede React efekti iki kez çalıştırır; istek bir kez.
@@ -72,6 +84,25 @@ export function BankaDonusu({
     );
   if (hal.tur === "kapandi") return <KapananBaglanti consent={hal.consent} />;
   if (hal.tur === "yeniden") return <AkisYok metin={hal.metin} />;
+  if (hal.tur === "koptu")
+    return (
+      <GirisCercevesi
+        baslik="Bağlantı koptu"
+        alt="Banka onayınla eski izni kapattı ama yeni izin tamamlanamadı. Bu bankadan yeni hareket gelmez; kaydedilmiş geçmişin silinmedi, yeniden bağlayınca geri gelir."
+        geri={{ href: yenilemeAdresi(bekleyen.hhsKod), metin: "Hesap" }}
+      >
+        <div className={g.eylem}>
+          <Dugme genis onClick={() => void baslat(bekleyen.hhsKod, undefined, true)} yukleniyor={ucusta !== null}>
+            Yeniden bağla
+          </Dugme>
+          <div className={g.ortala}>
+            <button type="button" className={g.bagDugme} onClick={() => void gonder()} disabled={ucusta !== null}>
+              Tekrar dene
+            </button>
+          </div>
+        </div>
+      </GirisCercevesi>
+    );
   if (hal.tur === "beklemede")
     return (
       <GirisCercevesi baslik="Bankadan onay gelmedi" alt="Bankadan dönüş bilgisi bize ulaşmadı. Bankanın sayfasına dönüp onayı tamamlayabilir ya da baştan başlayabilirsin." geri={{ href: "/banka", metin: "Bankalar" }}>

@@ -12,15 +12,32 @@ export type RecurringItemDto = components["schemas"]["RecurringItemDto"];
 /** Backend'in rıza süresi (HhsOptions.ConsentDurationDays; eşlik testi: tests/birim/banka.test.ts). */
 export const IZIN_GUN = 180;
 
-/** Bir bankanın en yeni bağlantısı karar verir (backend her yeni istekte eski B/Y'yi iptal eder). */
+/** Bu tarayıcıda başlatılmış, onayı bekleyen bağlantı (BFF çerezinden; kodlar yok). */
+export interface BekleyenBaglanti {
+  hhsKod: string;
+  yontem: "A" | "Y";
+  /** D23: bağlı bankanın izni yenileniyor; dönüş Hesap ekranına. */
+  yenile: boolean;
+}
+
+/**
+ * Bir bankanın gösterilen bağlantısı: bağlıysa (K) o, yoksa en yeni (backend her yeni istekte eski B/Y'yi iptal eder).
+ * D23: izin yenilenirken aynı bankada K ile birlikte yeni bir bekleyen (B/Y) olur; banka bağlı kalır.
+ */
 export function bankaBaglantilari(rizalar: readonly ConsentDto[]): Map<string, ConsentDto> {
   const m = new Map<string, ConsentDto>();
   for (const r of rizalar) {
     const v = m.get(r.hhsKod);
-    if (!v || Date.parse(r.createdAt) > Date.parse(v.createdAt)) m.set(r.hhsKod, r);
+    const kOnce = v && (v.rizaDrm === "K") !== (r.rizaDrm === "K");
+    if (!v || (kOnce ? r.rizaDrm === "K" : Date.parse(r.createdAt) > Date.parse(v.createdAt))) m.set(r.hhsKod, r);
   }
   return m;
 }
+
+/** İzin yenilemenin sonucu Hesap'ta bankanın ayrıntısında gösterilir (`yenileme`: tamam | iptal). */
+export type YenilemeSonucu = "tamam" | "iptal";
+export const yenilemeAdresi = (hhsKod: string, sonuc?: YenilemeSonucu) =>
+  `/hesap?banka=${encodeURIComponent(hhsKod)}${sonuc ? `&yenileme=${sonuc}` : ""}`;
 
 export type BankaDurumu = "bagli" | "bekliyor" | "bagla";
 
@@ -35,6 +52,10 @@ export function bankaDurumu(r: ConsentDto | undefined): BankaDurumu {
 export function iptalMetni(r: ConsentDto): string {
   if (r.rizaDrm === "S") return "Bu bağlantının süresi dolmuş. Yeniden bağlayabilirsin.";
   switch (r.rizaIptDtyKod) {
+    case "03":
+      return "Bağlantıyı sen kaldırdın. Yeniden bağlayınca geçmişin geri gelir.";
+    case "01":
+      return "Yerine yeni bir izin istendi.";
     case "08":
       return "Bankaya kayıtlı kimlik numaran bizdekiyle uyuşmadı.";
     case "13":

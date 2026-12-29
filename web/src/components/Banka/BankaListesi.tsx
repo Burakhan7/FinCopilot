@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IZIN_GUN, bankaBaglantilari, bankaDurumu, iptalMetni } from "@/lib/banka";
+import { type BekleyenBaglanti, IZIN_GUN, bankaBaglantilari, bankaDurumu, iptalMetni } from "@/lib/banka";
 import { bankaSayfasinaGit, oku } from "@/lib/bankaIstemcisi";
 import { tarih } from "@/lib/bicim";
 import { Dugme } from "../Dugme";
@@ -71,7 +71,7 @@ export function BankaListesi({
   sureDoldu,
   bugun,
 }: {
-  bekleyen: { hhsKod: string; yontem: "A" | "Y" } | null;
+  bekleyen: BekleyenBaglanti | null;
   ilk: boolean;
   sureDoldu: boolean;
   bugun: string;
