@@ -67,8 +67,19 @@ describe("plan: dönem ve hesap adreste", () => {
 });
 
 describe("plan: grafik", () => {
-  it("kırmızı yalnız risk günü: toplamda toplam ya da bir hesap eksi; hesapta yalnız o hesap", () => {
-    expect(cubuklar(t, null).map((c) => c.risk)).toEqual([false, false, true, true]);
+  it("kırmızı çubuk yalnız görünümün bakiyesi eksiyken; toplamda eksi hesap ayrı işaret", () => {
+    // Toplam artıda, B eksi: çubuk kırmızı değil, işaret var.
+    expect(cubuklar(t, null).map((c) => [c.risk, c.hesapEksi])).toEqual([
+      [false, false],
+      [false, false],
+      [false, true],
+      [false, true],
+    ]);
+    const eksiToplam = { days: t.days.map((d, i) => (i === 3 ? { ...d, total: -1 } : d)) };
+    expect(cubuklar(eksiToplam, null).map((c) => c.risk)).toEqual([false, false, false, true]);
+    expect(kirmiziAciklamasi(cubuklar(eksiToplam, null), null)).toBe(
+      "Kırmızı çubuk: toplamın eksiye düştüğü günler. Alttaki kırmızı işaret: bir hesabının eksiye düştüğü günler.",
+    );
     expect(cubuklar(t, A).map((c) => c.risk)).toEqual([false, false, false, false]);
     expect(cubuklar(t, B).map((c) => [c.bakiye, c.risk])).toEqual([
       [500, false],
@@ -77,7 +88,8 @@ describe("plan: grafik", () => {
       [-2_100, true],
     ]);
     expect(kirmiziAciklamasi(cubuklar(t, A), A)).toBeNull();
-    expect(kirmiziAciklamasi(cubuklar(t, null), null)).toMatch(/toplamın ya da bir hesabının/);
+    expect(kirmiziAciklamasi(cubuklar(t, null), null)).toBe("Alttaki kırmızı işaret: bir hesabının eksiye düştüğü günler.");
+    expect(cubuklar(t, B).map((c) => c.hesapEksi)).toEqual([false, false, false, false]);
   });
 
   it("en düşük gün: toplamda backend'in değeri, hesapta günler içinden", () => {

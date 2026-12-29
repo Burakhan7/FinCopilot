@@ -54,8 +54,10 @@ export interface Cubuk {
   gun: string;
   /** Seçilen görünümün gün sonu bakiyesi (toplam ya da hesabın), DTO'dan aynen. */
   bakiye: number;
-  /** Kırmızı kuralı: yalnız risk günü. Toplamda toplam ya da herhangi bir hesap eksi; hesapta o hesap eksi. */
+  /** Kırmızı çubuk: görünümün kendi bakiyesi eksi (toplamda toplam, hesapta o hesap). */
   risk: boolean;
+  /** Yalnız toplam görünümünde: o gün bir hesap eksi (eksenin altında küçük kırmızı işaret; çubuk kırmızı olmaz). */
+  hesapEksi: boolean;
 }
 
 const hesapBakiyesi = (d: TahminGunu, hesap: string) => d.accounts.find((a) => a.accountId === hesap)?.balance ?? 0;
@@ -64,13 +66,9 @@ export function cubuklar(t: Pick<Tahmin, "days">, hesap: string | null): Cubuk[]
   return t.days.map((d) => {
     if (hesap) {
       const b = hesapBakiyesi(d, hesap);
-      return { gun: d.date, bakiye: b, risk: b < 0 };
+      return { gun: d.date, bakiye: b, risk: b < 0, hesapEksi: false };
     }
-    return {
-      gun: d.date,
-      bakiye: d.total,
-      risk: d.total < 0 || d.accounts.some((a) => a.balance < 0),
-    };
+    return { gun: d.date, bakiye: d.total, risk: d.total < 0, hesapEksi: d.accounts.some((a) => a.balance < 0) };
   });
 }
 
@@ -151,8 +149,12 @@ export const egilimMi = (t: Pick<Tahmin, "knownRisks">, r: Pick<HesapRiski, "acc
 
 /** Kırmızı çubukların anlamı (gerçek kural); kırmızı gün yoksa açıklama da yok. */
 export function kirmiziAciklamasi(c: Cubuk[], hesap: string | null): string | null {
-  if (!c.some((x) => x.risk)) return null;
-  return hesap ? "Kırmızı: bu hesabın eksiye düştüğü günler." : "Kırmızı: toplamın ya da bir hesabının eksiye düştüğü günler.";
+  if (hesap) return c.some((x) => x.risk) ? "Kırmızı: bu hesabın eksiye düştüğü günler." : null;
+  const parcalar = [
+    c.some((x) => x.risk) && "Kırmızı çubuk: toplamın eksiye düştüğü günler.",
+    c.some((x) => x.hesapEksi) && "Alttaki kırmızı işaret: bir hesabının eksiye düştüğü günler.",
+  ].filter(Boolean);
+  return parcalar.length ? parcalar.join(" ") : null;
 }
 
 /** Toplam artıdayken eksiye düşen hesaplar (Zeynep): toplam görünümde bunu ayrıca söyleriz. */

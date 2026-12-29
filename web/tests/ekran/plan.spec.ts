@@ -17,15 +17,16 @@ async function dene(page: Page, tutar: string, tur: "one_off" | "installment" | 
 }
 
 test.describe("grafik", () => {
-  test("toplam artıda, bir hesap eksi (Zeynep): o günler kırmızı, kural yazılı, en düşük DTO'dan; hesap seçince yalnız o hesap", async ({ page }) => {
+  test("toplam artıda, bir hesap eksi (Zeynep): çubuk kırmızı değil, o günler eksen altında işaretli; hesap seçince yalnız o hesap", async ({ page }) => {
     await planAc(page);
     const g = grafik(page);
     await expect(g).toHaveAttribute("data-hesap", "toplam");
     await expect(g.locator("[data-gun]")).toHaveCount(31);
-    // Esnek 6. günde eksiye düşüyor: ondan önceki günler mavi, sonrakiler kırmızı.
-    await expect(g.locator(`[data-gun="${gun(5)}"]`)).not.toHaveAttribute("data-risk", "");
-    await expect(g.locator(`[data-gun="${gun(6)}"]`)).toHaveAttribute("data-risk", "");
-    await expect(g.locator("[data-lejant]")).toHaveText(/Kırmızı: toplamın ya da bir hesabının eksiye düştüğü günler/);
+    // Esnek 6. günde eksiye düşüyor: toplam artıda olduğu için çubuk kırmızı değil; işaret 6. günden itibaren.
+    await expect(g.locator("[data-gun][data-risk]")).toHaveCount(0);
+    await expect(g.locator(`[data-hesap-eksi="${gun(5)}"]`)).toHaveCount(0);
+    await expect(g.locator(`[data-hesap-eksi="${gun(6)}"]`)).toHaveCount(1);
+    await expect(g.locator("[data-lejant]")).toHaveText("Alttaki kırmızı işaret: bir hesabının eksiye düştüğü günler.");
     await expect(g.locator("[data-en-dusuk-yazi]")).toHaveText(tl("En düşük 16.760,00 ₺"));
     await expect(g.locator(`[data-gun="${gun(30)}"]`)).toHaveAttribute("data-en-dusuk", "");
     await expect(g).toContainText("Toplamın bu dönem artıda kalıyor ama bazı hesapların eksiye düşüyor");
@@ -193,6 +194,9 @@ test.describe("bu harcamayı kaldırır mıyım", () => {
     expect(a.bugun.simIstekleri.at(-1)).toEqual({ amount: 18_000, type: "installment", installments: 6, startDate: null, cardId: null, accountId: null });
     await expect(page.locator("[data-sim-kart]")).toContainText("Bonus Kart");
     await expect(page.locator("[data-sonra-en-dusuk]")).toContainText(tl("13.760,00 ₺"));
+    // Aylar kapalı başlar.
+    await expect(page.locator("[data-aylar]")).toBeHidden();
+    await page.locator("[data-aylar-kutusu] summary").click();
     await expect(page.locator('[data-aylar] [data-guvenilirlik="rough"]')).toHaveCount(3);
     await expect(page.locator('[data-aylar] [data-guvenilirlik="rough"]').first()).toContainText("Kaba tahmin");
     await expect(page.locator("[data-odemeler] li")).toHaveCount(6);
