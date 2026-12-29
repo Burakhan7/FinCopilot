@@ -11,8 +11,12 @@ export const MENU = [
   { yol: "/hesap", ad: "Hesap" },
 ] as const;
 
+/** Bugün'ün alt sayfaları (menüde Bugün seçili kalır). */
+const BUGUN_ALTI = ["/gunluk-limit", "/uyarilar"];
+
 export function seciliMi(yol: string, mevcut: string): boolean {
-  return yol === "/" ? mevcut === "/" : mevcut === yol || mevcut.startsWith(yol + "/");
+  if (yol === "/") return mevcut === "/" || BUGUN_ALTI.includes(mevcut);
+  return mevcut === yol || mevcut.startsWith(yol + "/");
 }
 
 export function MenuBaglantilari({ sinif }: { sinif?: string }) {

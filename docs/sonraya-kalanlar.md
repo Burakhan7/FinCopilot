@@ -66,3 +66,13 @@ Karar verilecekler:
 | S25 | BFF'nin banka dönüşü tek uçuşu süreç belleğinde | S20 ile aynı: çok örnekte paylaşılan depo; olmazsa ikinci callback `consent_not_pending` alır, sonuç yine doğru |
 | S26 | Gerçek banka testinin "Deniz Arslan Test" kullanıcısı dev DB'de kalıyor (bağlantıları test sonunda kaldırılıyor) | S17 ile birlikte: hesap silme ucu gelince |
 | S27 | Bankanın kategorizasyonu bitti mi bilinmiyor (`enrichment_runs` API'de yok, düzenli kalemde banka/hesap bağı yok) | İkinci banka bağlanırken eşitleme ekranı düzenli ödemeleri 2 dk boyunca tazeler, sayılar güncellenir. Backend `ConsentDto.lastSync`'e kategorizasyon durumu (ya da `/recurring`'e hesap) eklerse ekran tam bitişi bekler |
+
+## W3'ten (29.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S28 | Mobil para çizgisinin geçmiş kısmı: `/transactions`'ta "düzenli kaleme bağlı" filtresi yok | Bugün maaştan önceki dönem sayfalı okunur (en çok 5 × 200 satır), istemci `recurringItemId` olanları ayırır. Backend `recurring=true` filtresi eklerse tek istek |
+| S29 | Ayrılan (`reserved`) ile çizgi başlığı (`/obligations.totalKnown`) farklı olabilir | Kartın bilinen son ödeme tutarı bugünkü kart harcamasını içerir, reserved içermez (o tutar `spentToday`'de). Pencerede not var; backend bugünkü kart harcamasını ayrı alan olarak verirse not tutarla yazılır |
+| S30 | Eşitleme sonrası kategorizasyon/uyarı işinin bittiği bilinmiyor | Eşitleme bitince sorgular tazelenir, 30 sn sonra bir kez daha (S27 ile aynı kök). Backend bir bitiş sinyali verirse ikinci tazeleme kalkar |
+| S31 | "Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı | `src/lib/uyariHedefleri.ts`: kart ödeme planı (W5), nakit akışı (W6), KMH (W7), düzenli kalem ve bildirim ayarları (W8) gelince tek dosyada değişir |
+| S32 | Uyarı açıklamalarında tutarlar backend metninde ("1.234,56 TL"), ekranda ₺ ile biçimli tutarlarla yan yana | Metin aynen gösterilir (kural: başlık/metin backend'den); birleştirme backend metin biçimi kararı |

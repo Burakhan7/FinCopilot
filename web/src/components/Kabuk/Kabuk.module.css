@@ -1,5 +1,5 @@
 .ust {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px;
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px;
   padding: 10px var(--yan-bosluk); min-height: 84px; border-bottom: 1px solid var(--cizgi); background: var(--zemin);
 }
 .logo {
@@ -25,6 +25,19 @@
   color: var(--yazi); display: grid; place-items: center; flex: none;
 }
 .simgeDugme:disabled { color: var(--ikincil); cursor: not-allowed; opacity: 0.7; }
+a.simgeDugme { position: relative; text-decoration: none; }
+.donuyor svg { animation: don 1.2s linear infinite; }
+.donuyor:disabled { cursor: progress; }
+@keyframes don { to { transform: rotate(360deg); } }
+.basarisiz { color: var(--yazi); }
+/* Kısa durum mesajı ("Az önce güncellendi"); boşken yer kaplamaz. */
+.mesaj { color: var(--ikincil); font-size: 15px; white-space: nowrap; }
+.mesaj:empty { display: none; }
+.zilSayi {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--mavi); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+  font-variant-numeric: tabular-nums; border: 2px solid var(--zemin);
+}
 .icerik { padding: 36px var(--yan-bosluk) 48px; }
 .ic { max-width: var(--icerik-genislik); margin: 0 auto; }
 
@@ -40,6 +53,8 @@
 }
 @media (max-width: 480px) {
   .esitleme { display: none; }
+  .mesaj { position: absolute; top: 64px; right: var(--yan-bosluk); background: var(--kart); padding: 4px 10px;
+    border: 1px solid var(--cizgi); border-radius: 10px; z-index: 2; }
   .logo { font-size: 24px; margin-right: 0; }
   .simgeDugme { width: 42px; height: 42px; }
 }

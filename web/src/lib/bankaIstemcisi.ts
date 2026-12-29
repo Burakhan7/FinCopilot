@@ -43,12 +43,17 @@ type GetYaniti<Y extends GetYolu> = paths[Y] extends { get: { responses: { 200: 
   ? T
   : never;
 
-/** Parametresiz GET (TanStack Query için): hata ApiHatasi olarak fırlar. */
-export async function oku<Y extends GetYolu>(yol: Y): Promise<GetYaniti<Y>> {
+type GetSorgusu<Y extends GetYolu> = paths[Y] extends { get: { parameters: { query?: infer Q } } } ? Q : never;
+
+/** GET (TanStack Query için), isteğe bağlı sorgu parametreleriyle: hata ApiHatasi olarak fırlar. */
+export async function oku<Y extends GetYolu>(yol: Y, sorgu?: GetSorgusu<Y>): Promise<GetYaniti<Y>> {
   let sonuc: { data?: unknown; error?: unknown; response: Response };
   try {
     // openapi-fetch'in aşırı yüklemeleri birleşik yol tipiyle çözülemiyor; yanıt tipi yukarıda yoldan türetiliyor.
-    sonuc = await (api.GET as unknown as (y: string) => Promise<typeof sonuc>)(yol);
+    sonuc = await (api.GET as unknown as (y: string, s?: object) => Promise<typeof sonuc>)(
+      yol,
+      sorgu ? { params: { query: sorgu } } : undefined,
+    );
   } catch {
     throw agHatasi();
   }

@@ -85,7 +85,14 @@ export interface SahteRiza {
   createdAt: string;
   updatedAt: string;
   erisimIzniSonTrh: string | null;
-  lastSync: { kind: "backfill"; status: "running" | "succeeded" | "failed" | "quota" | "revoked"; startedAt: string; finishedAt: string | null } | null;
+  lastSync: {
+    kind: "backfill" | "user_refresh" | "scheduled";
+    status: "running" | "succeeded" | "failed" | "quota" | "revoked";
+    startedAt: string;
+    finishedAt: string | null;
+  } | null;
+  /** Verinin eksiksiz olduğu son an (SyncService.SyncedUntilAsync); ilk yükleme başarıyla bitince dolar. */
+  syncedUntil: string | null;
   /** Bankadaki karar (ayrık onay ya da banka sayfası): yetKod ya da iptal kodu. */
   banka: { karar: "onay"; yetKod: string; bitis: number } | { karar: "ret"; kod: string } | null;
 }
@@ -109,6 +116,26 @@ export interface SahteBanka {
   ilkYuklemeBitir(id: string, durum?: "succeeded" | "failed" | "quota" | "revoked"): void;
   /** Kullanıcının en yeni rızası. */
   sonRiza(telefon?: string): SahteRiza | undefined;
+  /** Akışsız hazır bağlantı (Bugün testleri): varsayılan K, ilk yükleme bitmiş. */
+  rizaEkle(o?: Partial<Pick<SahteRiza, "hhsKod" | "rizaDrm" | "lastSync" | "syncedUntil" | "telefon">>): SahteRiza;
+}
+
+/** Bugün ve Uyarılar verisi (W3): DTO'lar backend'in biçiminde, testler doldurur. */
+export interface SahteBugun {
+  /** Backend'in bugünü (yyyy-mm-dd, İstanbul). */
+  bugun: string;
+  overview: Record<string, unknown>;
+  safeToSpend: Record<string, unknown>;
+  /** /obligations kalemleri (ObligationDto); uç ufka göre süzer, totalKnown'u toplar. */
+  yukumlulukler: Record<string, unknown>[];
+  /** /forecast olayları (CashEventDto). */
+  olaylar: Record<string, unknown>[];
+  /** /transactions satırları (yeniden eskiye). */
+  hareketler: Record<string, unknown>[];
+  /** /alerts (AlertDto). */
+  uyarilar: Record<string, unknown>[];
+  /** POST /sync: atla → bütün bağlantılar skipped (5 dk sınırı); sonuc: kuyruğa alınanın sonucu; sure: çalışma süresi. */
+  esitleme: { atla: boolean; sonuc: "succeeded" | "failed" | "quota"; sureMs: number };
 }
 
 export interface SahteArkaUc {
@@ -120,6 +147,9 @@ export interface SahteArkaUc {
   /** Verilen bütün token ve bilet değerleri (sızıntı testleri). */
   sirlar: Set<string>;
   gecikme: { yenileme: number; kilitAcma: number; veri: number; me: number; giris: number; rizalar: number };
+  /** Yol → gecikme (ms), ör. "/safe-to-spend" (yükleme iskeleti testleri). */
+  yolGecikmesi: Map<string, number>;
+  bugun: SahteBugun;
   ayar: { otpOmruMs: number; otpBeklemeMs: number; otpSaatlik: number; biletOmruMs: number };
   /** /me 401 + code döndürsün (ör. user_not_found). */
   meKodlu401: boolean;
@@ -133,6 +163,64 @@ export interface SahteArkaUc {
   sayi(yol: string): number;
   sifirla(): void;
   kapat(): Promise<void>;
+}
+
+/** İstanbul günü (yyyy-mm-dd) ve gün ekleme (Bugün verisi). */
+export function istGunu(d = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+export function gunSonra(gun: string, n: number): string {
+  const [y, a, g] = gun.split("-").map(Number);
+  return new Date(Date.UTC(y!, a! - 1, g! + n)).toISOString().slice(0, 10);
+}
+
+/** Varsayılan Bugün verisi: (48.250 − 30.000 − 1.000) / 10 = 1.725; bugün 225 → kalan 1.500. Kalemler toplamı 30.000. */
+export function bugunVarsayilan(): SahteBugun {
+  const bugun = istGunu();
+  const maas = gunSonra(bugun, 10);
+  const yuk = (gun: number, label: string, known: number, e: Record<string, unknown> = {}) => ({
+    date: gunSonra(bugun, gun), kind: "expense", type: "rent", label, known, estimated: 0, accountId: "a1", accountName: "Vadesiz",
+    cardId: null, recurringItemId: randomUUID(), coverage: "covered", balance: 10_000, shortAmount: 0, kmhInterest: null, note: null, ...e,
+  });
+  const hareket = (gunOnce: number, title: string, amount: number, e: Record<string, unknown> = {}) => ({
+    kind: "account", id: randomUUID(), accountId: "a1", cardId: null, bankCode: "9001",
+    occurredAt: new Date(Date.now() - gunOnce * 86_400_000).toISOString(), amount, currency: "TRY", direction: "B",
+    description: title, merchantName: title, title, category: { id: 1, slug: "market", name: "Market", icon: null, parentId: null },
+    categorySource: "merchant", categoryConfidence: 0.95, categoryReason: "işyeri listesi", lowConfidence: false, mcc: null,
+    isTransfer: false, spendingAmount: amount, spendingAt: new Date().toISOString(), isProvisional: false, installment: null,
+    isRefund: false, refundOf: null, recurringItemId: null, ...e,
+  });
+  return {
+    bugun,
+    overview: {
+      connectedBanks: 1, cash: [{ paraBirimi: "TRY", total: 48_250 }], kmhUsed: 0, cardDebt: 12_400.5, upcomingPayments: [],
+      recentTransactions: [],
+      dailyLimit: { dailyLimit: 1_725, spentToday: 225, remainingToday: 1_500, until: maas, deficit: 0, explanation: "" },
+    },
+    safeToSpend: {
+      until: maas, paydaySource: "salary", days: 10, cashStartOfDay: 48_250, reserved: 30_000, safetyBuffer: 1_000,
+      dailyLimit: 1_725, spentToday: 225, remainingToday: 1_500, deficit: 0,
+      explanation: "Maaş günü: maaş kaleminden. Gün başı nakit 48.250,00 TL − ayrılan 30.000,00 TL − tampon 1.000,00 TL, 10 güne bölündü.",
+    },
+    yukumlulukler: [
+      yuk(3, "Kira", 14_500),
+      yuk(5, "Elektrik", 850, { type: "bill" }),
+      yuk(7, "Bonus kart son ödeme", 12_400.5, { kind: "card", type: null, accountId: null, accountName: null, cardId: "k1", recurringItemId: null, coverage: "unknown_account", balance: null }),
+      yuk(7, "İnternet", 449.5, { type: "bill" }),
+      yuk(8, "Okul taksiti", 1_800, { type: "bill" }),
+    ],
+    olaylar: [{ date: maas, accountId: "a1", amount: 42_000, kind: "income", label: "Maaş", estimated: 0 }],
+    hareketler: [
+      hareket(0, "Migros", 225),
+      hareket(0, "Shell", 1_200, { isProvisional: true, kind: "card", cardId: "k1", accountId: null }),
+      hareket(1, "Teknosa", 1_000, { installment: { no: 3, count: 6, total: 6_000, label: "3/6" }, kind: "card", cardId: "k1", accountId: null }),
+      hareket(1, "Yerel Esnaf", 140, { category: null, categorySource: null, categoryConfidence: null, categoryReason: null }),
+      hareket(2, "Zara", 400, { isRefund: true, direction: "A", spendingAmount: -400 }),
+      hareket(3, "Maaş", 42_000, { direction: "A", category: { id: 30, slug: "maas", name: "Maaş", icon: null, parentId: null }, spendingAmount: null }),
+    ],
+    uyarilar: [],
+    esitleme: { atla: false, sonuc: "succeeded", sureMs: 300 },
+  };
 }
 
 const VARSAYILAN_AYAR = { otpOmruMs: 3 * 60_000, otpBeklemeMs: 60_000, otpSaatlik: 5, biletOmruMs: 10 * 60_000 };
@@ -269,7 +357,7 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
     lastSync: c.lastSync,
-    syncedUntil: c.lastSync?.status === "succeeded" ? c.lastSync.finishedAt : null,
+    syncedUntil: c.syncedUntil,
   });
   const gecis = (c: SahteRiza, drm: RizaDurumu, kod: string | null = null) => {
     c.rizaDrm = drm;
@@ -304,10 +392,34 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     },
     ilkYuklemeBitir(id, d = "succeeded") {
       const c = banka.rizalar.get(id)!;
-      c.lastSync = { kind: "backfill", status: d, startedAt: c.lastSync?.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString() };
+      const bitis = new Date().toISOString();
+      c.lastSync = { kind: "backfill", status: d, startedAt: c.lastSync?.startedAt ?? bitis, finishedAt: bitis };
+      if (d === "succeeded") c.syncedUntil = bitis;
     },
     sonRiza(telefon = TELEFON) {
       return [...banka.rizalar.values()].filter((c) => c.telefon === telefon).at(-1);
+    },
+    rizaEkle(o = {}) {
+      const simdi = new Date().toISOString();
+      const c: SahteRiza = {
+        id: randomUUID(),
+        telefon: o.telefon ?? TELEFON,
+        hhsKod: o.hhsKod ?? "9001",
+        rizaNo: randomUUID(),
+        gkdYontem: "Y",
+        redirectUri: "http://localhost:3100/gkd-donus",
+        rizaDrm: o.rizaDrm ?? "K",
+        rizaIptDtyKod: o.rizaDrm === "I" ? "03" : null,
+        drmKod: null,
+        createdAt: simdi,
+        updatedAt: simdi,
+        erisimIzniSonTrh: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+        lastSync: o.lastSync !== undefined ? o.lastSync : { kind: "backfill", status: "succeeded", startedAt: simdi, finishedAt: simdi },
+        syncedUntil: o.syncedUntil !== undefined ? o.syncedUntil : simdi,
+        banka: null,
+      };
+      banka.rizalar.set(c.id, c);
+      return c;
     },
   };
   const sahipli = (o: Oturum, id: string) => {
@@ -328,6 +440,8 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     kullanicilar,
     sirlar,
     gecikme: { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0, rizalar: 0 },
+    yolGecikmesi: new Map(),
+    bugun: bugunVarsayilan(),
     ayar: { ...VARSAYILAN_AYAR },
     meKodlu401: false,
     kopar: new Set(),
@@ -363,6 +477,8 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
       banka.yetKodOmruMs = 5 * 60_000;
       banka.hamBase64Donus = false;
       banka.veri = { accounts: [], cards: [], recurring: [] };
+      durum.yolGecikmesi.clear();
+      durum.bugun = bugunVarsayilan();
     },
     kapat: () => new Promise((r) => sunucu.close(() => r())),
   };
@@ -586,6 +702,7 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           updatedAt: simdi,
           erisimIzniSonTrh: null,
           lastSync: null,
+          syncedUntil: null,
           banka: null,
         };
         if (c.drmKod) sirlar.add(c.drmKod);
@@ -603,7 +720,84 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         await bekle(durum.gecikme.veri);
         return yaz(r, 200, banka.veri[salt.slice(1) as "accounts" | "cards" | "recurring"]);
       }
+      case "GET /overview":
+      case "GET /safe-to-spend":
+      case "GET /obligations":
+      case "GET /forecast":
+      case "GET /transactions":
+      case "GET /alerts":
+      case "POST /sync": {
+        const o = kimlik(q);
+        if (!o) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        const b = durum.bugun;
+        const sorgu = new URL(yol, "http://x").searchParams;
+        if (salt === "/overview") return yaz(r, 200, b.overview);
+        if (salt === "/safe-to-spend") return yaz(r, 200, b.safeToSpend);
+        if (salt === "/obligations") {
+          // GetObligationsValidator: 0–90; kalemler bugün..bugün+days (dahil), toplam backend'de.
+          const gun = Number(sorgu.get("days") ?? 30);
+          if (!Number.isInteger(gun) || gun < 0 || gun > 90) return dogrulama(r, "Days", "'Days' 0 ile 90 arasında olmalı.");
+          const to = gunSonra(b.bugun, gun);
+          const items = b.yukumlulukler.filter((i) => String(i.date) >= b.bugun && String(i.date) <= to);
+          const toplam = items.reduce((t, i) => t + Number(i.known), 0);
+          return yaz(r, 200, {
+            from: b.bugun, to, totalKnown: Math.round(toplam * 100) / 100, totalEstimated: 0, peakDay: items[0]?.date ?? null,
+            peakAmount: 0, totalLowest: 0, totalLowestDate: b.bugun, items,
+          });
+        }
+        if (salt === "/forecast") {
+          const gun = Number(sorgu.get("days") ?? 30);
+          if (![30, 60, 90].includes(gun)) return dogrulama(r, "Days", "'Days' 30, 60 ya da 90 olmalı.");
+          const to = gunSonra(b.bugun, gun);
+          return yaz(r, 200, {
+            from: b.bugun, to, startBalance: 0, accounts: [], days: [], lowest: 0, lowestDate: b.bugun, firstNegative: null,
+            risks: [], transfers: [], notes: [], explanation: "",
+            events: b.olaylar.filter((e) => String(e.date) >= b.bugun && String(e.date) <= to),
+          });
+        }
+        if (salt === "/transactions") {
+          // Opak imleç burada sıra numarası; from/to İstanbul günü (dahil).
+          const limit = Math.min(200, Number(sorgu.get("limit") ?? 50));
+          const from = sorgu.get("from");
+          const to = sorgu.get("to");
+          const satirlar = b.hareketler.filter((h) => {
+            const g = istGunu(new Date(String(h.occurredAt)));
+            return (!from || g >= from) && (!to || g <= to);
+          });
+          const bas = Number(sorgu.get("cursor") ?? 0);
+          const items = satirlar.slice(bas, bas + limit);
+          return yaz(r, 200, { items, nextCursor: bas + limit < satirlar.length ? String(bas + limit) : null });
+        }
+        if (salt === "/alerts") {
+          const acik = b.uyarilar.filter((u) => !u.resolvedAt);
+          if (sorgu.get("unread") === "true") return yaz(r, 200, acik.filter((u) => !u.readAt));
+          return yaz(r, 200, sorgu.get("include") === "resolved" ? b.uyarilar : acik);
+        }
+        // POST /sync (RequestRefresh): onaylı bağlantılar; 5 dk sınırı "atla" ile.
+        const k = [...banka.rizalar.values()].filter((c) => c.telefon === o.telefon && c.rizaDrm === "K");
+        if (b.esitleme.atla) return yaz(r, 202, { queued: [], skipped: k.map((c) => c.id) });
+        const basla = new Date().toISOString();
+        for (const c of k) {
+          c.lastSync = { kind: "user_refresh", status: "running", startedAt: basla, finishedAt: null };
+          setTimeout(() => {
+            const bitis = new Date().toISOString();
+            c.lastSync = { kind: "user_refresh", status: b.esitleme.sonuc, startedAt: basla, finishedAt: bitis };
+            if (b.esitleme.sonuc === "succeeded") c.syncedUntil = bitis;
+          }, b.esitleme.sureMs);
+        }
+        return yaz(r, 202, { queued: k.map((c) => c.id), skipped: [] });
+      }
       default: {
+        const okundu = /^\/alerts\/([0-9a-z-]+)\/read$/.exec(salt);
+        if (okundu && q.method === "PUT") {
+          if (!kimlik(q)) return yetkisiz(r);
+          await bekle(durum.yolGecikmesi.get("/alerts/read") ?? 0);
+          const u = durum.bugun.uyarilar.find((x) => x.id === okundu[1]);
+          if (!u) return problem(r, 404, "alert_not_found", "Uyarı bulunamadı.");
+          u.readAt ??= new Date().toISOString();
+          return yaz(r, 204);
+        }
         const m = /^\/consents\/([0-9a-f-]{36})(\/callback)?$/.exec(salt);
         if (m) {
           const o = kimlik(q);

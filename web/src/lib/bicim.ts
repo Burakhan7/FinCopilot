@@ -21,6 +21,8 @@ export interface TutarSecenek {
   kurussuz?: boolean;
   /** Artıda da işaret: "+1.250,00 ₺". */
   isaret?: boolean;
+  /** ISO para birimi; TRY dışındakiler kodla yazılır ("1.250,00 USD"), çevrilmez. */
+  paraBirimi?: string;
 }
 
 export function tutar(deger: number | string | null | undefined, s: TutarSecenek = {}): string {
@@ -29,7 +31,8 @@ export function tutar(deger: number | string | null | undefined, s: TutarSecenek
   const yuvarli = s.kurussuz ? Math.round(n) : Math.round(n * 100) / 100;
   const govde = (s.kurussuz ? SAYI_TAM : SAYI).format(Math.abs(yuvarli));
   const isaret = yuvarli < 0 ? EKSI : s.isaret && yuvarli > 0 ? "+" : "";
-  return `${isaret}${govde}${BOSLUK}₺`;
+  const birim = !s.paraBirimi || s.paraBirimi === "TRY" ? "₺" : s.paraBirimi;
+  return `${isaret}${govde}${BOSLUK}${birim}`;
 }
 
 /** Adet: "2.070" (tam sayı, binlik nokta). */

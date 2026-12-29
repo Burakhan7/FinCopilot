@@ -1,0 +1,192 @@
+/* Bugün (W3): mock.html "bugun", "limit". 1440: solda büyük sayı, sağda üçlü; altında çizgi; altında 1,75/1 iki
+   sütun. 760 px altında tek sütun, mock'un mobil sırası. Yükleme iskeletleri dolu bölümlerle aynı yükseklikte. */
+
+.ustBaslik { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 20px; }
+.mobilEsitleme { display: none; margin: 0; color: var(--ikincil); flex-basis: 100%; }
+@media (max-width: 480px) { .mobilEsitleme { display: block; } }
+.bilgiSerit { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--mavi-zemin); }
+
+.izgara {
+  display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 40px; align-items: start;
+  grid-template-areas: "limit ozet" "cizgi cizgi" "hareket uyari";
+}
+.alanLimit { grid-area: limit; }
+.alanOzet { grid-area: ozet; align-self: end; container-type: inline-size; }
+.alanCizgi { grid-area: cizgi; }
+.alanHareket { grid-area: hareket; }
+.alanUyari { grid-area: uyari; }
+
+@media (max-width: 759px) {
+  .izgara { grid-template-columns: minmax(0, 1fr); grid-template-areas: "limit" "cizgi" "ozet" "uyari" "hareket"; }
+}
+
+/* ---------------------------------------------------------------- yükleniyor / hata */
+.iskelet { border-radius: 20px; background: var(--simge-zemin); animation: nabiz 1.4s ease-in-out infinite; }
+@keyframes nabiz { 50% { opacity: 0.55; } }
+.iskeletLimit { height: 196px; }
+.iskeletOzet { height: 54px; margin: 22px 0; }
+.iskeletCizgi { height: 210px; margin-bottom: 30px; }
+.iskeletHareket { height: calc(6 * 68px); margin-bottom: 26px; }
+.iskeletUyari { height: 180px; }
+@media (max-width: 759px) {
+  .iskeletLimit { height: 170px; }
+  .iskeletHareket { height: calc(3 * 72px); }
+}
+@container (max-width: 399px) { .iskeletOzet { height: 134px; } }
+
+.bolumHata {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 16px 18px; margin: 0 0 20px;
+  border: 1px dashed var(--cizgi); border-radius: 16px; color: var(--ikincil);
+}
+.bolumHata p { margin: 0; flex: 1 1 200px; }
+.tekrar {
+  min-height: 44px; padding: 6px 16px; border-radius: 12px; border: 1px solid var(--cerceve-dugme);
+  background: var(--kart); color: var(--yazi); font-weight: 600; cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- büyük sayı */
+.limit { min-height: 196px; container-type: inline-size; }
+@media (max-width: 759px) { .limit { min-height: 170px; } }
+.buyukSatir { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; }
+.buyuk {
+  font-weight: 800; font-stretch: 125%; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums;
+  /* Karakter sayısıyla küçülür: uzun tutar dar ekranda da tek satır ve taşmaz. */
+  font-size: clamp(28px, calc(100cqi / (var(--n) * 0.7)), 124px); white-space: nowrap;
+}
+.buyukEk { font-size: 26px; font-weight: 600; color: var(--ikincil); font-stretch: 110%; }
+.buyukMetin {
+  margin: 0; font-weight: 800; font-stretch: 115%; letter-spacing: -0.015em; line-height: 1.08;
+  font-size: clamp(30px, 6cqi, 56px);
+}
+.cumle { font-size: 18px; margin: 12px 0 0; color: var(--ikincil); }
+.nasil { white-space: nowrap; font-weight: 600; }
+@media (max-width: 759px) {
+  .buyuk { font-size: clamp(28px, calc(100cqi / (var(--n) * 0.7)), 88px); }
+  .buyukEk { font-size: 20px; }
+  .cumle { font-size: 16px; }
+}
+
+/* ---------------------------------------------------------------- özet üçlü */
+.uclu {
+  display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 20px; margin: 22px 0;
+}
+.uclu > div { min-width: 0; }
+.uclu dt { color: var(--ikincil); font-size: 15px; }
+.uclu dd { margin: 0; font-weight: 700; font-size: 20px; overflow-wrap: anywhere; }
+.uclu .dovizSatir { font-size: 15px; font-weight: 600; color: var(--ikincil); }
+@container (max-width: 399px) {
+  .uclu { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .uclu > div {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--cizgi);
+  }
+  .uclu > div:last-child { border-bottom: 0; }
+  /* Satır 8 + 28 + 8 + kenarlık 1 = 45 px (iskelet 3 satır: 134 px). */
+  .uclu dd { font-size: 18px; line-height: 28px; text-align: right; }
+  .uclu .dovizSatir { flex-basis: 100%; }
+}
+
+/* ---------------------------------------------------------------- para çizgisi */
+.cizgiBasligi { margin: 18px 0 6px; color: var(--ikincil); min-height: 1.55em; }
+.cizgiNot { margin: -18px 0 24px; color: var(--ikincil); font-size: 14px; }
+.cizgiSarici { position: relative; margin: 0 0 30px; }
+.kayan { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 12px; }
+.kayan::-webkit-scrollbar { display: none; }
+.cizgi { position: relative; height: 210px; }
+.hat { position: absolute; top: 103px; height: 4px; background: var(--mavi); border-radius: 2px; }
+.gecmisHat { background: var(--cizgi); }
+.bas, .son { position: absolute; top: 93px; width: 24px; height: 24px; border-radius: 50%; }
+.bas { left: 0; background: var(--mavi); }
+.gecmisBas { background: var(--kart); border: 4px solid var(--cizgi); }
+.son { right: 0; background: var(--kart); border: 4px solid var(--mavi); }
+.bugunNokta {
+  position: absolute; top: 91px; width: 28px; height: 28px; border-radius: 50%; background: var(--mavi);
+  box-shadow: 0 0 0 5px var(--mavi-zemin);
+}
+.isaret { position: absolute; top: 89px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--yazi); }
+.isaretRisk { background: var(--kirmizi); }
+.isaretGecmis { background: var(--pasif); }
+.isaretGelir { background: var(--mavi); }
+.etiketler { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+.etiket { position: absolute; width: 132px; font-size: 14px; line-height: 1.25; text-align: center; }
+.etiket b, .etiket .tutar, .etiket .gun, .etiket .durum {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.etiket b { font-size: 15px; }
+.ust { bottom: 122px; }
+.alt { top: 128px; }
+.sol { text-align: left; }
+.sag { text-align: right; }
+.gun { color: var(--ikincil); }
+.durum { font-size: 13px; }
+.etiketRisk b, .etiketRisk .tutar, .etiketRisk .durum { color: var(--kirmizi-yazi); }
+.etiketGelir .tutar { color: var(--mavi-yazi); }
+.etiketGecmis b, .etiketGecmis .tutar, .etiketGecmis .gun { color: var(--ikincil); font-weight: 500; }
+.bugunEtiket b { color: var(--mavi-yazi); }
+
+/* ---------------------------------------------------------------- son hareketler */
+.bolumBaslik { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+.hareketler { list-style: none; margin: 0 0 26px; padding: 0; }
+.hareket {
+  /* min-height kenarlık dahil (iskelet: satır başına 68 px). */
+  display: grid; align-items: center; gap: 2px 14px; min-height: 68px; padding: 10px 0; border-bottom: 1px solid var(--cizgi);
+  /* Sütunlar satırdan satıra kaymasın: tarih ve tutar sabit genişlikte. */
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.55fr) 5.5em 9.5em;
+  grid-template-areas: "simge ad kategori tarih tutar";
+}
+.hareket:last-child { border-bottom: 0; }
+.hareketSimge {
+  grid-area: simge; width: 40px; height: 40px; border-radius: 12px; background: var(--simge-zemin);
+  display: grid; place-items: center; font-weight: 700;
+}
+.hareketAd { grid-area: ad; overflow-wrap: anywhere; }
+.hareketAd b { font-weight: 600; }
+.etiketler2 { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.hareketKategori { grid-area: kategori; overflow-wrap: anywhere; }
+.hareketTarih { grid-area: tarih; white-space: nowrap; }
+.hareketTutar { grid-area: tutar; font-weight: 700; text-align: right; white-space: nowrap; }
+@media (max-width: 759px) {
+  /* İki satır (24 + 2 + 22) + 20 iç boşluk + kenarlık; iskelet satır başına 72 px. */
+  .hareket {
+    grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 72px; line-height: 24px;
+    grid-template-areas: "simge ad tutar" "simge kategori tarih";
+  }
+  .hareketKategori, .hareketTarih { font-size: 15px; line-height: 22px; }
+  .hareketTarih { text-align: right; }
+  .hareket:nth-child(n + 4) { display: none; }
+}
+
+/* ---------------------------------------------------------------- uyarılar */
+.uyariBaslik { margin-bottom: 12px; }
+.sakin { color: var(--ikincil); margin: 0 0 20px; }
+.diger { margin: 0 0 26px; }
+.h3 { font-size: 18px; font-weight: 700; margin: 0; }
+.digerListe { list-style: none; margin: 0; padding: 0; }
+.digerSatir {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--cizgi);
+}
+.digerSatir:last-child { border-bottom: 0; }
+.digerSimge {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--simge-zemin); color: var(--ikincil);
+  display: grid; place-items: center;
+}
+.digerMetin { overflow-wrap: anywhere; }
+.digerMetin b { display: block; font-weight: 600; }
+.digerMetin small { display: block; color: var(--ikincil); font-size: 14px; }
+.digerBag { margin: -8px 0 24px; }
+
+/* ---------------------------------------------------------------- "Nasıl hesaplandı?" penceresi */
+.pencereIc p { margin: 0 0 12px; }
+.hesap { margin: 0; }
+.hesapSatir {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap;
+  padding: 10px 0; border-bottom: 1px solid var(--cizgi);
+}
+.hesapSatir dt { flex: 1 1 200px; }
+.hesapSatir dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.vurgu dt { font-weight: 700; }
+.vurgu dd { font-size: 20px; }
+.islec { display: inline-block; width: 1.3em; color: var(--ikincil); font-weight: 700; }
+.hesapNot { display: block; font-size: 14px; color: var(--ikincil); margin-top: 2px; }
+.aciklama { margin: 14px 0 0 !important; color: var(--ikincil); font-size: 15px; }

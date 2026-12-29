@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:izle": "vitest",
     "test:sunucu": "vitest run --config vitest.sunucu.config.ts",
-    "ekran": "playwright test --project=ekran",
+    "ekran": "playwright test --project=ekran --grep-invert @goruntu",
+    "ekran:goruntu": "playwright test --project=ekran --grep @goruntu",
     "ekran:gercek": "playwright test --project=gercek",
     "api:tipler": "openapi-typescript ../api/openapi.json -o src/lib/api/sema.d.ts"
   },
