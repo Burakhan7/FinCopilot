@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.11",
+    "@tanstack/react-virtual": "3.15.5",
     "next": "16.5.3",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",

@@ -2195,6 +2195,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransactionDto"];
+                        "application/json": components["schemas"]["TransactionDto"];
+                        "text/json": components["schemas"]["TransactionDto"];
+                    };
+                };
+                /** @description Doğrulama hatası (errors) ya da iş kuralı hatası (code). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"] | components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description İş kuralı hatası (code ile) ya da yetki/bulunamadı hatası (code'suz; ör. süresi dolmuş erişim token'ı 401). */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Sunucu ya da banka hatası (bankaya ulaşılamadıysa 502, code bank_error). */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{kind}/{id}/category": {
         parameters: {
             query?: never;
@@ -3696,6 +3763,7 @@ export interface components {
             /** Format: double */
             categoryConfidence: null | number;
             categoryReason: null | string;
+            categoryEvidence: null | ("merchant_list" | "mcc" | "name_spread" | "purpose_keyword" | "model")[];
             lowConfidence: boolean;
             mcc: null | string;
             isTransfer: boolean;

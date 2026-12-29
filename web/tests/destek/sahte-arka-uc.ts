@@ -136,6 +136,58 @@ export interface SahteBugun {
   uyarilar: Record<string, unknown>[];
   /** POST /sync: atla → bütün bağlantılar skipped (5 dk sınırı); sonuc: kuyruğa alınanın sonucu; sure: çalışma süresi. */
   esitleme: { atla: boolean; sonuc: "succeeded" | "failed" | "quota"; sureMs: number };
+  /** GET /categories (CategoryNodeDto ağacı; backend'in kataloğu). */
+  kategoriler: KategoriDugumu[];
+  /** GET /spending/breakdown yanıtları, anahtar `${groupBy}|${from}|${to}`; yoksa boş dağılım (önceki dönem backend kuralıyla). */
+  dagilim: Map<string, Record<string, unknown>>;
+  /** PUT …/category gövdeleri (sıra). */
+  duzeltmeler: { kind: string; id: string; categoryId: number; applyToMerchant: boolean }[];
+}
+
+export interface KategoriDugumu {
+  id: number;
+  slug: string;
+  name: string;
+  icon: null;
+  isIncome: boolean;
+  isTransfer: boolean;
+  children: KategoriDugumu[];
+}
+
+/** CategoryCatalog (api/src/FinCopilot.Domain/Enrichment/CategoryCatalog.cs) sırasıyla. */
+export function kategoriAgaci(): KategoriDugumu[] {
+  const k = (id: number, slug: string, name: string, o: { gelir?: boolean; transfer?: boolean; alt?: KategoriDugumu[] } = {}): KategoriDugumu => ({
+    id, slug, name, icon: null, isIncome: !!o.gelir, isTransfer: !!o.transfer, children: o.alt ?? [],
+  });
+  return [
+    k(1, "market", "Market"), k(2, "yeme-icme", "Yeme-İçme"), k(3, "akaryakit", "Akaryakıt"), k(4, "ulasim", "Ulaşım"),
+    k(5, "giyim", "Giyim"), k(6, "elektronik", "Elektronik"), k(7, "saglik-kozmetik", "Sağlık ve Kozmetik"), k(8, "eglence", "Eğlence"),
+    k(9, "ev-yasam", "Ev ve Yaşam"), k(10, "seyahat", "Seyahat"), k(11, "abonelik", "Abonelik"),
+    k(12, "fatura", "Fatura", {
+      alt: [k(22, "elektrik", "Elektrik"), k(23, "dogalgaz", "Doğalgaz"), k(24, "su", "Su"), k(25, "telefon-internet", "Telefon ve İnternet")],
+    }),
+    k(13, "kira", "Kira"), k(14, "aidat", "Aidat"), k(15, "egitim", "Eğitim"), k(16, "vergi-sgk", "Vergi ve SGK"),
+    k(17, "banka-masrafi", "Banka Masrafı"), k(33, "kredi-odemesi", "Kredi Ödemesi"),
+    k(18, "kredi-karti-odemesi", "Kredi Kartı Ödemesi", { transfer: true }), k(19, "nakit-cekim", "Nakit Çekim"),
+    k(20, "transfer-giden", "Giden Transfer", { transfer: true }), k(21, "diger", "Diğer"),
+    k(26, "maas", "Maaş", { gelir: true }), k(27, "burs-harclik", "Burs ve Harçlık", { gelir: true }),
+    k(28, "serbest-gelir", "Serbest Gelir", { gelir: true }), k(29, "transfer-gelen", "Gelen Transfer", { gelir: true, transfer: true }),
+    k(30, "iade", "İade", { gelir: true }), k(31, "diger-gelir", "Diğer Gelir", { gelir: true }),
+    k(32, "kendi-hesaplari-arasi", "Hesaplarım Arası", { transfer: true }),
+  ];
+}
+
+/** GetSpendingBreakdownHandler.PreviousPeriod */
+export function oncekiDonem(from: string, to: string): { from: string; to: string } {
+  if (from.endsWith("-01") && from.slice(0, 7) === to.slice(0, 7)) {
+    const [y, a] = from.split("-").map(Number);
+    const pf = new Date(Date.UTC(y!, a! - 2, 1));
+    const son = new Date(Date.UTC(y!, a! - 1, 0)).toISOString().slice(0, 10);
+    const pt = new Date(Date.UTC(y!, a! - 2, +to.slice(8, 10))).toISOString().slice(0, 10);
+    return { from: pf.toISOString().slice(0, 10), to: pt > son ? son : pt };
+  }
+  const gun = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
+  return { from: gunSonra(from, -gun), to: gunSonra(from, -1) };
 }
 
 export interface SahteArkaUc {
@@ -220,6 +272,9 @@ export function bugunVarsayilan(): SahteBugun {
     ],
     uyarilar: [],
     esitleme: { atla: false, sonuc: "succeeded", sureMs: 300 },
+    kategoriler: kategoriAgaci(),
+    dagilim: new Map(),
+    duzeltmeler: [],
   };
 }
 
@@ -757,17 +812,34 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           });
         }
         if (salt === "/transactions") {
-          // Opak imleç burada sıra numarası; from/to İstanbul günü (dahil).
+          // ListTransactionsHandler: from/to İstanbul günü (dahil), kategori altlarıyla, q işyeri/karşı taraf/açıklamada.
+          // Opak imleç burada "c" + sıra numarası; bozuksa 400 invalid_cursor.
           const limit = Math.min(200, Number(sorgu.get("limit") ?? 50));
           const from = sorgu.get("from");
           const to = sorgu.get("to");
+          const kat = sorgu.get("category");
+          const kapsam = kat ? kategoriKapsami(b.kategoriler, Number(kat)) : null;
+          const q = sorgu.get("q")?.trim().toLocaleUpperCase("tr-TR");
+          if (q && q.length > 100) return dogrulama(r, "Q", "'Q' en fazla 100 karakter olmalı.");
+          if (sorgu.get("accountId") && sorgu.get("cardId")) return dogrulama(r, "", "accountId ve cardId birlikte verilemez.");
           const satirlar = b.hareketler.filter((h) => {
             const g = istGunu(new Date(String(h.occurredAt)));
-            return (!from || g >= from) && (!to || g <= to);
+            const c = h.category as { id: number } | null;
+            if (from && g < from) return false;
+            if (to && g > to) return false;
+            if (kapsam && (!c || !kapsam.has(c.id))) return false;
+            if (sorgu.get("uncategorized") === "true" && c) return false;
+            if (sorgu.get("lowConfidence") === "true" && !h.lowConfidence) return false;
+            if (sorgu.get("accountId") && h.accountId !== sorgu.get("accountId")) return false;
+            if (sorgu.get("cardId") && h.cardId !== sorgu.get("cardId")) return false;
+            if (q && ![h.merchantName, h.title, h.description].some((x) => String(x ?? "").toLocaleUpperCase("tr-TR").includes(q))) return false;
+            return true;
           });
-          const bas = Number(sorgu.get("cursor") ?? 0);
+          const imlec = sorgu.get("cursor");
+          if (imlec !== null && !/^c\d+$/.test(imlec)) return problem(r, 400, "invalid_cursor", "Geçersiz sayfa imleci.");
+          const bas = imlec ? Number(imlec.slice(1)) : 0;
           const items = satirlar.slice(bas, bas + limit);
-          return yaz(r, 200, { items, nextCursor: bas + limit < satirlar.length ? String(bas + limit) : null });
+          return yaz(r, 200, { items, nextCursor: bas + limit < satirlar.length ? `c${bas + limit}` : null });
         }
         if (salt === "/alerts") {
           const acik = b.uyarilar.filter((u) => !u.resolvedAt);
@@ -788,7 +860,54 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         }
         return yaz(r, 202, { queued: k.map((c) => c.id), skipped: [] });
       }
+      case "GET /categories": {
+        if (!kimlik(q)) return yetkisiz(r);
+        return yaz(r, 200, durum.bugun.kategoriler);
+      }
+      case "GET /spending/breakdown": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        const sorgu = new URL(yol, "http://x").searchParams;
+        const grup = sorgu.get("groupBy") ?? "category";
+        if (!["category", "merchant", "bank"].includes(grup)) return dogrulama(r, "GroupBy", "groupBy category, merchant ya da bank olmalı.");
+        const to = sorgu.get("to") ?? durum.bugun.bugun;
+        const from = sorgu.get("from") ?? `${to.slice(0, 7)}-01`;
+        if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 366) return dogrulama(r, "", "Aralık en fazla 1 yıl olabilir.");
+        const hazir = durum.bugun.dagilim.get(`${grup}|${from}|${to}`);
+        return yaz(r, 200, {
+          from, to, groupBy: grup, currency: "TRY", total: 0, pendingTotal: 0, refundTotal: 0,
+          previous: { ...oncekiDonem(from, to), total: 0 }, changePercent: null, groups: [], otherCurrencies: [], ...hazir,
+        });
+      }
       default: {
+        const tek = /^\/transactions\/(account|card)\/([0-9a-f-]{36})(\/category)?$/.exec(salt);
+        if (tek) {
+          if (!kimlik(q)) return yetkisiz(r);
+          await bekle(durum.yolGecikmesi.get(tek[3] ? "/category" : "/transactions/tek") ?? 0);
+          const h = durum.bugun.hareketler.find((x) => x.kind === tek[1] && x.id === tek[2]);
+          if (q.method === "GET" && !tek[3]) return h ? yaz(r, 200, h) : problem(r, 404, "transaction_not_found", "İşlem bulunamadı.");
+          if (q.method === "PUT" && tek[3]) {
+            // CorrectCategoryHandler: hedef "user"; hepsine uygula → aynı işyeri adı taşıyan diğer satırlar (kullanıcınınkiler hariç).
+            const gv = g as unknown as { categoryId: number; applyToMerchant?: boolean };
+            if (!h) return problem(r, 404, "transaction_not_found", "İşlem bulunamadı.");
+            const kat = kategoriBul(durum.bugun.kategoriler, gv.categoryId);
+            if (!kat) return dogrulama(r, "CategoryId", "Bilinmeyen kategori.");
+            const yap = (x: Record<string, unknown>) =>
+              Object.assign(x, { category: kat, categorySource: "user", categoryEvidence: null, lowConfidence: false, categoryReason: "kullanıcı düzeltmesi" });
+            let updated = 0;
+            if (gv.applyToMerchant) {
+              if (!h.merchantName) return problem(r, 400, "no_rule_key", "Bu işlem için işyeri ya da açıklama anahtarı yok.");
+              for (const x of durum.bugun.hareketler)
+                if (x !== h && x.merchantName === h.merchantName && x.direction === h.direction && x.categorySource !== "user") {
+                  yap(x);
+                  updated++;
+                }
+            }
+            yap(h);
+            durum.bugun.duzeltmeler.push({ kind: tek[1]!, id: tek[2]!, categoryId: gv.categoryId, applyToMerchant: !!gv.applyToMerchant });
+            return yaz(r, 200, { updated, ruleId: gv.applyToMerchant ? randomUUID() : null });
+          }
+        }
         const okundu = /^\/alerts\/([0-9a-z-]+)\/read$/.exec(salt);
         if (okundu && q.method === "PUT") {
           if (!kimlik(q)) return yetkisiz(r);
@@ -875,4 +994,19 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
   });
   durum.adres = `http://127.0.0.1:${(sunucu.address() as AddressInfo).port}`;
   return durum;
+}
+
+function kategoriBul(agac: KategoriDugumu[], id: number): Record<string, unknown> | null {
+  for (const d of agac) {
+    if (d.id === id) return { id: d.id, slug: d.slug, name: d.name, icon: null, parentId: null };
+    for (const c of d.children) if (c.id === id) return { id: c.id, slug: c.slug, name: c.name, icon: null, parentId: d.id };
+  }
+  return null;
+}
+
+/** Liste filtresi altları da kapsar (ListTransactionsHandler). */
+function kategoriKapsami(agac: KategoriDugumu[], id: number): Set<number> {
+  const s = new Set([id]);
+  for (const d of agac) if (d.id === id) for (const c of d.children) s.add(c.id);
+  return s;
 }

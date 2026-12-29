@@ -410,6 +410,9 @@ describe("açık liste ve köken", () => {
     ["DELETE", "/api/me"],
     ["GET", "/api/consents/not-a-guid"],
     ["PUT", "/api/transactions/other/00000000-0000-0000-0000-000000000000/category"],
+    ["GET", "/api/transactions/other/00000000-0000-0000-0000-000000000000"],
+    ["GET", "/api/transactions/card/not-a-guid"],
+    ["DELETE", "/api/transactions/card/00000000-0000-0000-0000-000000000000"],
     ["POST", "/api/auth/otp%2fverify"],
   ])("%s %s → 404, backend'e gitmez", async (yontem, yol) => {
     const k = await girisYap();
@@ -417,6 +420,13 @@ describe("açık liste ve köken", () => {
     const r = await islev(istek(yol, k, { yontem, govde: yontem === "GET" ? undefined : {} }));
     expect(r.status).toBe(404);
     expect(arka.istekler).toHaveLength(0);
+  });
+
+  it("tek hareket ucu backend'e geçer (tür + GUID)", async () => {
+    const k = await girisYap();
+    const id = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
+    await vekil(istek(`/api/transactions/card/${id}`, k));
+    expect(arka.istekler.map((i) => `${i.yontem} ${i.yol}`)).toContain(`GET /transactions/card/${id}`);
   });
 
   it("listedeki açık uç geçer (/health)", async () => {

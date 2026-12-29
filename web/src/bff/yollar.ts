@@ -39,6 +39,7 @@ export const KURALLAR: readonly Kural[] = [
   { yontem: "PUT", sablon: "/alerts/{id}/read" },
   { yontem: "GET", sablon: "/categories" },
   { yontem: "GET", sablon: "/transactions" },
+  { yontem: "GET", sablon: "/transactions/{kind}/{id}" },
   { yontem: "PUT", sablon: "/transactions/{kind}/{id}/category" },
   { yontem: "GET", sablon: "/category-rules" },
   { yontem: "DELETE", sablon: "/category-rules/{id}" },
