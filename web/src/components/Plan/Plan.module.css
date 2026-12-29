@@ -230,6 +230,24 @@
   background: var(--yazi);
   pointer-events: none;
 }
+/* Toplam görünümünde bir hesabın eksi olduğu günler: eksenin üstünde ince kırmızı işaret (çubuk kırmızı değil). */
+.hesapSerit {
+  position: relative;
+  height: 4px;
+  margin-top: 16px;
+}
+.hesapSerit i {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 4px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: var(--kirmizi);
+}
+.hesapSerit + .eksen {
+  margin-top: 8px;
+}
 .eksen {
   position: relative;
   height: 22px;
@@ -296,6 +314,14 @@
   width: 10px;
   height: 10px;
   border-radius: 3px;
+  background: var(--kirmizi);
+  flex: none;
+}
+.lejantNokta {
+  display: inline-block;
+  width: 6px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--kirmizi);
   flex: none;
 }
@@ -538,6 +564,9 @@
 }
 .lv dt {
   color: var(--ikincil);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .lv dt small {
   display: block;
@@ -546,6 +575,8 @@
   margin: 0;
   font-weight: 700;
   text-align: right;
+  flex: none;
+  white-space: nowrap;
 }
 .dar {
   max-width: 860px;

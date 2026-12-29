@@ -481,6 +481,36 @@ public class TransactionsApiTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Rejected_item_is_restored_as_suggested_and_relinked_manual_monthly_keeps_its_day()
+    {
+        var u = await UserAsync();
+        CardTransaction Sub(string no, int monthsAgo) => Card(u.Card, no, 230, Now.AddMonths(-monthsAgo), "NETFLIX.COM", Id("abonelik"));
+        await AddAsync([.. Enumerable.Range(0, 6).Select(i => (object)Sub($"S{i}", 5 - i))]);
+        await RunRecurringAsync(u.UserId);
+        var sub = Assert.Single((await u.Client.GetFromJsonAsync<List<RecurringItemDto>>("/recurring"))!);
+
+        // Reddedilmemiş kalem geri alınmaz.
+        Assert.Equal(HttpStatusCode.Conflict, (await u.Client.PutAsJsonAsync($"/recurring/{sub.Id}", new { action = "restore" })).StatusCode);
+        await u.Client.PutAsJsonAsync($"/recurring/{sub.Id}", new { action = "reject" });
+        var restored = (await (await u.Client.PutAsJsonAsync($"/recurring/{sub.Id}", new { action = "restore" }))
+            .Content.ReadFromJsonAsync<RecurringItemDto>())!;
+        Assert.Equal((RecurringStatus.Suggested, true, true), (restored.Status, restored.AutoDetected, restored.InForecast));
+
+        // Kategorizasyon işi (burada doğrudan yazıcı) hareketleri yeniden bağlar; yeni kalem açılmaz.
+        await RunRecurringAsync(u.UserId);
+        var items = (await u.Client.GetFromJsonAsync<List<RecurringItemDto>>("/recurring?includeRejected=true"))!;
+        Assert.Equal(sub.Id, Assert.Single(items).Id);
+        await using (var db = factory.CreateDbContext())
+            Assert.Equal(6, await db.CardTransactions.CountAsync(t => t.RecurringItemId == sub.Id));
+
+        // Elle eklenen 3 aylık kalemin ay günü saklanır (takvim ayıyla ilerler).
+        var next = new DateOnly(2027, 1, 31);
+        var created = (await (await u.Client.PostAsJsonAsync("/recurring", new { name = "Sigorta", type = "other", amount = 1200m, periodDays = 90, nextExpectedDate = next }))
+            .Content.ReadFromJsonAsync<RecurringItemDto>())!;
+        Assert.Equal((90, (int?)31), (created.PeriodDays, created.DayOfMonth));
+    }
+
+    [Fact]
     public async Task Categories_are_two_levels_in_sort_order()
     {
         var u = await UserAsync();

@@ -1,4 +1,5 @@
 using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Rules;
 
 namespace FinCopilot.Application.Recurring;
 
@@ -139,8 +140,10 @@ public static class RecurringDetector
         var priceIncrease = type == RecurringTypes.Subscription && !variable && level!.PriceIncreased(o.PriceIncrease);
 
         var k = level?.Multiples[^1] ?? 1;
-        int? day = period == 30 ? (int)Math.Round(Median(txs.TakeLast(3).Select(t => (double)t.Date.Day).ToList())) : null;
-        var next = day is { } d ? AddMonths(last.Date, k, d) : last.Date.AddDays(period * k);
+        // Ay günü: aylıkta son 3'ün medyanı, 3 aylık/yıllıkta son işlemin günü (RecurringSchedule: takvim ayı, gün korunur).
+        int? day = period == 30 ? (int)Math.Round(Median(txs.TakeLast(3).Select(t => (double)t.Date.Day).ToList()))
+            : RecurringSchedule.IsCalendar(period) ? last.Date.Day : null;
+        var next = RecurringSchedule.Advance(last.Date, period, k, day);
 
         return new RecurringSeries
         {
@@ -299,12 +302,6 @@ public static class RecurringDetector
             LastAmount = txs[^1].Amount,
             LevelBeforeLast = beforeLast,
         };
-    }
-
-    private static DateOnly AddMonths(DateOnly from, int months, int day)
-    {
-        var target = from.AddDays(1 - from.Day).AddMonths(months);
-        return target.AddDays(Math.Min(day, DateTime.DaysInMonth(target.Year, target.Month)) - 1);
     }
 
     private static double Median(List<double> xs)

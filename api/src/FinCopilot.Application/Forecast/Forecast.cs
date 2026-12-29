@@ -33,6 +33,10 @@ public sealed class ForecastOptions
 
     /// <summary>Bu aydan sonraki aylık özet "kaba tahmin" (belirsizlik artar).</summary>
     public int ReliableMonths { get; set; } = 3;
+
+    /// <summary>D21: harcama olmadan da eksiye düşülüyorsa, harcama bu tarihi en az bu kadar gün öne çekmedikçe cevap
+    /// "Kaldıramazsın" değil "zaten eksiye düşüyorsun" (already_negative).</summary>
+    public int AlreadyNegativeMinDays { get; set; } = 7;
 }
 
 /// <summary>Tahminin girdileri: hesaplar, düzenli kalemler, kartlar; ufka göre olaylar üretir.</summary>
@@ -84,7 +88,7 @@ internal sealed class CashflowContext
 
     public Payday Payday() => PaydayResolver.Resolve(PaydayDay, Items
         .Where(r => r.Direction == "A" && r.NextExpectedDate is not null)
-        .Select(r => new IncomeItem(r.Type, r.Activity, r.PeriodDays, r.NextExpectedDate!.Value, RecurringForecast.AmountOf(r), r.Name)).ToList(), Today);
+        .Select(r => new IncomeItem(r.Type, r.Activity, r.PeriodDays, r.NextExpectedDate!.Value, RecurringForecast.AmountOf(r), r.Name, r.DayOfMonth)).ToList(), Today);
 
     /// <summary>Günlük limit: maaşa kadar düzenli giderler + son ödemesi maaştan önce gelen kartların bilinen tutarı (gün başına göre).</summary>
     public SafeToSpend SafeToSpend(IEnumerable<CashEvent>? extra = null)
@@ -433,19 +437,23 @@ public static class SimulationVerdicts
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
+    /// <param name="minEarlierDays">D21: zaten eksiye düşülüyorsa "Kaldıramazsın" için harcamanın tarihi öne çekmesi gereken en az gün.</param>
     public static (string Verdict, string Reason, string Text) Decide(SimulationScenarioDto b, SimulationScenarioDto a,
-        IReadOnlyList<SimulationMonthDto> months, bool hasRegularIncome, decimal buffer)
+        IReadOnlyList<SimulationMonthDto> months, bool hasRegularIncome, decimal buffer, int minEarlierDays = 7)
     {
-        // 1) Kaldıramazsın: toplam harcama yüzünden ilk kez ya da daha erken eksiye düşüyor.
+        // 1) Kaldıramazsın: toplam harcama yüzünden ilk kez ya da (D21) en az minEarlierDays gün daha erken eksiye düşüyor.
         if (a.FirstNegative is { } an && b.FirstNegative is null)
             return (SimulationVerdict.Cannot, SimulationVerdictReason.TotalNegative,
                 string.Format(Tr, "Kaldıramazsın: bu harcamayla toplam bakiyen {0:dd.MM.yyyy} tarihinde eksiye düşüyor.", an));
-        if (a.FirstNegative is { } ae && b.FirstNegative is { } be && ae < be)
+        if (a.FirstNegative is { } ae && b.FirstNegative is { } be && be.DayNumber - ae.DayNumber >= minEarlierDays)
             return (SimulationVerdict.Cannot, SimulationVerdictReason.TotalEarlier,
                 string.Format(Tr, "Kaldıramazsın: toplam bakiyen harcama olmadan {0:dd.MM.yyyy}, bu harcamayla {1:dd.MM.yyyy} tarihinde eksiye düşüyor.", be, ae));
         // Harcamanın getirdiği ya da öne çektiği hesap riski.
+        // D21: toplam harcamasız da eksiye düşüyorsa, aynı günkü hesap riskinin yalnız "kurtarılamaz"a dönmesi (aktarım toplamın eksi
+        // olduğu güne denk geldiği için) harcamanın getirdiği risk sayılmaz; hesabı daha erken eksiye düşürmesi sayılır.
+        var alreadyNegative = b.FirstNegative is not null;
         bool New(KnownRiskDto r) => b.KnownRisks.FirstOrDefault(x => x.AccountId == r.AccountId) is not { } old
-                                    || r.FirstNegative < old.FirstNegative || (old.Rescued && !r.Rescued);
+                                    || r.FirstNegative < old.FirstNegative || (old.Rescued && !r.Rescued && !alreadyNegative);
         if (a.KnownRisks.FirstOrDefault(r => !r.Rescued && New(r)) is { } u)
             return (SimulationVerdict.Cannot, SimulationVerdictReason.AccountUnrescuable,
                 string.Format(Tr, "Kaldıramazsın: {0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor ve başka hesaplarında aktaracak kadar para yok.", u.Name, u.FirstNegative));
@@ -465,11 +473,13 @@ public static class SimulationVerdicts
             return (SimulationVerdict.Strained, SimulationVerdictReason.RoughMonths,
                 string.Format(Tr, "Zorlanırsın: {0} (kaba tahmin) bakiyen güvenlik payının altına inebilir.", string.Join(", ", newly.Select(MonthName))));
 
-        // 3) Zaten eksiye düşüyorsun: harcama tarihi öne çekmiyor.
+        // 3) Zaten eksiye düşüyorsun: harcama tarihi öne çekmiyor ya da (D21) minEarlierDays günden az öne çekiyor.
         if (b.FirstNegative is { } bn)
         {
-            var text = string.Format(Tr, "Bu harcama olmadan da toplam bakiyen {0:dd.MM.yyyy} tarihinde eksiye düşüyor; harcamayla da {1:dd.MM.yyyy}. Harcama bu tarihi öne çekmiyor.",
-                bn, a.FirstNegative ?? bn);
+            var an2 = a.FirstNegative ?? bn;
+            var earlier = bn.DayNumber - an2.DayNumber;
+            var text = string.Format(Tr, "Bu harcama olmadan da toplam bakiyen {0:dd.MM.yyyy} tarihinde eksiye düşüyor; harcamayla {1:dd.MM.yyyy}. {2}",
+                bn, an2, earlier > 0 ? $"Harcama bu tarihi yalnız {earlier} gün öne çekiyor." : "Harcama bu tarihi öne çekmiyor.");
             if (!hasRegularIncome) text += " Düzenli gelir bulunamadığı için gelecek gelirlerin hesaba katılmadı.";
             return (SimulationVerdict.AlreadyNegative, SimulationVerdictReason.AlreadyNegative, text);
         }
@@ -597,7 +607,7 @@ public sealed class SimulateExpenseHandler(
         if (risky.Count > 0) explanation += " Riskli aylar: " + string.Join(", ", risky) + ".";
         if (reason is not null) explanation += " Kart: " + reason;
 
-        var (verdict, why2, verdictText) = SimulationVerdicts.Decide(b, a, monthRows, c.HasRegularIncome, c.Buffer);
+        var (verdict, why2, verdictText) = SimulationVerdicts.Decide(b, a, monthRows, c.HasRegularIncome, c.Buffer, options.Value.AlreadyNegativeMinDays);
         return new SimulationDto("ok", r.Type, r.Amount, r.Installments, start, choice, reason,
             payments.OrderBy(e => e.Date).Select(e => new CashEventDto(e.Date, e.AccountId, e.Amount, e.Kind, e.Label, 0)).ToList(),
             b, a, change, monthRows, risky, notes, explanation, verdict, why2, verdictText);

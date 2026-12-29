@@ -1,19 +1,21 @@
 "use client";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
 import { tarih, tutar } from "@/lib/bicim";
-import { useDar } from "@/lib/ekran";
+import { useDar, useMedya } from "@/lib/ekran";
 import { type Donem, type Tahmin, cubuklar, eksenEtiketleri, enDusuk, gunOlaylari, kirmiziAciklamasi, olcek } from "@/lib/plan";
 import s from "./Plan.module.css";
 
 /**
  * Gün sonu bakiye çubukları (/forecast `days[]`): toplam ya da seçilen hesap. Eksi günler sıfır çizgisinin altına iner.
- * Kırmızı yalnız risk günü (toplam ya da bir hesap eksi; hesap görünümünde o hesap). En düşük gün işaretli; tutarı çubukların
+ * Kırmızı çubuk yalnız görünümün kendi bakiyesi eksiyken (toplamda toplam, hesapta o hesap); toplam görünümünde bir hesabın
+ * eksi olduğu günler eksenin altında küçük kırmızı işaretle. En düşük gün işaretli; tutarı çubukların
  * üstündeki ayrı şeritte (çubuklara binmez). Tarih yazıları çubuğun gerçek gününün ortasında. Fare ya da klavyeyle (oklar,
  * Home/End) gün seçilir; seçili günün bakiyesi ve olayları altta. Ekran okuyucu için aynı veri tabloda.
  * 760 px altında 60/90 gün yatay kayar (30 günlük çubuk genişliği, bugün başta) ve "En düşük güne git" bağlantısı çıkar.
  */
 export function Grafik({ t, hesap, donem }: { t: Tahmin; hesap: string | null; donem: Donem }) {
   const dar = useDar();
+  const dokunmatik = useMedya("(hover: none)");
   const c = cubuklar(t, hesap);
   const o = olcek(c);
   const low = enDusuk(t, hesap);
@@ -124,6 +126,11 @@ export function Grafik({ t, hesap, donem }: { t: Tahmin; hesap: string | null; d
               );
             })}
           </div>
+          {c.some((x) => x.hesapEksi) && (
+            <div className={s.hesapSerit} aria-hidden="true">
+              {c.map((x, i) => x.hesapEksi && <i key={x.gun} style={{ left: yuzde(i) }} data-hesap-eksi={x.gun} />)}
+            </div>
+          )}
           <div className={s.eksen} aria-hidden="true">
             {eksen.map((e) => (
               <span key={e.gun} style={{ left: yuzde(e.sira) }} data-eksen={e.gun}>
@@ -158,13 +165,17 @@ export function Grafik({ t, hesap, donem }: { t: Tahmin; hesap: string | null; d
             )}
           </>
         ) : (
-          <p className="ikincil">Bir günün üstüne gel ya da grafiği seçip ok tuşlarını kullan; o günün bakiyesi ve ödemeleri burada görünür.</p>
+          <p className="ikincil">
+            {dokunmatik
+              ? "Bir güne dokun; o günün bakiyesi ve ödemeleri burada görünür."
+              : "Bir günün üstüne gel ya da grafiği seçip ok tuşlarını kullan; o günün bakiyesi ve ödemeleri burada görünür."}
+          </p>
         )}
       </div>
 
       {kirmizi && (
         <p className={s.lejant} data-lejant="">
-          <span className={s.lejantKare} aria-hidden="true" /> {kirmizi}
+          <span className={c.some((x) => x.risk) ? s.lejantKare : s.lejantNokta} aria-hidden="true" /> {kirmizi}
         </p>
       )}
 
@@ -185,6 +196,7 @@ export function Grafik({ t, hesap, donem }: { t: Tahmin; hesap: string | null; d
                 <td>
                   {tutar(x.bakiye)}
                   {x.risk && ", eksi"}
+                  {x.hesapEksi && ", bir hesabın eksi"}
                   {i === low.sira && ", en düşük gün"}
                 </td>
                 <td>

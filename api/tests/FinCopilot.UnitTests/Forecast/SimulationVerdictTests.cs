@@ -42,6 +42,28 @@ public class SimulationVerdictTests
     }
 
     [Fact]
+    public void Pulling_an_existing_negative_date_less_than_seven_days_is_already_negative_d21()
+    {
+        // Zeynep: 20.02 → 19.02 (1 gün) — kaldıramazsın değil, iki tarih yazılı.
+        var v = Decide(Sc(D("2027-02-20")), Sc(D("2027-02-19")), income: false);
+        Assert.Equal(("already_negative", "already_negative"), (v.Verdict, v.Reason));
+        Assert.Contains("20.02.2027", v.Text);
+        Assert.Contains("19.02.2027", v.Text);
+        Assert.Contains("yalnız 1 gün öne çekiyor", v.Text);
+        // Sınır: 6 gün already_negative, 7 gün cannot; eşik parametreden.
+        Assert.Equal("already_negative", Decide(Sc(D("2027-02-20")), Sc(D("2027-02-14"))).Verdict);
+        Assert.Equal(("cannot", "total_earlier"), Pick(Decide(Sc(D("2027-02-20")), Sc(D("2027-02-13")))));
+        Assert.Equal("cannot", SimulationVerdicts.Decide(Sc(D("2027-02-20")), Sc(D("2027-02-19")), [M(1, "estimate", false)], true, 1_000m, minEarlierDays: 1).Verdict);
+
+        // Zeynep: Esnek aynı gün (04.01) eksiye düşüyor, harcamayla yalnız "kurtarılamaz" oluyor (sonraki aktarım toplamın eksi
+        // olduğu güne denk geliyor) → already_negative. Hesabı daha erken düşürürse yine cannot.
+        Assert.Equal("already_negative",
+            Decide(Sc(D("2027-02-20"), risks: R("2027-01-04", true)), Sc(D("2027-02-19"), risks: R("2027-01-04", false))).Verdict);
+        Assert.Equal(("cannot", "account_unrescuable"),
+            Pick(Decide(Sc(D("2027-02-20"), risks: R("2027-01-04", true)), Sc(D("2027-02-19"), risks: R("2027-01-02", false)))));
+    }
+
+    [Fact]
     public void Account_that_no_transfer_can_cover_cannot_rescued_one_is_strained()
     {
         Assert.Equal(("cannot", "account_unrescuable"), Pick(Decide(Sc(), Sc(risks: R("2027-01-04", false)))));

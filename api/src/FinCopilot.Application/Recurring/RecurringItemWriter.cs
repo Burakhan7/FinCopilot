@@ -4,6 +4,7 @@ using FinCopilot.Application.Enrichment;
 using FinCopilot.Application.Sync;
 using FinCopilot.Domain.BankData;
 using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -148,20 +149,9 @@ public sealed class RecurringItemWriter(IAppDbContext db, IOptions<RecurringOpti
         return Math.Min(gap, period - gap);
     }
 
-    /// <summary>Bugünden önceki beklenen tarihi periyotla ileri taşır (aylıkta ayın günü korunur, ay sonu kırpılır).</summary>
-    public static DateOnly RollForward(DateOnly next, int period, int? dayOfMonth, DateOnly today)
-    {
-        while (next < today)
-        {
-            if (period == 30 && dayOfMonth is { } d)
-            {
-                var m = new DateOnly(next.Year, next.Month, 1).AddMonths(1);
-                next = m.AddDays(Math.Min(d, DateTime.DaysInMonth(m.Year, m.Month)) - 1);
-            }
-            else next = next.AddDays(period);
-        }
-        return next;
-    }
+    /// <summary>Bugünden önceki beklenen tarihi periyotla ileri taşır (<see cref="RecurringSchedule"/>: takvim ayı/yılı, ay günü korunur).</summary>
+    public static DateOnly RollForward(DateOnly next, int period, int? dayOfMonth, DateOnly today) =>
+        RecurringSchedule.RollForward(next, period, dayOfMonth, today);
 
     private static int Link(Dictionary<Guid, Guid> links, Guid id, Guid? current, Action<Guid?> set)
     {

@@ -187,8 +187,11 @@ function Yanit({ d }: { d: Simulasyon }) {
       )}
 
       {d.months.length > 0 && (
-        <>
-          <h3 className={s.altBaslik}>Aylar</h3>
+        <details className={s.ayrinti} data-aylar-kutusu="">
+          <summary>
+            Ay ay gör
+            {d.months.some((m) => m.risky) && <span className="risk"> · {d.months.filter((m) => m.risky).length} riskli ay</span>}
+          </summary>
           <div className={s.tabloKap}>
             <table className={`${s.tablo} ${s.yigin}`} data-aylar="">
               <thead>
@@ -233,7 +236,7 @@ function Yanit({ d }: { d: Simulasyon }) {
               <Etiket>Kaba tahmin</Etiket> ayları yalnız düzenli ödemeler, taksitler ve ortalama harcamayla; ilk 3 ay kadar güvenilir değil.
             </p>
           )}
-        </>
+        </details>
       )}
 
       {d.payments.length > 0 && (

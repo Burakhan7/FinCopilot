@@ -105,7 +105,7 @@ describe("payload okuma (Alerts.cs biçimleri)", () => {
     expect(nedenMetni({ type: "negative_forecast", subtype: "total" })).toMatch(/7 günde/);
   });
 
-  it("hedef: KMH kullanımı KMH ayrıntısına, eksiye düşme Plan'a ilgili hesap seçili (W6); takvim ve hesap ekranları gelene kadar Uyarılar", () => {
+  it("hedef: KMH kullanımı KMH ayrıntısına, eksiye düşme Plan'a ilgili hesap seçili (W6); fiyat artışı ve maaş Takvim'de kalem açık (W7); hesap ekranı gelene kadar Uyarılar", () => {
     const k = uyariHedefi({ id: "abc", type: "kmh_in_use", severity: "warning" });
     expect(k).toEqual({ href: "/plan/kmh", etiket: "Çözümü gör" });
     expect(buEkranda(k)).toBe(false);
@@ -114,7 +114,10 @@ describe("payload okuma (Alerts.cs biçimleri)", () => {
     // Toplam (accountId null) ya da bozuk kimlik → hesap seçilmeden Plan
     expect(uyariHedefi({ id: "n", type: "negative_forecast", severity: "critical", payload: { accountId: null } }).href).toBe("/plan");
     expect(uyariHedefi({ id: "n", type: "negative_forecast", severity: "critical", payload: { accountId: "../x" } }).href).toBe("/plan");
-    expect(uyariHedefi({ id: "s", type: "salary_missing", severity: "info" }).href).toBe("/uyarilar#uyari-s");
+    const kalem = "1b9f6c1e-2d3a-4c5b-8e7f-1a2b3c4d5e6f";
+    expect(uyariHedefi({ id: "s", type: "salary_missing", severity: "info", payload: { itemId: kalem } })).toEqual({ href: `/takvim?kalem=${kalem}`, etiket: "Maaşı gör" });
+    expect(uyariHedefi({ id: "p", type: "subscription_price_increase", severity: "info", payload: { itemId: kalem } }).href).toBe(`/takvim?kalem=${kalem}`);
+    expect(uyariHedefi({ id: "s", type: "salary_missing", severity: "info" }).href).toBe("/takvim");
     expect(uyariHedefi({ id: "x", type: "consent_expiring", severity: "warning" }).etiket).toBe("Ayrıntıyı gör");
   });
 

@@ -1,9 +1,6 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { oku } from "@/lib/bankaIstemcisi";
 import { tarih, tutar } from "@/lib/bicim";
-import { esitlemeOzeti } from "@/lib/esitleme";
 import {
   DONEMLER,
   type Donem,
@@ -16,13 +13,11 @@ import {
   planAdresi,
   toplamArtidaHesapEksi,
 } from "@/lib/plan";
-import { BankaBaglaKarti } from "../Banka/BankaBaglaKarti";
+import { BaglantiKapisi } from "../BaglantiKapisi";
 import { DugmeBag } from "../Dugme";
 import { Etiket } from "../Etiket";
 import { BosHal, HataHal } from "../Hal";
 import { useBugun } from "../Hareketler/veri";
-import { RIZALAR } from "../Kabuk/EsitlemeAlani";
-import { Kutu } from "../Kutu";
 import { Aktarimlar } from "./Aktarim";
 import { Grafik } from "./Grafik";
 import { KmhOzetBolumu } from "./Kmh";
@@ -36,38 +31,12 @@ import s from "./Plan.module.css";
  * o hesabı seçer. Bölümler ayrı yüklenir ve ayrı hata verir. 1024 px üstünde grafiğin altında iki sütun (mock).
  */
 export function PlanEkrani() {
-  const rizalar = useQuery({
-    queryKey: RIZALAR,
-    queryFn: () => oku("/consents"),
-  });
-  const ozet = rizalar.data ? esitlemeOzeti(rizalar.data) : null;
   return (
     <div className={s.ekran}>
       <h1 className={`baslik1 ${s.sayfaBasligi}`}>Plan</h1>
-      {rizalar.isPending ? (
-        <div className={s.iskeletGrafik} role="status" aria-live="polite">
-          <span className="gorunmez">Yükleniyor</span>
-        </div>
-      ) : rizalar.isError ? (
-        <HataHal metin={rizalar.error.baslik} tekrar={() => void rizalar.refetch()} />
-      ) : ozet!.baglanti === "yok" ? (
-        <BankaBaglaKarti />
-      ) : ozet!.baglanti === "kapali" ? (
-        <BosHal
-          baslik="Banka bağlantıların kapandı"
-          metin="Bankanda verdiğin izin bitti ya da kapatıldı; tahmin için güncel bakiyeni göremiyoruz. Yeniden bağlayınca güncellenir."
-          eylem={<DugmeBag href="/banka">Yeniden bağla</DugmeBag>}
-        />
-      ) : ozet!.hepsiIlkYuklemede ? (
-        <Kutu tur="yumusak" aria-live="polite">
-          <h2 className="baslik2">Hareketlerin bankadan geliyor</h2>
-          <p className="ikincil" style={{ margin: 0 }}>
-            {ozet!.ilkYukleme.join(", ")} için son 12 ayın hareketleri alınıyor. Plan, düzenli ödemelerin bulununca dolar.
-          </p>
-        </Kutu>
-      ) : (
+      <BaglantiKapisi iskelet={s.iskeletGrafik} beklemeMetni="Plan, düzenli ödemelerin bulununca dolar.">
         <PlanIcerik />
-      )}
+      </BaglantiKapisi>
     </div>
   );
 }
