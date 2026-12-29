@@ -289,3 +289,35 @@ test("düzeltilen satır filtreden çıkınca yerinde soluk kalır", async ({ pa
 });
 
 void KART;
+
+for (const [g, y] of [[390, 844], [1440, 900]] as const) {
+  test(`${g} px: uzun listede "hepsine uygula" kaydet düğmesinin hemen üstünde, kaydırmadan görünür; seçim işareti yazıyla aynı hizada`, async ({ page }) => {
+    await page.setViewportSize({ width: g, height: y });
+    await listeAc(page, [satir({ title: "Gider" })]);
+    await kategoriAc(page, "Gider");
+    const hepsi = pencere(page).getByRole("checkbox", { name: "Bu işyerinin hepsine uygula" });
+    const kaydet = pencere(page).getByRole("button", { name: "Kategoriyi kaydet" });
+    // Liste pencereden uzun (gider + transfer seçenekleri): son seçenek görünmüyor ama onay kutusu ve açıklaması görünüyor.
+    await expect(secenekler(page).last()).not.toBeInViewport();
+    await expect(hepsi).toBeInViewport();
+    await expect(pencere(page).getByText("Geçmiş işlemlere de uygulanır, tek tek değiştirdiklerin korunur.")).toBeInViewport();
+    await expect(kaydet).toBeInViewport();
+    const kutu = (await hepsi.locator("xpath=ancestor::label[1]").boundingBox())!;
+    const dugme = (await kaydet.boundingBox())!;
+    expect(dugme.y - (kutu.y + kutu.height)).toBeGreaterThanOrEqual(0);
+    expect(dugme.y - (kutu.y + kutu.height)).toBeLessThanOrEqual(16);
+    // Liste kayınca onay kutusu yerinde kalır.
+    await secenekler(page).last().scrollIntoViewIfNeeded();
+    await expect(hepsi).toBeInViewport();
+
+    // Radyo düğmesinin dikey ortası yazının dikey ortasıyla aynı (±1 px).
+    const fark = await secenekler(page).evaluateAll((e) =>
+      e.slice(0, 5).map((r) => {
+        const a = r.getBoundingClientRect();
+        const b = r.nextElementSibling!.getBoundingClientRect();
+        return Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
+      }),
+    );
+    for (const f of fark) expect(f).toBeLessThanOrEqual(1);
+  });
+}

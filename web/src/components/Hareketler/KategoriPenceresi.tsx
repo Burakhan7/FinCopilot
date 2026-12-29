@@ -75,9 +75,38 @@ export function KategoriPenceresi({ kind, id }: { kind: HareketTuru; id: string 
             Listeye dön
           </Dugme>
         ) : hazir ? (
-          <Dugme type="submit" form={formId} genis disabled={!degisti} yukleniyor={durum.tur === "kaydediyor"}>
-            Kategoriyi kaydet
-          </Dugme>
+          // Sabit alt bölüm: liste ne kadar uzun olursa olsun "hepsine uygula" ve sonuç mesajı düğmenin hemen üstünde.
+          <div className={s.kategoriEylem}>
+            <Hepsine
+              hepsine={hepsine}
+              degis={(v) => {
+                setHepsine(v);
+                if (durum.tur !== "kaydediyor") setDurum({ tur: "bos" });
+              }}
+            />
+            {durum.tur === "kuralYok" && (
+              <div className={s.kategoriSonuc} role="alert">
+                <p>Bu hareketin işyeri ya da açıklaması belli olmadığı için hepsine uygulanamıyor.</p>
+                <Dugme
+                  tur="cerceveli"
+                  onClick={() => {
+                    setHepsine(false);
+                    void kaydet(false);
+                  }}
+                >
+                  Yalnız bu harekete uygula
+                </Dugme>
+              </div>
+            )}
+            {durum.tur === "hata" && (
+              <p className={s.kategoriHata} role="alert">
+                {durum.metin}
+              </p>
+            )}
+            <Dugme type="submit" form={formId} genis disabled={!degisti} yukleniyor={durum.tur === "kaydediyor"}>
+              Kategoriyi kaydet
+            </Dugme>
+          </div>
         ) : undefined
       }
     >
@@ -93,17 +122,7 @@ export function KategoriPenceresi({ kind, id }: { kind: HareketTuru; id: string 
             setSecim(k);
             if (durum.tur !== "kaydediyor") setDurum({ tur: "bos" });
           }}
-          hepsine={hepsine}
-          hepsineDegis={(v) => {
-            setHepsine(v);
-            if (durum.tur !== "kaydediyor") setDurum({ tur: "bos" });
-          }}
           gonder={() => void kaydet(hepsine)}
-          durum={durum}
-          yalnizBu={() => {
-            setHepsine(false);
-            void kaydet(false);
-          }}
         />
       ) : h.isError || sorgu.isError ? (
         apiHatasiMi(h.error) && h.error.durum === 404 ? (
@@ -124,28 +143,19 @@ function Secim({
   secenekler,
   secili,
   sec,
-  hepsine,
-  hepsineDegis,
   gonder,
-  durum,
-  yalnizBu,
 }: {
   formId: string;
   h: Hareket;
   secenekler: KategoriSecenegi[];
   secili: number | null;
   sec: (id: number) => void;
-  hepsine: boolean;
-  hepsineDegis: (v: boolean) => void;
   gonder: () => void;
-  durum: Durum;
-  yalnizBu: () => void;
 }) {
   const [ara, setAra] = useState("");
   const uygun = useMemo(() => yoneUygunlar(secenekler, hareketYonu(h)), [secenekler, h]);
   const gorunen = useMemo(() => kategoriAra(uygun, ara), [uygun, ara]);
   const grupAdi = useId();
-  const notId = useId();
 
   return (
     <form
@@ -177,26 +187,19 @@ function Secim({
           </label>
         ))}
       </fieldset>
-      <label className={s.hepsine}>
-        <input type="checkbox" checked={hepsine} onChange={(e) => hepsineDegis(e.target.checked)} aria-describedby={notId} />
-        <span>
-          <b>Bu işyerinin hepsine uygula</b>
-          <small id={notId}>Geçmiş işlemlere de uygulanır, tek tek değiştirdiklerin korunur.</small>
-        </span>
-      </label>
-      {durum.tur === "kuralYok" && (
-        <div className={s.kategoriSonuc} role="alert">
-          <p>Bu hareketin işyeri ya da açıklaması belli olmadığı için hepsine uygulanamıyor.</p>
-          <Dugme tur="cerceveli" onClick={yalnizBu}>
-            Yalnız bu harekete uygula
-          </Dugme>
-        </div>
-      )}
-      {durum.tur === "hata" && (
-        <p className={s.kategoriHata} role="alert">
-          {durum.metin}
-        </p>
-      )}
     </form>
+  );
+}
+
+function Hepsine({ hepsine, degis }: { hepsine: boolean; degis: (v: boolean) => void }) {
+  const notId = useId();
+  return (
+    <label className={s.hepsine}>
+      <input type="checkbox" checked={hepsine} onChange={(e) => degis(e.target.checked)} aria-describedby={notId} />
+      <span>
+        <b>Bu işyerinin hepsine uygula</b>
+        <small id={notId}>Geçmiş işlemlere de uygulanır, tek tek değiştirdiklerin korunur.</small>
+      </span>
+    </label>
   );
 }

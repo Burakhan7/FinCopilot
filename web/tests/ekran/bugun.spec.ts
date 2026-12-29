@@ -253,6 +253,40 @@ test.describe("para çizgisi", () => {
     await expect(page.locator("[data-cizgi-basligi]")).toContainText("90 gün içinde");
   });
 
+  for (const genislik of [390, 1440]) {
+    test(`${genislik} px: etiket ne kadar uzun olursa olsun çizgiye, işarete ve daireye değmez, alandan taşmaz`, async ({ page }) => {
+      await hazirla(page, {
+        veri: (b) => {
+          // Yan yana günler: etiketler iki sıraya dağılır; hepsinde iki satıra saran KMH metni ve uzun ad.
+          yukumlulukler(b, 6, [1, 2, 3, 4, 5, 6]);
+          b.yukumlulukler.forEach((y, i) =>
+            Object.assign(y, { coverage: "kmh", shortAmount: 26000 + i, kmhInterest: 1067.4 + i, label: `Çok uzun bir ödeme adı ${i + 1}` }),
+          );
+        },
+      });
+      await page.setViewportSize({ width: genislik, height: 900 });
+      await page.goto("/");
+      await yuklendi(page);
+      const c = cizgi(page);
+      await expect(c.locator('li[data-sira="ust"]').first()).toBeVisible();
+      await expect(c.locator('li[data-sira="alt"]').first()).toBeVisible();
+      const kesisim = await c.evaluate((el) => {
+        const k = (e: Element) => e.getBoundingClientRect();
+        const ust = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const engeller = Array.from(el.querySelectorAll("[data-hat], [data-isaret], [data-nokta]"), k);
+        const alan = k(el.querySelector("[data-sira]")!.closest("ol")!);
+        const sorunlar: string[] = [];
+        for (const e of el.querySelectorAll<HTMLElement>("li[data-sira]")) {
+          const r = k(e);
+          if (r.top < alan.top - 0.5 || r.bottom > alan.bottom + 0.5) sorunlar.push(`${e.dataset.etiket} alandan taşıyor`);
+          for (const g of engeller) if (ust(r, g)) sorunlar.push(`${e.dataset.etiket} (${e.dataset.sira}) çizgiye/işarete değiyor`);
+        }
+        return sorunlar;
+      });
+      expect(kesisim).toEqual([]);
+    });
+  }
+
   test("karşılama: kmh ve short kırmızı ve yazılı; gelirle ve hesabı bilinmeyen kırmızı değil", async ({ page }) => {
     await hazirla(page, {
       veri: (b) => {

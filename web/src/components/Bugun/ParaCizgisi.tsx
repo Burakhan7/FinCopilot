@@ -1,10 +1,13 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { tarih } from "@/lib/bicim";
 import { type CizgiOlayi, type Yerlesim, cizgiYerlesimi, etiketOzeti, olayMetni } from "@/lib/bugun";
 import s from "./Bugun.module.css";
 
 const GUN_PX = 40;
+/** Üst ve alt etiket sırasının en az yüksekliği (tek satır durumla). */
+const UST_EN_AZ = 81;
+const ALT_EN_AZ = 102;
 
 /**
  * Tarihe orantılı para çizgisi. Web: bugünden maaşa, ölçülen genişlikte. Mobil: gün başına sabit genişlik, geçmiş
@@ -56,6 +59,25 @@ export function ParaCizgisi({
     : [];
   const gecmisSonu = y && mobil ? y.bugunX : 0;
 
+  // Dikey yerleşim: üst ve alt sıranın en uzun etiketi ölçülür (yazı tipi yüklenince ve genişlik değişince yeniden).
+  const cizgiRef = useRef<HTMLDivElement>(null);
+  const [yukseklik, setYukseklik] = useState<{ ust: number; alt: number }>({ ust: UST_EN_AZ, alt: ALT_EN_AZ });
+  useLayoutEffect(() => {
+    const el = cizgiRef.current;
+    if (!el) return;
+    const olc = () => {
+      const enUzun = (sira: string) =>
+        Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>(`[data-sira="${sira}"]`), (e) => Math.ceil(e.offsetHeight)));
+      const ust = Math.max(UST_EN_AZ, enUzun("ust"));
+      const alt = Math.max(ALT_EN_AZ, enUzun("alt"));
+      setYukseklik((o) => (o.ust === ust && o.alt === alt ? o : { ust, alt }));
+    };
+    olc();
+    const g = new ResizeObserver(olc);
+    el.querySelectorAll("[data-sira]").forEach((e) => g.observe(e));
+    return () => g.disconnect();
+  });
+
   return (
     <div
       ref={sarici}
@@ -66,13 +88,17 @@ export function ParaCizgisi({
       data-cizgi=""
     >
       {y && (
-        <div className={s.cizgi} style={{ width: mobil ? y.genislik : "100%" }}>
+        <div
+          ref={cizgiRef}
+          className={s.cizgi}
+          style={{ width: mobil ? y.genislik : "100%", "--ust": `${yukseklik.ust}px`, "--alt": `${yukseklik.alt}px` } as CSSProperties}
+        >
           <div aria-hidden="true">
-            {mobil && <div className={`${s.hat} ${s.gecmisHat}`} style={{ left: 12, width: Math.max(0, gecmisSonu - 12) }} />}
-            <div className={s.hat} style={{ left: mobil ? gecmisSonu : 12, right: 12 }} />
-            <div className={[s.bas, mobil && s.gecmisBas].filter(Boolean).join(" ")} />
-            <div className={s.son} />
-            {mobil && <div className={s.bugunNokta} style={{ left: y.bugunX - 14 }} />}
+            {mobil && <div className={`${s.hat} ${s.gecmisHat}`} style={{ left: 12, width: Math.max(0, gecmisSonu - 12) }} data-hat="" />}
+            <div className={s.hat} style={{ left: mobil ? gecmisSonu : 12, right: 12 }} data-hat="" />
+            <div className={[s.bas, mobil && s.gecmisBas].filter(Boolean).join(" ")} data-nokta="" />
+            <div className={s.son} data-nokta="" />
+            {mobil && <div className={s.bugunNokta} style={{ left: y.bugunX - 14 }} data-nokta="" />}
             {/* Son gün (maaş) dairesinin üstüne dikey işaret çizilmez. */}
             {y.isaretler.filter((m) => m.gun !== bit).map((m) => (
               <i

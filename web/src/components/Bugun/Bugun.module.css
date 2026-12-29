@@ -102,19 +102,23 @@
 @media (max-width: 759px) { .cizgiSarici { margin-bottom: 4px; } }
 .kayan { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 12px; }
 .kayan::-webkit-scrollbar { display: none; }
-/* Alt sıradaki etiketin durum satırı iki satıra sarabilir (KMH metni): 128 + 19 + 2 × 17,5 + 2 × 16,25 ≈ 230. */
-.cizgi { position: relative; height: 230px; }
-.hat { position: absolute; top: 103px; height: 4px; background: var(--mavi); border-radius: 2px; }
+/*
+ * Dikey yerleşim ölçülen etiket yüksekliklerinden (ParaCizgisi): --ust = üst sıranın en uzun etiketi (en az 81 px),
+ * --alt = alt sıranın en uzunu (en az 102 px). İşaret --ust + 8'den başlar (32 px), çizgi ve daireler işaretin ortasında,
+ * alt sıra işaretin 7 px altından. Etiket ne kadar uzarsa uzasın çizgiye ve işarete değmez.
+ */
+.cizgi { --ust: 81px; --alt: 102px; --isaret: calc(var(--ust) + 8px); position: relative; height: calc(var(--isaret) + 39px + var(--alt)); }
+.hat { position: absolute; top: calc(var(--isaret) + 14px); height: 4px; background: var(--mavi); border-radius: 2px; }
 .gecmisHat { background: var(--cizgi); }
-.bas, .son { position: absolute; top: 93px; width: 24px; height: 24px; border-radius: 50%; }
+.bas, .son { position: absolute; top: calc(var(--isaret) + 4px); width: 24px; height: 24px; border-radius: 50%; }
 .bas { left: 0; background: var(--mavi); }
 .gecmisBas { background: var(--kart); border: 4px solid var(--cizgi); }
 .son { right: 0; background: var(--kart); border: 4px solid var(--mavi); }
 .bugunNokta {
-  position: absolute; top: 91px; width: 28px; height: 28px; border-radius: 50%; background: var(--mavi);
+  position: absolute; top: calc(var(--isaret) + 2px); width: 28px; height: 28px; border-radius: 50%; background: var(--mavi);
   box-shadow: 0 0 0 5px var(--mavi-zemin);
 }
-.isaret { position: absolute; top: 89px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--yazi); }
+.isaret { position: absolute; top: var(--isaret); width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--yazi); }
 .isaretRisk { background: var(--kirmizi); }
 .isaretGecmis { background: var(--pasif); }
 .isaretGelir { background: var(--mavi); }
@@ -126,8 +130,8 @@
 /* Durum (karşılama) sarar, kesilmez (KMH metnindeki faiz tutarı da). */
 .etiket .durum { display: block; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .etiket b { font-size: 15px; }
-.ust { bottom: 122px; }
-.alt { top: 128px; }
+.ust { top: var(--ust); transform: translateY(-100%); }
+.alt { top: calc(var(--isaret) + 39px); }
 .sol { text-align: left; }
 .sag { text-align: right; }
 .gun { color: var(--ikincil); }
