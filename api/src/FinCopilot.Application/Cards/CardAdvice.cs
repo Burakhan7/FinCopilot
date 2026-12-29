@@ -34,13 +34,26 @@ public sealed class CardsOptions
     public bool CutoffInclusiveFor(string hhsKod) => CutoffInclusiveByBank.TryGetValue(hhsKod, out var v) ? v : CutoffInclusive;
 }
 
-/// <summary>Bir kredi kartının öneri, plan ve nakit akışı için güncel durumu.</summary>
+/// <summary>
+/// Bir kredi kartının güncel durumu; kart döngüleri (<c>/cards/cycles</c>), öneri, ödeme planı, nakit akışı ve uyarılar
+/// bunu okur (kalan borç, limit ve faiz tek yerde).
+/// </summary>
+/// <param name="RemainingDebt">Kalan ekstre borcu: 08 <c>kalanEkstreBorcu</c>, yoksa ekstre borcu − ekstreden sonra karta gelen ödemeler.</param>
+/// <param name="RemainingDebtSource"><c>bank</c> / <c>calculated</c>; ekstre yoksa null.</param>
+/// <param name="RemainingMinPaymentSource"><c>bank</c> / <c>calculated</c>; ekstre yoksa null.</param>
+/// <param name="NextDatesSource"><c>bank</c> (kartın güncel 08 tarihleri) / <c>calculated</c> (son ekstreden); ikisi de yoksa null.</param>
+/// <param name="UpcomingDueDate">Son ekstrenin son ödemesi (bugün ya da sonra ve kalan borç varsa), değilse sıradaki dönemin.</param>
+/// <param name="InterestIfMinPaid">Yalnız asgari ödenirse tahmini faiz: (kalan borç − kalan asgari) üzerinden.</param>
 /// <param name="OpenKnown">Açık dönemin bilinen borcu: dönem içi hareket (08, yoksa satırlar; kart ödemeleri hariç) + bekleyen provizyon.</param>
 /// <param name="OpenKnownToday">Bunun bugünkü (TR) harcaması.</param>
 internal sealed record CardState(
     Card Card, string BankName, string Name, CardStatement? Statement, CardCycle? Cycle, decimal RemainingDebt, decimal RemainingMinPayment,
     bool Overdue, DateOnly? NextStatementDate, DateOnly? NextDueDate, decimal? CreditLimit, decimal? AvailableLimit, string LimitSource,
-    decimal OpenKnown = 0, decimal OpenKnownToday = 0);
+    decimal OpenKnown = 0, decimal OpenKnownToday = 0, string? RemainingDebtSource = null, string? RemainingMinPaymentSource = null,
+    string? NextDatesSource = null, DateOnly? UpcomingDueDate = null, InterestEstimate? InterestIfMinPaid = null)
+{
+    public bool IsVirtual => Card.AltKartTipi == "S";
+}
 
 internal static class CardStates
 {
@@ -79,6 +92,7 @@ internal static class CardStates
             CardCycle? cycle = null;
             decimal remainingDebt = 0, remainingMin = 0;
             var overdue = false;
+            string? debtSource = null, minSource = null;
             if (s is not null)
             {
                 cycle = CardCycleCalculator.Calculate(new StatementInfo(s.StatementDate, s.DueDate, s.PeriodDebt, s.MinPayment, s.CreditLimit,
@@ -91,12 +105,18 @@ internal static class CardStates
                 remainingDebt = s.RemainingDebt is { } rd ? Math.Clamp(rd, 0, debt) : Math.Max(0, debt - paid);
                 remainingMin = Math.Min(remainingDebt, s.RemainingMinPayment is { } rm ? Math.Max(0, rm) : Math.Max(0, cycle.MinPayment - paid));
                 overdue = s.DueDate < today && remainingMin > 0;
+                debtSource = s.RemainingDebt is null ? "calculated" : "bank";
+                minSource = s.RemainingMinPayment is null ? "calculated" : "bank";
             }
 
             // Sıradaki kesim: kartın güncel 08 değeri tutarlıysa o, değilse son ekstreden hesaplanan.
             var bankDates = c.NextStatementDate is { } ns && c.NextDueDate is { } nd && nd > ns && (s is null || ns > s.StatementDate);
             var nextStatement = bankDates ? c.NextStatementDate : cycle?.NextStatementDate;
             var nextDue = bankDates ? c.NextDueDate : cycle?.NextDueDate;
+            var datesSource = bankDates ? "bank" : cycle is null ? null : "calculated";
+            DateOnly? upcoming = s is not null && s.DueDate >= today && remainingDebt > 0 ? s.DueDate : nextDue;
+            var interestIfMinPaid = s is null || cycle is null ? null
+                : CardCycleCalculator.Interest(remainingDebt - remainingMin, s.PeriodDebt, s.StatementDate, cycle.NextStatementDate, p);
 
             var limit = c.CreditLimit ?? s?.CreditLimit;
             // Dönem içi: son kesimden sonraki kesin hareketler (kart ödemeleri kalan ekstre borcunu düşer, buraya girmez).
@@ -127,7 +147,8 @@ internal static class CardStates
             else (available, source) = (null, "calculated");
 
             result.Add(new CardState(c, x.BankName, c.UrunAdi ?? "Kredi kartı", s, cycle, remainingDebt, remainingMin, overdue,
-                nextStatement, nextDue, limit, available, source, movement + pending, Math.Min(movement + pending, spentToday)));
+                nextStatement, nextDue, limit, available, source, movement + pending, Math.Min(movement + pending, spentToday),
+                debtSource, minSource, datesSource, upcoming, interestIfMinPaid));
         }
         return result;
     }
@@ -201,14 +222,20 @@ public sealed class RecommendCardHandler(
 public sealed record PaymentStepDto(Guid AccountId, string AccountName, string BankName, decimal Amount, bool Transfer, string Text);
 
 /// <param name="Status"><see cref="PaymentPlanStatus"/></param>
-/// <param name="InterestIfMinPaid">Yalnız asgari ödenirse tahmini faiz.</param>
+/// <param name="PeriodDebt">Son ekstrenin borcu (ekstre günündeki; fazla ödemede eksi olabilir).</param>
+/// <param name="RemainingDebt">Kalan ekstre borcu (güncel; <c>/cards/cycles</c> ile aynı kaynak).</param>
+/// <param name="InterestIfMinPaid">Yalnız asgari ödenirse tahmini faiz, (kalan borç − kalan asgari) üzerinden; <c>/cards/cycles</c> ile aynı.
+/// Kalan borç 0 ise null.</param>
 /// <param name="Interest">Kısmi ödemede kalan borcun tahmini faizi.</param>
+/// <param name="LateInterest">Yalnız <c>shortfall</c>'da: asgarinin ödenemeyen kısmına tahmini gecikme faizi.</param>
+/// <param name="NextStatementDate">Açık dönemin kesimi (sıradaki ekstre); bilinmiyorsa null.</param>
+/// <param name="OpenPeriodKnown">Açık dönemin bilinen tutarı, bekleyenler dahil (<see cref="CardCycleDto.OpenPeriodKnown"/>).</param>
 public sealed record PaymentPlanDto(
     Guid CardId, string BankName, string CardName, string? SonNo, DateOnly? StatementDate, DateOnly? DueDate, decimal PeriodDebt,
     decimal RemainingDebt, decimal MinPayment, decimal RemainingMinPayment, bool Overdue,
     [property: ValuesFrom(typeof(PaymentPlanStatus))] string Status, [property: ValuesFrom(typeof(AlertSeverity))] string Severity, decimal PayAmount, decimal Shortfall, decimal RemainingAfter, DateOnly PayFrom,
     IReadOnlyList<PaymentStepDto> Steps, InterestEstimateDto? InterestIfMinPaid, InterestEstimateDto? Interest, decimal? LateInterest,
-    decimal SafetyBuffer, IReadOnlyList<string> Notes, string Explanation);
+    decimal SafetyBuffer, IReadOnlyList<string> Notes, string Explanation, DateOnly? NextStatementDate, decimal OpenPeriodKnown);
 
 /// <summary>Kartın ödeme planı; kart kullanıcının değilse null (404).</summary>
 public sealed record GetCardPaymentPlanQuery(Guid UserId, Guid CardId) : IRequest<PaymentPlanDto?>;
@@ -228,7 +255,8 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
 
         if (card.Statement is not { } s || card.Cycle is not { } cycle)
             return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, null, null, 0, 0, 0, 0, false,
-                PaymentPlanStatus.Paid, AlertSeverity.Info, 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.");
+                PaymentPlanStatus.Paid, AlertSeverity.Info, 0, 0, 0, today, [], null, null, null, buffer, [], "Bu kartın henüz kesilmiş ekstresi yok.",
+                card.NextStatementDate, card.OpenKnown);
 
         var notes = new List<string>();
         var due = s.DueDate;
@@ -244,17 +272,14 @@ public sealed class GetCardPaymentPlanHandler(IAppDbContext db, IFinancialParame
             card.Card.HhsKod, card.BankName, s.StatementDate, cycle.NextStatementDate, due, s.PeriodDebt, card.RemainingDebt,
             card.RemainingMinPayment, buffer, unattributed, accounts, today), p);
 
-        var i = cycle.InterestIfMinPaid;
         return new PaymentPlanDto(card.Card.Id, card.BankName, card.Name, card.Card.SonNo, s.StatementDate, s.DueDate, s.PeriodDebt,
             card.RemainingDebt, cycle.MinPayment, card.RemainingMinPayment, card.Overdue,
             plan.Status, plan.Severity, plan.PayAmount, plan.Shortfall, plan.RemainingAfter, plan.PayFrom,
             plan.Steps.Select(x => new PaymentStepDto(x.AccountId, x.AccountName, x.BankName, x.Amount, x.Transfer, x.Text)).ToList(),
-            card.RemainingDebt > 0 ? Dto(i) : null, plan.Interest is { } pi ? Dto(pi) : null, plan.LateInterest, buffer,
-            notes.Concat(plan.Notes).ToList(), plan.Explanation);
+            card.RemainingDebt > 0 && card.InterestIfMinPaid is { } i ? InterestEstimateDto.Of(i) : null,
+            plan.Interest is { } pi ? InterestEstimateDto.Of(pi) : null, plan.LateInterest, buffer,
+            notes.Concat(plan.Notes).ToList(), plan.Explanation, card.NextStatementDate, card.OpenKnown);
     }
-
-    private static InterestEstimateDto Dto(InterestEstimate i) =>
-        new(i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest, i.Taxes, i.Total, i.Explanation);
 }
 
 /// <summary>Kaynak hesaplar (TRY vadesiz) ve yükümlülükleri; kart ödeme planı ve KMH kurtarma ortak kullanır.</summary>

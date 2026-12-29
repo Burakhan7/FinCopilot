@@ -39,33 +39,105 @@ public class CardCycleTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Returns_cycle_of_each_credit_card_with_a_statement()
+    public async Task Returns_every_active_credit_card_with_statement_fields_only_when_there_is_one()
     {
         var (client, consentId) = await ConnectedUserAsync();
-        // Ekstresi olmayan kredi kartı atlanır (banka kartı D1 zaten kredi kartı değil).
+        // Ekstresi olmayan kredi kartı da döner (ekstre alanları boş); banka kartı D1 kredi kartı değil.
         await using (var db = factory.CreateDbContext())
         {
             var consent = await db.Consents.SingleAsync(c => c.Id == consentId);
-            db.Add(new Card { Id = Guid.NewGuid(), UserId = consent.UserId, ConsentId = consentId, HhsKod = consent.HhsKod, KartRef = "K9", KartTipi = "K" });
+            db.Add(new Card
+            {
+                Id = Guid.NewGuid(), UserId = consent.UserId, ConsentId = consentId, HhsKod = consent.HhsKod, KartRef = "K9", KartTipi = "K",
+                UrunAdi = "Yeni Kart", CreditLimit = 10000m, AvailableLimit = 10000m,
+            });
             await db.SaveChangesAsync();
         }
 
         var cycles = (await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!;
 
-        var c = Assert.Single(cycles);
-        Assert.Equal(("Gold Kart", "3307"), (c.CardName, c.SonNo));
+        Assert.Equal(2, cycles.Count);
+        var c = cycles[0];
+        Assert.Equal(("Gold Kart", "3307", true, false), (c.CardName, c.SonNo, c.HasStatement, c.IsVirtual));
         Assert.Equal((Today.AddDays(-5), Today.AddDays(5), Today.AddDays(5), 5), (c.StatementDate, c.DueDate, c.UpcomingDueDate, c.DaysUntilDue));
         Assert.Equal((Today.AddDays(-5).AddMonths(1), Today.AddDays(-5).AddMonths(1).AddDays(10)), (c.NextStatementDate, c.NextDueDate));
         Assert.Equal((27182.54m, 5436.51m, "statement"), (c.PeriodDebt, c.MinPayment, c.MinPaymentSource));
-        Assert.Equal(60000m - 28754.11m, c.AvailableLimit);
+        // Güncel 08 kullanılabilir limiti (ekstredeki 60.000 − 28.754,11 ile bu örnekte aynı).
+        Assert.Equal((31245.89m, "bank"), (c.AvailableLimit, c.LimitSource));
+        Assert.False(c.Overdue);
 
         // Kalan 21.746,03 → 1. kademe (%3,25), bir dönem
-        var i = c.InterestIfMinPaid;
+        var i = c.InterestIfMinPaid!;
         var days = Today.AddDays(-5).AddMonths(1).DayNumber - Today.AddDays(-5).DayNumber;
         var interest = Math.Round(21746.03m * 0.0325m * days / 30, 2, MidpointRounding.AwayFromZero);
         Assert.Equal((21746.03m, 0.0325m, days, interest), (i.CarriedAmount, i.MonthlyRate, i.Days, i.Interest));
         Assert.Equal(i.Interest + i.Taxes, i.Total);
         Assert.False(c.ParametersApproximate);
+
+        var n = cycles[1];
+        Assert.Equal(("Yeni Kart", false), (n.CardName, n.HasStatement));
+        Assert.Null(n.StatementDate);
+        Assert.Null(n.PeriodDebt);
+        Assert.Null(n.MinPayment);
+        Assert.Null(n.InterestIfMinPaid);
+        Assert.Null(n.UpcomingDueDate);
+        Assert.Equal((0m, false, 10000m, 10000m, "bank"), (n.RemainingDebt, n.Overdue, n.CreditLimit, n.AvailableLimit, n.LimitSource));
+        Assert.Contains("henüz kesilmiş ekstresi yok", n.Explanation);
+    }
+
+    [Fact]
+    public async Task Cycles_recommendation_and_payment_plan_read_the_same_limit_debt_and_interest()
+    {
+        // 08 kalan değerleri yok: kalan borç ekstreden sonraki ödemelerle hesaplanır; üç uç aynı sayıyı verir.
+        var (client, _) = await ConnectedUserAsync(d => d with { KalanEkstreBorcu = null, KalanAsgariOdemeTutari = null, KullanilabilirLimit = null });
+
+        var c = Assert.Single((await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!);
+        var r = await (await client.PostAsJsonAsync("/cards/recommend", new { amount = 100 })).Content.ReadFromJsonAsync<FinCopilot.Application.Cards.CardRecommendationDto>();
+        var plan = await client.GetFromJsonAsync<FinCopilot.Application.Cards.PaymentPlanDto>($"/cards/{c.CardId}/payment-plan");
+
+        Assert.Equal("calculated", c.LimitSource);
+        Assert.Equal((c.AvailableLimit, c.LimitSource), (r!.Recommended!.AvailableLimit, r.Recommended.LimitSource));
+        Assert.Equal((c.RemainingDebt, c.RemainingMinPayment, c.Overdue), (plan!.RemainingDebt, plan.RemainingMinPayment, plan.Overdue));
+        Assert.Equal(c.InterestIfMinPaid, plan.InterestIfMinPaid);
+        Assert.Equal((c.NextStatementDate, c.OpenPeriodKnown), (plan.NextStatementDate, plan.OpenPeriodKnown));
+        Assert.True(c.OpenPeriodKnown >= 0);
+    }
+
+    [Theory]
+    [InlineData(500, true)] // kalan asgari ödenmemiş → gecikmede
+    [InlineData(0, false)]  // asgari ödenmiş, borç kalmış → gecikme değil, kalan borca faiz işler
+    public async Task Overdue_only_while_remaining_minimum_is_unpaid(int remainingMin, bool overdue)
+    {
+        var (client, _) = await ConnectedUserAsync(d => d with
+        {
+            HesapKesimTarihi = Today.AddDays(-12), SonOdemeTarihi = Today.AddDays(-2),
+            SonrakiHesapKesimTarihi = Today.AddDays(18), SonrakiSonOdemeTarihi = Today.AddDays(28),
+            KalanEkstreBorcu = 20000m, KalanAsgariOdemeTutari = remainingMin,
+        });
+
+        var c = Assert.Single((await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!);
+
+        Assert.Equal((overdue, 20000m, Today.AddDays(-2)), (c.Overdue, c.RemainingDebt, c.DueDate));
+        Assert.Equal((Today.AddDays(28), 28), (c.UpcomingDueDate, c.DaysUntilDue));
+    }
+
+    [Fact]
+    public async Task Virtual_card_is_listed_and_marked_but_not_recommended()
+    {
+        var (client, consentId) = await ConnectedUserAsync();
+        await using (var db = factory.CreateDbContext())
+        {
+            var card = await db.Cards.SingleAsync(c => c.ConsentId == consentId && c.KartTipi == "K");
+            card.AltKartTipi = "S";
+            await db.SaveChangesAsync();
+        }
+
+        var c = Assert.Single((await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!);
+        var r = await (await client.PostAsJsonAsync("/cards/recommend", new { amount = 100 })).Content.ReadFromJsonAsync<FinCopilot.Application.Cards.CardRecommendationDto>();
+
+        Assert.True(c.IsVirtual);
+        Assert.Null(r!.Recommended);
+        Assert.Empty(r.Excluded);
     }
 
     [Fact]
@@ -81,7 +153,7 @@ public class CardCycleTests(ApiFactory factory)
 
         Assert.Equal((Today.AddDays(24), Today.AddDays(34), "bank"), (c.NextStatementDate, c.NextDueDate, c.NextDatesSource));
         Assert.Equal((20000m, 0m, "bank"), (c.RemainingDebt, c.RemainingMinPayment, c.RemainingMinPaymentSource));
-        Assert.Equal(20000m, c.InterestIfMinPaid.CarriedAmount);
+        Assert.Equal(20000m, c.InterestIfMinPaid!.CarriedAmount);
         Assert.Equal(29, c.InterestIfMinPaid.Days);
         Assert.DoesNotContain("hesaplandı", c.Explanation);
     }
@@ -101,7 +173,7 @@ public class CardCycleTests(ApiFactory factory)
 
         var c = Assert.Single((await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!);
 
-        Assert.Equal(0.03m, c.InterestIfMinPaid.MonthlyRate);
+        Assert.Equal(0.03m, c.InterestIfMinPaid!.MonthlyRate);
     }
 
     [Fact]
