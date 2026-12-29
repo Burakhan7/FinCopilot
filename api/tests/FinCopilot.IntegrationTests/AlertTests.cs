@@ -164,21 +164,36 @@ public class AlertTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Price_increase_alerts_once_and_not_for_user_set_amounts()
+    public async Task Price_increase_alerts_once_only_for_recent_changes_and_not_for_user_set_amounts()
     {
         var u = await ConnectedUserAsync();
-        await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 120m, Today.AddDays(10), u.A1,
-            i => (i.PriceIncrease, i.PreviousAmount, i.Name) = (true, 100m, "Dizi platformu"), "Dizi platformu");
+        var recent = DateTimeOffset.UtcNow.AddDays(-10);
+        var dizi = await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 120m, Today.AddDays(10), u.A1,
+            i => (i.PriceIncrease, i.PreviousAmount, i.AmountChangedAt, i.Name) = (true, 100m, recent, "Dizi platformu"), "Dizi platformu");
         await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 90m, Today.AddDays(12), u.A1,
-            i => (i.PriceIncrease, i.PreviousAmount, i.AmountUserSet) = (true, 60m, true), "Müzik");
+            i => (i.PriceIncrease, i.PreviousAmount, i.AmountChangedAt, i.AmountUserSet) = (true, 60m, recent, true), "Müzik");
         await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 90m, Today.AddDays(12), u.A1,
-            i => (i.PriceIncrease, i.PreviousAmount, i.AmountVariable) = (true, 60m, true), "Değişken");
+            i => (i.PriceIncrease, i.PreviousAmount, i.AmountChangedAt, i.AmountVariable) = (true, 60m, recent, true), "Değişken");
+        // Zam 60 günden eski (Alerts:PriceIncreaseDays): uyarı olmaz, kalemin priceIncrease alanı yine doğru.
+        var old = await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 80m, Today.AddDays(14), u.A1,
+            i => (i.PriceIncrease, i.PreviousAmount, i.AmountChangedAt) = (true, 50m, DateTimeOffset.UtcNow.AddDays(-61)), "Eski zam");
         await EvaluateAsync(u.UserId);
         await EvaluateAsync(u.UserId);
 
         var a = Assert.Single(await AlertsAsync(u.UserId, AlertType.SubscriptionPriceIncrease));
+        Assert.Contains("Dizi platformu", a.Title);
         Assert.Contains("yılda +240,00 TL", a.Title);
         Assert.Contains("\"yearlyImpact\":240", a.Payload);
+
+        // Açık uyarının zammı 60 günü geçince normal yoldan (2 değerlendirme) kapanır.
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.RecurringItems.Where(r => r.Id == dizi).ExecuteUpdateAsync(x => x.SetProperty(r => r.AmountChangedAt, DateTimeOffset.UtcNow.AddDays(-61)));
+            Assert.True(await db.RecurringItems.Where(r => r.Id == old).Select(r => r.PriceIncrease).SingleAsync());
+        }
+        await EvaluateAsync(u.UserId);
+        await EvaluateAsync(u.UserId);
+        Assert.NotNull(Assert.Single(await AlertsAsync(u.UserId, AlertType.SubscriptionPriceIncrease)).ResolvedAt);
     }
 
     [Fact]

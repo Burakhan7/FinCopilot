@@ -6209,6 +6209,12 @@
             "format": "date"
           },
           "paydaySource": {
+            "enum": [
+              "setting",
+              "salary",
+              "transfer_in",
+              "rolling_30"
+            ],
             "type": "string"
           },
           "days": {

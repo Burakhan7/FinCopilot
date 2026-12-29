@@ -284,16 +284,26 @@ public static class CashflowProjector
 public sealed record IncomeItem(string Type, string Activity, int PeriodDays, DateOnly NextExpected, decimal Amount, string Name);
 
 /// <param name="Until">Günlük limitin bitişi (dahil değil).</param>
-/// <param name="Source"><c>setting</c>, <c>salary</c>, <c>transfer_in</c>, <c>month_end</c>.</param>
+/// <param name="Source"><see cref="PaydaySource"/> değerlerinden biri.</param>
 public sealed record Payday(DateOnly Until, string Source, string Text);
+
+/// <summary>Günlük limitin bitişinin kaynağı (<c>SafeToSpendDto.paydaySource</c>).</summary>
+public static class PaydaySource
+{
+    public const string Setting = "setting", Salary = "salary", TransferIn = "transfer_in", Rolling30 = "rolling_30";
+}
 
 /// <summary>
 /// Maaş günü (K12, İP5-5 sırası): kullanıcı ayarı → active maaş kalemi (overdue güvenilmez) → aylık active transfer_in
-/// (en büyük) → ay sonu. Ayın 31'i kısa ayda ayın son günü.
+/// (en büyük) → bugünden itibaren 30 gün (D18; ay sonu ayın son günlerinde ufku birkaç güne indirip yaklaşan ödemeleri
+/// gizliyordu). Ayın 31'i kısa ayda ayın son günü.
 /// </summary>
 public static class PaydayResolver
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    /// <summary>Düzenli gelir yokken ufuk (D18): bugün dahil 30 gün; ayrılanlar bu 30 günün bütün bilinen ödemeleri.</summary>
+    public const int RollingDays = 30;
 
     public static Payday Resolve(int? paydayDay, IReadOnlyList<IncomeItem> items, DateOnly today)
     {
@@ -301,14 +311,14 @@ public static class PaydayResolver
         {
             var d = CardRecommender.AddMonths(today, 0, day);
             if (d <= today) d = CardRecommender.AddMonths(today, 1, day);
-            return new Payday(d, "setting", string.Format(Tr, "Maaş günü: ayarınızdan, her ayın {0}. günü ({1:dd.MM.yyyy}).", day, d));
+            return new Payday(d, PaydaySource.Setting, string.Format(Tr, "Maaş günü: ayarınızdan, her ayın {0}. günü ({1:dd.MM.yyyy}).", day, d));
         }
 
         var salary = items.Where(x => x.Type == "salary" && x.Activity == "active").OrderBy(x => NextAfter(x, today)).FirstOrDefault();
         if (salary is not null)
         {
             var d = NextAfter(salary, today);
-            return new Payday(d, "salary", string.Format(Tr, "Maaş günü: maaş kaleminden ({0:dd.MM.yyyy}).", d));
+            return new Payday(d, PaydaySource.Salary, string.Format(Tr, "Maaş günü: maaş kaleminden ({0:dd.MM.yyyy}).", d));
         }
 
         var transfer = items.Where(x => x.Type == "transfer_in" && x.Activity == "active" && x.PeriodDays == 30)
@@ -316,13 +326,13 @@ public static class PaydayResolver
         if (transfer is not null)
         {
             var d = NextAfter(transfer, today);
-            return new Payday(d, "transfer_in", string.Format(Tr, "Maaş günü: {0} kaleminden, her ayın {1}. günü ({2:dd.MM.yyyy}).",
+            return new Payday(d, PaydaySource.TransferIn, string.Format(Tr, "Maaş günü: {0} kaleminden, her ayın {1}. günü ({2:dd.MM.yyyy}).",
                 transfer.Name, transfer.NextExpected.Day, d));
         }
 
-        var monthEnd = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
-        return new Payday(monthEnd, "month_end", string.Format(Tr, "Düzenli gelir bulunamadı; ay sonuna ({0:dd.MM.yyyy}) kadar hesaplandı.",
-            monthEnd.AddDays(-1)));
+        var until = today.AddDays(RollingDays);
+        return new Payday(until, PaydaySource.Rolling30, string.Format(Tr,
+            "Düzenli gelir bulunamadı; önümüzdeki {0} gün ({1:dd.MM.yyyy} dahil) için hesaplandı.", RollingDays, until.AddDays(-1)));
     }
 
     /// <summary>Kalemin bugünden sonraki ilk beklenen günü (bugün beklenen ama gelmemiş gelir sayılmaz).</summary>

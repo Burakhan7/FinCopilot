@@ -242,7 +242,7 @@ public sealed record ForecastDto(
     IReadOnlyList<PreventiveTransferDto> Transfers, IReadOnlyList<string> Notes, string Explanation);
 
 public sealed record SafeToSpendDto(
-    DateOnly Until, string PaydaySource, int Days, decimal CashStartOfDay, decimal Reserved, decimal SafetyBuffer, decimal DailyLimit,
+    DateOnly Until, [property: ValuesFrom(typeof(PaydaySource))] string PaydaySource, int Days, decimal CashStartOfDay, decimal Reserved, decimal SafetyBuffer, decimal DailyLimit,
     decimal SpentToday, decimal RemainingToday, decimal Deficit, string Explanation);
 
 internal static class ForecastMap

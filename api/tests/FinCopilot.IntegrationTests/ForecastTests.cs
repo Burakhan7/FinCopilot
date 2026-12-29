@@ -176,11 +176,11 @@ public class ForecastTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Payday_comes_from_allowance_when_salary_is_overdue_and_from_month_end_without_income()
+    public async Task Payday_comes_from_allowance_when_salary_is_overdue_and_is_30_days_ahead_without_income()
     {
         var u = await ConnectedUserAsync();
         var none = await GetAsync<SafeToSpendDto>(u.Client, "/safe-to-spend");
-        Assert.Equal(("month_end", new DateOnly(Today.Year, Today.Month, 1).AddMonths(1)), (none.PaydaySource, none.Until));
+        Assert.Equal(("rolling_30", Today.AddDays(30), 30), (none.PaydaySource, none.Until, none.Days));
         Assert.Contains("Düzenli gelir bulunamadı", none.Explanation);
 
         await AddItemAsync(u.UserId, RecurringTypes.Salary, "A", 30_000m, Today.AddDays(-3), u.A1, RecurringActivity.Overdue, "Maaş");
