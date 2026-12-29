@@ -189,7 +189,8 @@ test("imleç: 50'şer, sona yaklaşınca sonraki sayfa, klavyeyle Daha fazla yü
   a.istekler.length = 0;
   a.zorla.set("/transactions", { durum: 400, code: "invalid_cursor", title: "Geçersiz sayfa imleci.", kez: 1 });
   await page.getByRole("button", { name: "Daha fazla yükle" }).click();
-  await expect.poll(imlecler).toEqual(["c50", null]);
+  // Baştan yüklenir; sayfa hâlâ sondaysa sonraki sayfalar da kendiliğinden gelebilir (yalnız ilk ikisi denetlenir).
+  await expect.poll(() => imlecler().slice(0, 2)).toEqual(["c50", null]);
   await expect(satirBul(page, "İşyeri 1")).toBeVisible();
   await expect(page.getByText("Devamı alınamadı.")).toHaveCount(0);
 });
