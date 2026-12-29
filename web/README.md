@@ -187,14 +187,13 @@ hangi alanın hangi metinle gösterileceğini seçer).
   "Bugün için harcama payı kalmadı" + "güvenlik payından X eksik", kırmızı değil), `asildi` (spentToday > dailyLimit: "Bugünkü limitini
   aştın" + iki sayı, fark yok, nötr), `sifir`, `harcamaYok`, `normal`. TL vadesiz hesap yoksa (`/overview.dailyLimit` null) limit yok.
   Gün cümlesi `paydaySource`'a göre: `salary` "Maaşa N gün var." (1 gün: "Maaş yarın."), `setting` "… (maaş günü ayarından)",
-  `transfer_in` "Sonraki düzenli gelirine N gün var." (maaş denmez), `month_end` "Düzenli gelir bulunamadı; limit ay sonuna kadar N güne
-  bölündü.", bilinmeyen "Limit N güne bölündü.". Büyük sayının yazı boyutu karakter sayısıyla küçülür (`--n`, kapsayıcı sorgusu).
+  `transfer_in` "Sonraki düzenli gelirine N gün var." (maaş denmez), `rolling_30` (D18, düzenli gelir yokken bugünden itibaren 30 gün) "Düzenli gelir bulunamadı; limit önümüzdeki N güne bölündü.", bilinmeyen "Limit N güne bölündü.". Büyük sayının yazı boyutu karakter sayısıyla küçülür (`--n`, kapsayıcı sorgusu).
 - **"Nasıl hesaplandı?"** kendi adresinde (`/gunluk-limit`: Bugün + pencere); Bugün'den açıldıysa kapatma ve geri tuşu geri gider,
   doğrudan açıldıysa Bugün'e geçer. Satırlar: gün başı nakit, ayrılan ödemeler (reserved), güvenlik payı, gün, günlük limit, bugün
   harcanan, bugün kalan, (varsa) açık; altında backend'in `explanation`'ı. Bugün harcama varsa ayrılan satırının altında "Bugün kartla
-  harcadığın buraya değil, “Bugün harcadığın” satırına sayılıyor." (backend bugünkü kart harcamasını ayrı vermiyor; koşul spentToday > 0).
+  harcadığın buraya değil, “Bugün harcadığın” satırına sayılıyor." (backend bugünkü kart harcamasını ayrı vermiyor; koşul spentToday > 0). Ortak `Pencere`: başlık ve eylemler sabit, yalnız gövde kayar (alçak ekranda "Tamam" kesilmez).
 - **Para çizgisi**: kalemler `/obligations?days=min(90, days − 1)` (maaştan önceki son güne kadar, `reserved` ile aynı aralık; 0 = yalnız
-  bugün), başlık `totalKnown` ("Maaşa kadar X ödeme var"; 90 günle kesilirse "90 gün içinde"). reserved ile fark: kart son ödemesinin
+  bugün), başlık `totalKnown` ("Maaşa kadar X ödeme var", `rolling_30`'da "Önümüzdeki 30 günde X ödeme var"; 90 günle kesilirse "90 gün içinde"; ödeme yoksa çizgi çizilmez, yalnız "… bilinen ödeme yok."). reserved ile fark: kart son ödemesinin
   bilinen tutarı bugünkü kart harcamasını içerir, reserved içermez (spentToday'de). Gelir noktası `/forecast?days=30|60|90` (`until`'i
   kapsayan en küçüğü) `income` olayları. Konum tarihe orantılı; aynı gün tek işaret; etiketler üst/alt sıraya, iki sırada da yer yoksa son
   etiketle birleşir ("3 ödeme, 12–14 Ocak"; tutarlar toplanmaz, kalemler `title`'da ve ekran okuyucu metninde). Karşılama: `kmh`, `short`

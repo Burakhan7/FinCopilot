@@ -200,13 +200,15 @@ function CizgiBolumu({
   const yuk = useQuery({ queryKey: yukumlulukAnahtari(ufuk), queryFn: () => oku("/obligations", { days: ufuk }), enabled: !!l });
   const tahmin = useQuery({ queryKey: tahminAnahtari(tg), queryFn: () => oku("/forecast", { days: tg }), enabled: !!l });
 
+  // Ödeme yoksa çizgi çizilmez (yalnız Bugün ve gelir noktası boş görünüyordu); başlık tek satır "… bilinen ödeme yok."
+  const bos = yuk.data?.items.length === 0;
   const bugun = yuk.data?.from ?? null;
   const bit = l && bugun ? (cizgiKesik(l) ? yuk.data!.to : l.until) : null;
   const gecmisBasla = bugun && bit ? gunEkle(bugun, -gunFarki(bugun, bit)) : null;
   const gecmis = useQuery({
     queryKey: gecmisAnahtari(gecmisBasla ?? "", bugun ?? ""),
     queryFn: () => gecmisOku(gecmisBasla!, bugun!),
-    enabled: mobil && !!gecmisBasla && !!bugun,
+    enabled: mobil && !bos && !!gecmisBasla && !!bugun,
   });
 
   const sorgu: "yukleniyor" | "tamam" | Sorgu = limitSorgusu.isError
@@ -231,7 +233,7 @@ function CizgiBolumu({
         {l && yuk.data ? cizgiBasligi(l, yuk.data.totalKnown, yuk.data.items.length) : " "}
       </p>
       <Bolum sorgu={sorgu} iskelet={s.iskeletCizgi}>
-        {bugun && bit && (
+        {bugun && bit && !bos && (
           <>
             <ParaCizgisi
               olaylar={olaylar}

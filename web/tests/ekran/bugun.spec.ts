@@ -78,7 +78,7 @@ test.describe("büyük sayı", () => {
   for (const [kaynak, metin, cizgiMetni] of [
     ["setting", "Maaşa 10 gün var (maaş günü ayarından).", "Maaşa kadar"],
     ["transfer_in", "Sonraki düzenli gelirine 10 gün var.", "Sonraki düzenli gelirine kadar"],
-    ["month_end", "Düzenli gelir bulunamadı; limit ay sonuna kadar 10 güne bölündü.", "Ay sonuna kadar"],
+    ["rolling_30", "Düzenli gelir bulunamadı; limit önümüzdeki 10 güne bölündü.", "Önümüzdeki 10 günde"],
   ] as const) {
     test(`maaş günü kaynağı ${kaynak}`, async ({ page }) => {
       await hazirla(page, { veri: (b) => Object.assign(b.safeToSpend, { paydaySource: kaynak }) });
@@ -141,6 +141,27 @@ test.describe("Nasıl hesaplandı?", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  for (const [g, y] of [[390, 460], [1440, 420]] as const)
+    test(`alçak ekranda (${g}×${y}) Tamam görünür ve altta sabit; içerik kayar`, async ({ page }) => {
+      await hazirla(page);
+      await page.setViewportSize({ width: g, height: y });
+      await page.goto("/gunluk-limit");
+      const p = page.getByRole("dialog");
+      await expect(p.getByText("Gün başı nakit", { exact: true })).toBeVisible();
+      const tamam = p.getByRole("button", { name: "Tamam" });
+      const ilk = (await tamam.boundingBox())!;
+      expect(ilk.y + ilk.height).toBeLessThanOrEqual(y);
+      expect(ilk.y).toBeGreaterThanOrEqual(0);
+      // Gövde kayar, düğme yerinde kalır; en alttaki açıklamaya kaydırılabilir.
+      const aciklama = p.getByText("10 güne bölündü.", { exact: false });
+      await aciklama.scrollIntoViewIfNeeded();
+      await expect(aciklama).toBeInViewport();
+      const son = (await tamam.boundingBox())!;
+      expect(Math.abs(son.y - ilk.y)).toBeLessThan(1);
+      await tamam.click();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
   test("açıkta açık satırı kırmızı, tamponda değil", async ({ page }) => {
     await hazirla(page, { veri: (b) => Object.assign(b.safeToSpend, { cashStartOfDay: 30500, deficit: 500, dailyLimit: 0, spentToday: 0, remainingToday: 0 }) });
     await page.goto("/gunluk-limit");
@@ -163,7 +184,21 @@ async function cakismaYok(page: Page) {
 }
 
 test.describe("para çizgisi", () => {
-  for (const n of [0, 1, 5, 12, 20]) {
+  test("ödeme yoksa çizgi yok, tek satır metin", async ({ page }) => {
+    const a = await hazirla(page, { veri: (b) => yukumlulukler(b, 0) });
+    for (const g of [1440, 390]) {
+      await page.setViewportSize({ width: g, height: 900 });
+      await page.goto("/");
+      await yuklendi(page);
+      await expect(page.locator("[data-cizgi-basligi]")).toHaveText("Maaşa kadar bilinen ödeme yok.");
+      await expect(page.locator("[data-cizgi]")).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Ödemeler" }).locator("[data-bolum-hata], [data-iskelet]")).toHaveCount(0);
+    }
+    // Mobilde geçmiş hareketler de istenmez (çizgi yok).
+    expect(a.istekler.some((i) => i.yol.startsWith("/transactions?from="))).toBe(false);
+  });
+
+  for (const n of [1, 5, 12, 20]) {
     test(`${n} ödeme: her kalem bir etikette, etiketler çakışmaz, başlık totalKnown`, async ({ page }) => {
       const a = await hazirla(page, { veri: (b) => yukumlulukler(b, n) });
       for (const g of [1440, 390, 360]) {
@@ -176,7 +211,7 @@ test.describe("para çizgisi", () => {
         await cakismaYok(page);
         const toplam = a.bugun.yukumlulukler.reduce((t, i) => t + Number(i.known), 0);
         await expect(page.locator("[data-cizgi-basligi]")).toHaveText(
-          n ? `Maaşa kadar ${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2 }).format(toplam)}${NB}₺ ödeme var` : "Maaşa kadar bilinen ödeme yok.",
+          `Maaşa kadar ${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2 }).format(toplam)}${NB}₺ ödeme var`,
         );
       }
       // Ufuk maaştan önceki son güne kadar (days 10 → 9).

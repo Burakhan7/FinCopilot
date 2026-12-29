@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type CizgiOlayi,
   type GunlukLimit,
+  type MaasKaynagi,
   cizgiBasligi,
   cizgiKesik,
   cizgiYerlesimi,
@@ -52,12 +53,12 @@ describe("gün cümleleri (paydaySource)", () => {
     ["salary", 1, "Maaş yarın."],
     ["setting", 5, "Maaşa 5 gün var (maaş günü ayarından)."],
     ["transfer_in", 5, "Sonraki düzenli gelirine 5 gün var."],
-    ["month_end", 3, "Düzenli gelir bulunamadı; limit ay sonuna kadar 3 güne bölündü."],
+    ["rolling_30", 30, "Düzenli gelir bulunamadı; limit önümüzdeki 30 güne bölündü."],
     ["yeni_kaynak", 4, "Limit 4 güne bölündü."],
-  ])("%s, %i gün", (k, n, m) => expect(gunCumlesi({ paydaySource: k, days: n })).toBe(m));
+  ])("%s, %i gün", (k, n, m) => expect(gunCumlesi({ paydaySource: k as MaasKaynagi, days: n })).toBe(m));
 
   it("maaş olmayan kaynakta 'maaş' denmez", () => {
-    for (const k of ["transfer_in", "month_end", "baska"]) {
+    for (const k of ["transfer_in", "rolling_30", "baska"] as MaasKaynagi[]) {
       expect(gunCumlesi({ paydaySource: k, days: 7 })).not.toMatch(/maaş/i);
       expect(cizgiBasligi(limit({ paydaySource: k }), 100, 1)).not.toMatch(/maaş/i);
       expect(donemCumlesi(limit({ paydaySource: k }))).not.toMatch(/maaş/i);
@@ -66,7 +67,8 @@ describe("gün cümleleri (paydaySource)", () => {
 
   it("çizgi başlığı totalKnown'u yazar; 90 günle kesilirse '90 gün içinde'", () => {
     expect(cizgiBasligi(limit(), 30_000, 4)).toBe(`Maaşa kadar 30.000,00${NB}₺ ödeme var`);
-    expect(cizgiBasligi(limit({ paydaySource: "month_end" }), 0, 0)).toBe("Ay sonuna kadar bilinen ödeme yok.");
+    expect(cizgiBasligi(limit({ paydaySource: "rolling_30", days: 30 }), 0, 0)).toBe("Önümüzdeki 30 günde bilinen ödeme yok.");
+    expect(cizgiBasligi(limit({ paydaySource: "rolling_30", days: 30 }), 31_000, 3)).toBe(`Önümüzdeki 30 günde 31.000,00${NB}₺ ödeme var`);
     expect(cizgiBasligi(limit({ days: 120 }), 5, 1)).toBe(`90 gün içinde 5,00${NB}₺ ödeme var`);
   });
 });

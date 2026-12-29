@@ -3525,7 +3525,8 @@ export interface components {
         SafeToSpendDto: {
             /** Format: date */
             until: string;
-            paydaySource: string;
+            /** @enum {string} */
+            paydaySource: "setting" | "salary" | "transfer_in" | "rolling_30";
             /** Format: int32 */
             days: number;
             /** Format: double */

@@ -1,6 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from "@playwright/test";
 import { tutar } from "../../src/lib/bicim";
-import { limitHali, yukumlulukGunu } from "../../src/lib/bugun";
+import { type MaasKaynagi, limitHali, yukumlulukGunu } from "../../src/lib/bugun";
 
 /**
  * Gerçek geliştirme ortamıyla Bugün (GERCEK_BACKEND=1; web 3000 → Api 8080 → Mock HHS 8090): Deniz Arslan (Mock,
@@ -48,7 +48,7 @@ async function kaldir(page: Page, neden: string) {
 }
 
 type Limit = {
-  until: string; paydaySource: string; days: number; cashStartOfDay: number; reserved: number; safetyBuffer: number;
+  until: string; paydaySource: MaasKaynagi; days: number; cashStartOfDay: number; reserved: number; safetyBuffer: number;
   dailyLimit: number; spentToday: number; remainingToday: number; deficit: number; explanation: string;
 };
 type Yuk = { from: string; to: string; totalKnown: number; items: { date: string; label: string; known: number; kind: string; cardId: string | null }[] };

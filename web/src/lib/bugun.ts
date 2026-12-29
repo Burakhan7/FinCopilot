@@ -32,8 +32,8 @@ export function limitHali(s: GunlukLimit): LimitHali {
   return "normal";
 }
 
-/** Backend'in maaş günü kaynakları (Cashflow.cs PaydayResolver): setting → salary → transfer_in → month_end. */
-export type MaasKaynagi = "setting" | "salary" | "transfer_in" | "month_end";
+/** Backend'in maaş günü kaynakları (Cashflow.cs PaydayResolver): setting → salary → transfer_in → rolling_30 (D18). */
+export type MaasKaynagi = GunlukLimit["paydaySource"];
 
 const MAAS = new Set(["setting", "salary"]);
 
@@ -47,18 +47,18 @@ export function gunCumlesi(s: Pick<GunlukLimit, "paydaySource" | "days">): strin
       return n === 1 ? "Maaş yarın (maaş günü ayarından)." : `Maaşa ${n} gün var (maaş günü ayarından).`;
     case "transfer_in":
       return n === 1 ? "Sonraki düzenli gelirin yarın." : `Sonraki düzenli gelirine ${n} gün var.`;
-    case "month_end":
-      return `Düzenli gelir bulunamadı; limit ay sonuna kadar ${n} güne bölündü.`;
+    case "rolling_30":
+      return `Düzenli gelir bulunamadı; limit önümüzdeki ${n} güne bölündü.`;
     default:
       return `Limit ${n} güne bölündü.`;
   }
 }
 
-/** "Maaşa kadar" / "Sonraki düzenli gelirine kadar" / "Ay sonuna kadar" / "{tarih} tarihine kadar". */
-export function kadarIfadesi(s: Pick<GunlukLimit, "paydaySource" | "until">): string {
+/** "Maaşa kadar" / "Sonraki düzenli gelirine kadar" / "Önümüzdeki 30 günde" / "{tarih} tarihine kadar". */
+export function kadarIfadesi(s: Pick<GunlukLimit, "paydaySource" | "until" | "days">): string {
   if (MAAS.has(s.paydaySource)) return "Maaşa kadar";
   if (s.paydaySource === "transfer_in") return "Sonraki düzenli gelirine kadar";
-  if (s.paydaySource === "month_end") return "Ay sonuna kadar";
+  if (s.paydaySource === "rolling_30") return `Önümüzdeki ${s.days} günde`;
   return `${tarih(s.until, "gunAy")} tarihine kadar`;
 }
 
@@ -67,7 +67,7 @@ export function donemCumlesi(s: Pick<GunlukLimit, "paydaySource" | "until" | "da
   const gun = `bugün dahil ${s.days} gün`;
   if (MAAS.has(s.paydaySource)) return `${tarih(s.until, "gunAy")} maaş gününe kadar, ${gun}.`;
   if (s.paydaySource === "transfer_in") return `${tarih(s.until, "gunAy")} düzenli gelir gününe kadar, ${gun}.`;
-  if (s.paydaySource === "month_end") return `Düzenli gelir bulunamadı: ay sonuna kadar, ${gun}.`;
+  if (s.paydaySource === "rolling_30") return `Düzenli gelir bulunamadı: önümüzdeki ${s.days} gün, bugün dahil.`;
   return `${gun[0]!.toLocaleUpperCase("tr-TR")}${gun.slice(1)}.`;
 }
 
