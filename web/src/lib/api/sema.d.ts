@@ -2872,37 +2872,44 @@ export interface components {
             bankName: string;
             cardName: string;
             sonNo: null | string;
+            isVirtual: boolean;
+            hasStatement: boolean;
             /** Format: date */
-            statementDate: string;
+            statementDate: null | string;
             /** Format: date */
-            dueDate: string;
+            dueDate: null | string;
             /** Format: double */
-            periodDebt: number;
+            periodDebt: null | number;
             /** Format: double */
-            minPayment: number;
-            minPaymentSource: string;
+            minPayment: null | number;
+            minPaymentSource: null | string;
             /** Format: double */
             creditLimit: null | number;
             /** Format: double */
             usedLimit: null | number;
             /** Format: double */
             availableLimit: null | number;
+            limitSource: null | string;
             /** Format: date */
-            nextStatementDate: string;
+            nextStatementDate: null | string;
             /** Format: date */
-            nextDueDate: string;
+            nextDueDate: null | string;
             /** Format: date */
-            upcomingDueDate: string;
+            upcomingDueDate: null | string;
             /** Format: int32 */
-            daysUntilDue: number;
-            interestIfMinPaid: components["schemas"]["InterestEstimateDto"];
+            daysUntilDue: null | number;
+            overdue: boolean;
+            interestIfMinPaid: null | components["schemas"]["InterestEstimateDto"];
             parametersApproximate: boolean;
-            nextDatesSource: string;
+            nextDatesSource: null | string;
             /** Format: double */
             remainingDebt: number;
+            remainingDebtSource: null | string;
             /** Format: double */
             remainingMinPayment: number;
-            remainingMinPaymentSource: string;
+            remainingMinPaymentSource: null | string;
+            /** Format: double */
+            openPeriodKnown: number;
             explanation: string;
         };
         CardDto: {
@@ -3442,6 +3449,10 @@ export interface components {
             safetyBuffer: number;
             notes: string[];
             explanation: string;
+            /** Format: date */
+            nextStatementDate: null | string;
+            /** Format: double */
+            openPeriodKnown: number;
         };
         PaymentStepDto: {
             /** Format: uuid */

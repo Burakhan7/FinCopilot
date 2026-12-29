@@ -74,7 +74,7 @@ Karar verilecekler:
 | S28 | Mobil para çizgisinin geçmiş kısmı: `/transactions`'ta "düzenli kaleme bağlı" filtresi yok | Bugün maaştan önceki dönem sayfalı okunur (en çok 5 × 200 satır), istemci `recurringItemId` olanları ayırır. Backend `recurring=true` filtresi eklerse tek istek |
 | S29 | Ayrılan (`reserved`) ile çizgi başlığı (`/obligations.totalKnown`) farklı olabilir | Kartın bilinen son ödeme tutarı bugünkü kart harcamasını içerir, reserved içermez (o tutar `spentToday`'de). Pencerede not var; backend bugünkü kart harcamasını ayrı alan olarak verirse not tutarla yazılır |
 | S30 | Eşitleme sonrası kategorizasyon/uyarı işinin bittiği bilinmiyor | Eşitleme bitince sorgular tazelenir, 30 sn sonra bir kez daha (S27 ile aynı kök). Backend bir bitiş sinyali verirse ikinci tazeleme kalkar |
-| S31 | "Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı | `src/lib/uyariHedefleri.ts`: kart ödeme planı (W5), nakit akışı (W6), KMH (W7), düzenli kalem ve bildirim ayarları (W8) gelince tek dosyada değişir |
+| S31 | "Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı | `src/lib/uyariHedefleri.ts`: kart ödeme planı (W5 ✅, `payload.cardId` → `/kartlar/{cardId}`), nakit akışı (W6), KMH (W7), düzenli kalem ve bildirim ayarları (W8) gelince tek dosyada değişir |
 | S32 | Uyarı açıklamalarında tutarlar backend metninde ("1.234,56 TL"), ekranda ₺ ile biçimli tutarlarla yan yana | Metin aynen gösterilir (kural: başlık/metin backend'den); birleştirme backend metin biçimi kararı |
 
 ## W4'ten (29.12.2026)
@@ -87,3 +87,13 @@ Karar verilecekler:
 | S36 | Kategori düzeltmede yön denetimi yalnız istemcide | `PUT …/category` gider hareketine gelir kategorisini de kabul ediyor; istemci seçenekleri yöne göre süzer (gider: gider + transfer-giden; gelir: gelir + transfer-gelen; iade: gider + transfer + İade). Backend'de doğrulama kararı |
 | S37 | `updated` hedef satırı saymaz, hangi satırların değiştiği dönmez | Liste o satırları bilemez: düzeltilen satır yerinde kalır ("Bu filtreden çıktı"), diğerleri için "N hareket daha güncellendi · Listeyi yenile" şeridi; kendiliğinden yenilenmez (kaydırma yeri korunur) |
 | S38 | Dağılımda "Yıl" için karşılaştırma cümlesi yok | Önceki 12 ay verimizde yok (geçmiş 365 gün); cümle yalnız Bu ay / Geçen ay / 3 ay. Sağ panel her zaman bu ayın kategori dağılımı (soldaki filtreyi izlemez) |
+
+## W5'ten (29.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S39 | Ana sayfa kart borcu sanal kartı iki kez sayabilir | `GetOverview` kart borcunu bütün aktif kredi kartlarının `UsedLimit ?? PeriodDebt` toplamından alıyor, sanal (`altKartTipi=S`) filtresi yok; sanal kart asıl kartın limitini/borcunu paylaşıyorsa çift sayılır. Mock'ta sanal kart yok (hep `A`). Değiştirilmedi; karar: sanal (ve ek, `E`) kartlar toplamdan çıkarılsın mı, bankanın ayrı borç verip vermediği doğrulanmalı |
+| S40 | Kesilmiş ekstrenin taksit dökümü yok | `/installments/schedule` bugünden ileriye bakıyor; ekstre ekranında yalnız "Sıradaki ekstreye girecek taksitler" var. Kesilmiş ekstredeki taksitler için backend'de dönem −1/0 kırılımı gerekir |
+| S41 | Öneri sanal kartları sessizce eliyor | `POST /cards/recommend` sanal kartı `excluded`'a yazmıyor; "Uygun olmayan kartlar" listesinde görünmez. Ek kart (`E`) limit paylaşımı da hesaba katılmıyor |
+| S42 | Ödeme için bankaya bağlantı yok | "Bankanın uygulamasından öde" metni; ÖHVPS ödeme başlatma (ÖBH) kapsam dışı |
+

@@ -142,6 +142,16 @@ export interface SahteBugun {
   dagilim: Map<string, Record<string, unknown>>;
   /** PUT …/category gövdeleri (sıra). */
   duzeltmeler: { kind: string; id: string; categoryId: number; applyToMerchant: boolean }[];
+  /** GET /cards/cycles (CardCycleDto, backend sırasıyla). */
+  kartDongu: Record<string, unknown>[];
+  /** GET /cards/{id}/payment-plan (PaymentPlanDto); yoksa 404. */
+  odemePlani: Map<string, Record<string, unknown>>;
+  /** GET /installments/schedule (InstallmentScheduleDto). */
+  taksitTakvimi: Record<string, unknown>;
+  /** POST /cards/recommend: gövdeden yanıt (CardRecommendationDto); doğrulama uçta. */
+  oneri: (g: { amount: number; date: string | null; installments: number | null }) => Record<string, unknown>;
+  /** Öneri yanıt gecikmesi tutara göre (geç gelen yanıt testi). */
+  oneriGecikmesi: (amount: number) => number;
 }
 
 export interface KategoriDugumu {
@@ -275,6 +285,14 @@ export function bugunVarsayilan(): SahteBugun {
     kategoriler: kategoriAgaci(),
     dagilim: new Map(),
     duzeltmeler: [],
+    kartDongu: [],
+    odemePlani: new Map(),
+    taksitTakvimi: { from: bugun, to: gunSonra(bugun, 90), total: 0, unexplainedCount: 0, months: [], notes: [] },
+    oneri: (g) => ({
+      amount: g.amount, date: g.date ?? bugun, installments: g.installments, recommended: null, alternatives: [], excluded: [],
+      explanation: "Uygun kredi kartı yok: kartlar gecikmede ya da kalan limit yetmiyor.",
+    }),
+    oneriGecikmesi: () => 0,
   };
 }
 
@@ -860,6 +878,28 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         }
         return yaz(r, 202, { queued: k.map((c) => c.id), skipped: [] });
       }
+      case "GET /cards/cycles": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        return yaz(r, 200, durum.bugun.kartDongu);
+      }
+      case "POST /cards/recommend": {
+        if (!kimlik(q)) return yetkisiz(r);
+        // RecommendCardValidator + handler: 0 < tutar ≤ 100.000.000, taksit 1–36, tarih bugün..bugün+365.
+        const gv = g as unknown as { amount: number; date?: string | null; installments?: number | null };
+        if (!(gv.amount > 0) || gv.amount > 100_000_000) return dogrulama(r, "Amount", "'Amount' 0 ile 100.000.000 arasında olmalı.");
+        if (gv.installments != null && (gv.installments < 1 || gv.installments > 36)) return dogrulama(r, "Installments", "'Installments' 1 ile 36 arasında olmalı.");
+        const b = durum.bugun;
+        if (gv.date && (gv.date < b.bugun || gv.date > gunSonra(b.bugun, 365)))
+          return problem(r, 400, "invalid_date", "Harcama tarihi bugün ile bir yıl sonrası arasında olmalı.");
+        await bekle(b.oneriGecikmesi(gv.amount));
+        return yaz(r, 200, b.oneri({ amount: gv.amount, date: gv.date ?? null, installments: gv.installments ?? null }));
+      }
+      case "GET /installments/schedule": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        return yaz(r, 200, durum.bugun.taksitTakvimi);
+      }
       case "GET /categories": {
         if (!kimlik(q)) return yetkisiz(r);
         return yaz(r, 200, durum.bugun.kategoriler);
@@ -907,6 +947,14 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
             durum.bugun.duzeltmeler.push({ kind: tek[1]!, id: tek[2]!, categoryId: gv.categoryId, applyToMerchant: !!gv.applyToMerchant });
             return yaz(r, 200, { updated, ruleId: gv.applyToMerchant ? randomUUID() : null });
           }
+        }
+        const plan = /^\/cards\/([0-9a-z-]+)\/payment-plan$/.exec(salt);
+        if (plan && q.method === "GET") {
+          if (!kimlik(q)) return yetkisiz(r);
+          await bekle(durum.yolGecikmesi.get("/payment-plan") ?? 0);
+          const p = durum.bugun.odemePlani.get(plan[1]!);
+          // Controller: kart kullanıcının değilse gövdesiz 404 (NotFound()).
+          return p ? yaz(r, 200, p) : yaz(r, 404, { status: 404, title: "Not Found" }, "application/problem+json");
         }
         const okundu = /^\/alerts\/([0-9a-z-]+)\/read$/.exec(salt);
         if (okundu && q.method === "PUT") {

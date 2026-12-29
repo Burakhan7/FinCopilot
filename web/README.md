@@ -277,6 +277,67 @@ sabit metin (`categoryReason` ayrıştırılmaz). Kod: `src/lib/hareketler.ts` (
   `updated` > 0, kural `/category-rules`'ta, satırlar yeni kategoride, yıllık dağılımda yeni kategori arttı / eski azaldı / toplam aynı;
   kural silinir, bağlantı kaldırılır. `npm run ekran:gercek -- tests/ekran/hareketler.gercek.spec.ts`.
 
+## Kartlar (W5)
+
+İlke aynı: her tutar bir DTO alanı. Limit, kalan borç, kalan asgari ve "sadece asgari ödenirse" faizi `/cards/cycles`, `POST
+/cards/recommend` ve `/cards/{id}/payment-plan`'da tek kaynaktan (backend `CardStates`). Kod: `src/lib/kartlar.ts` (tutar ayrıştırma,
+yüz ve plan hâlleri, yaklaşık notları), `src/lib/kartIstemcisi.ts`, `src/components/Kartlar/`.
+
+- **Adresler**: `/kartlar`, `/kartlar/{id}` (ekstre ve ödeme seçenekleri; GUID değilse 404, plan 404 → "Bu kart bulunamadı").
+- **Kart yüzü** (kredi kartı, sanal değil): sırayla mavi / lacivert, banka logosu ya da rengi yok. Ana rakam kullanılabilir limit
+  (`availableLimit`, `limitSource=calculated` → "yaklaşık"; null → "Limit bilinmiyor"); doluluk çubuğu yalnız görsel (`aria-hidden`,
+  yüzde yazılmaz). Kalan borç > 0 ise "Kalan borç X" (kısmen ödenmişse "· ekstre Y"). Durum etiketi:
+
+  | Hâl | Koşul | Metin | Renk |
+  |---|---|---|---|
+  | ekstre yok | `hasStatement=false` | Henüz ekstre yok · ilk kesim X | nötr |
+  | gecikme | `overdue` (son ödeme geçti, kalan asgari > 0) | Son ödeme X geçti · asgari ödenmedi | kırmızı |
+  | faiz işliyor | son ödeme geçti, `overdue=false`, kalan borç > 0 | … geçti · kalan borca faiz işliyor | nötr |
+  | yakın | `daysUntilDue` ≤ 3 | Son ödeme X, bugün / yarın / N gün | kırmızı |
+  | uzak | `daysUntilDue` > 3 | Son ödeme X, N gün | nötr |
+  | ödendi | kalan borç 0 | Ödendi · sıradaki son ödeme X (ekstre borcu eksi → "fazla ödeme var") | nötr |
+
+- **Sanal kartlar** ayrı küçük listede ("Sanal" etiketi, tutar yok; limit ve borç asıl kartla ortak). **Banka kartları** (`/cards`,
+  `kartTipi ≠ K`) ayrı küçük listede: ad ve son 4 hane.
+- **Ekstre özetleri** (ekstresi olan her kart): kalan borç, ekstre borcu (farklıysa; eksi → "(fazla ödeme)"), asgari, kalan asgari
+  (farklıysa), "Yeni dönem harcaması (bekleyenler dahil)" = `openPeriodKnown` (eksi olabilir, olduğu gibi). Yaklaşık değerler
+  (`limitSource`, `minPaymentSource`, `remainingDebtSource`, `nextDatesSource`, `parametersApproximate`) kısa açıklamayla.
+- **"Hangi kartla alayım?"** (`POST /cards/recommend`, yalnız kredi kartı varken): tutar Türkçe (6000, 6.000, 6.000,50; "6000.50" belirsiz →
+  "Kuruş için virgül kullan"; eksi/0, > 100.000.000, bozuk biçim istemcide hata, istek yok), taksit tek çekim ya da 2–36, tarih bugün..+1
+  yıl (varsayılan bugün, gövdede `null`). İstek son değişiklikten 400 ms sonra; anahtar istek gövdesi, eski yanıt yenisinin yerine geçmez.
+  Yanıt: kart adı + faizsiz gün, `reason` ve `notes` aynen; tek uygun kartta "Bu kartla alabilirsin" ("en iyi" denmez), birden çokta
+  "Önerilen kart" + "Diğer kartlar"; `excluded` kapalı `<details>`; öneri yoksa `explanation`; 400'de backend başlığı.
+- **Ekstre ekranı**: büyük rakam kalan borç; altında ekstre borcu, asgari, kalan asgari. Gecikmede kırmızı şerit (`role=alert`), son ödeme
+  geçmiş ama asgari ödenmişse nötr "kalan borca faiz işliyor" şeridi. Plan hâlleri:
+
+  | `status` | Başlık | Renk |
+  |---|---|---|
+  | paid | Bu ekstrenin borcu yok | nötr |
+  | full | Tamamını ödeyebilirsin (bir adım `transfer` ise "Aktarımla tamamını ödeyebilirsin") | mavi |
+  | full_after_income | Gelir gelince tamamını ödeyebilirsin + "{payFrom} tarihinden sonra öde." | mavi |
+  | partial | Tamamı yetmiyor (en çok ödenebilir, kalan, tahmini faiz) | kırmızı |
+  | shortfall | Asgari ödeme karşılanamıyor (eksik, tahmini gecikme faizi) | kırmızı |
+  | (ekstre yok) | Henüz ekstre yok | nötr |
+
+  `steps` sırayla aynen (aktarım adımı "Aktarım" etiketli), "Ödemeyi bankanın uygulamasından yaparsın; FinCopilot para göndermez." (düğme
+  yok). Seçenekler (borç > 0): Tamamını öde (faiz yok), Yalnız asgari (`interestIfMinPaid.total` + açıklaması), Hiç ödeme (tutarsız
+  cümle); asgari zaten ödenmişse son ikisi yerine "Asgari ödendi, kalanı sonra" + faiz. KMH ve nakit avans seçenek değil (backend notunda
+  "önerilmez"). "Sıradaki ekstre": yeni dönem harcaması, sıradaki kesim, "Sıradaki ekstreye girecek taksitler (kesim X)" =
+  `/installments/schedule?months=3`'te kartın 0. dönemi (kesilmiş ekstrenin taksit dökümü yok). "Kart hareketleri" → `/hareketler?kart={id}`.
+- **Hata**: her uç kendi bölümünde (cycles → kartlar, `/cards` → banka kartları, öneri, plan, taksitler). Uyarı hedefi:
+  `card_due_insufficient` + `payload.cardId` (GUID) → `/kartlar/{cardId}`.
+- **Yerleşim**: 1024 px üstü iki sütun (solda kartlar + ekstreler, sağda öneri); altında tek sütun kartlar → öneri → ekstreler. Koyu temada
+  lacivert yüz açık çerçeveli. Yüz yazıları beyaz; kontrast ekran testinde ölçülür (≥ 4,5).
+
+### Testler
+
+- Ekran: `kartlar.spec.ts` (yüz hâlleri, 1/2/5 kart, sanal, banka kartı, kart yok, bölüm hataları, öneri: bekleme, geçersiz tutarlar,
+  geç yanıt, diğer/elenen, öneri yok, 400; düzen 1440/390, 360 px taşma, açık/koyu kontrast), `kartlar.ekstre.spec.ts` (plan hâlleri,
+  aktarım başlığı, gecikme/faiz şeridi, seçenekler, fazla ödeme, ekstre yok, taksitler, 404, uyarı hedefi); yardımcılar `kartlar.destek.ts`.
+  Görüntüler `kartlar.goruntu.spec.ts` (`tests/ekran/cikti/kartlar-{liste,ekstre}-{acik,koyu}-{1440,390}.png`).
+- Gerçek backend: `kartlar.gercek.spec.ts` (Deniz, 9002): yüzdeki limit ve kalan borç, özetteki kalan borç ve asgari, öneri kartı ve
+  faizsiz gün, ekstre ekranındaki kalan borç ve plan hâli API ile aynı; bağlantı kaldırılır.
+
 ## API tipleri
 
 Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:

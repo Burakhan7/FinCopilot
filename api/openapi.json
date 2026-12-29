@@ -3653,6 +3653,8 @@
           "bankName",
           "cardName",
           "sonNo",
+          "isVirtual",
+          "hasStatement",
           "statementDate",
           "dueDate",
           "periodDebt",
@@ -3661,16 +3663,20 @@
           "creditLimit",
           "usedLimit",
           "availableLimit",
+          "limitSource",
           "nextStatementDate",
           "nextDueDate",
           "upcomingDueDate",
           "daysUntilDue",
+          "overdue",
           "interestIfMinPaid",
           "parametersApproximate",
           "nextDatesSource",
           "remainingDebt",
+          "remainingDebtSource",
           "remainingMinPayment",
           "remainingMinPaymentSource",
+          "openPeriodKnown",
           "explanation"
         ],
         "type": "object",
@@ -3691,24 +3697,45 @@
               "string"
             ]
           },
+          "isVirtual": {
+            "type": "boolean"
+          },
+          "hasStatement": {
+            "type": "boolean"
+          },
           "statementDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "dueDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "periodDebt": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "minPayment": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "minPaymentSource": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "creditLimit": {
             "type": [
@@ -3731,41 +3758,85 @@
             ],
             "format": "double"
           },
+          "limitSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "nextStatementDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "nextDueDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "upcomingDueDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "daysUntilDue": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
+          "overdue": {
+            "type": "boolean"
+          },
           "interestIfMinPaid": {
-            "$ref": "#/components/schemas/InterestEstimateDto"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterestEstimateDto"
+              }
+            ]
           },
           "parametersApproximate": {
             "type": "boolean"
           },
           "nextDatesSource": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "remainingDebt": {
             "type": "number",
             "format": "double"
+          },
+          "remainingDebtSource": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "remainingMinPayment": {
             "type": "number",
             "format": "double"
           },
           "remainingMinPaymentSource": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openPeriodKnown": {
+            "type": "number",
+            "format": "double"
           },
           "explanation": {
             "type": "string"
@@ -5583,7 +5654,9 @@
           "lateInterest",
           "safetyBuffer",
           "notes",
-          "explanation"
+          "explanation",
+          "nextStatementDate",
+          "openPeriodKnown"
         ],
         "type": "object",
         "properties": {
@@ -5715,6 +5788,17 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "nextStatementDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "openPeriodKnown": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

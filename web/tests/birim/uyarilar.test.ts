@@ -105,11 +105,21 @@ describe("payload okuma (Alerts.cs biçimleri)", () => {
     expect(nedenMetni({ type: "negative_forecast", subtype: "total" })).toMatch(/7 günde/);
   });
 
-  it("hedef: şimdilik hepsi Uyarılar'daki uyarının kendisi", () => {
+  it("hedef: plan ve KMH ekranları gelene kadar Uyarılar'daki uyarının kendisi", () => {
     const h = uyariHedefi({ id: "abc", type: "kmh_in_use", severity: "warning" });
     expect(h).toEqual({ href: "/uyarilar#uyari-abc", etiket: "Çözümü gör" });
     expect(buEkranda(h)).toBe(true);
     expect(uyariHedefi({ id: "x", type: "consent_expiring", severity: "warning" }).etiket).toBe("Ayrıntıyı gör");
+  });
+
+  it("hedef: kart son ödemesi payload'daki karta (ödeme planı); cardId yoksa ya da bozuksa Uyarılar", () => {
+    const kart = "0b9f6c1e-2d3a-4c5b-8e7f-1a2b3c4d5e6f";
+    const h = uyariHedefi({ id: "a", type: "card_due_insufficient", severity: "critical", payload: { cardId: kart } });
+    expect(h).toEqual({ href: `/kartlar/${kart}`, etiket: "Çözümü gör" });
+    expect(buEkranda(h)).toBe(false);
+    expect(uyariHedefi({ id: "a", type: "card_due_insufficient", severity: "critical", payload: {} }).href).toBe("/uyarilar#uyari-a");
+    expect(uyariHedefi({ id: "a", type: "card_due_insufficient", severity: "critical", payload: { cardId: "../x" } }).href).toBe("/uyarilar#uyari-a");
+    expect(uyariHedefi({ id: "a", type: "card_due_insufficient", severity: "critical" }).href).toBe("/uyarilar#uyari-a");
   });
 });
 

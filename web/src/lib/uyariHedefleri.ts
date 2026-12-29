@@ -1,9 +1,10 @@
+import { guidMi } from "./hareketler";
 import type { Uyari } from "./uyarilar";
 
 /**
  * Uyarının "Çözümü gör" düğmesinin hedefi. Tek dosya: hedef ekranlar geldikçe yalnız burası değişir.
- *  - W5 Plan: negative_forecast, kmh_in_use (önleyici aktarım, KMH kurtarma)
- *  - W6 Kartlar: card_due_insufficient (ödeme planı)
+ *  - W5 Kartlar ✅: card_due_insufficient → /kartlar/{cardId} (ödeme planı); payload'da cardId yoksa bu ekran
+ *  - W6 Plan: negative_forecast, kmh_in_use (önleyici aktarım, KMH kurtarma)
  *  - W7 Takvim: subscription_price_increase, salary_missing
  *  - W8 Hesap: consent_expiring (bağlantı yenileme)
  * O ekranlar boşken hepsi Uyarılar ekranındaki uyarının kendisine gider; adımlar orada açık.
@@ -15,10 +16,13 @@ export interface UyariHedefi {
 
 export const uyariCapasi = (id: string) => `uyari-${id}`;
 
-export function uyariHedefi(u: Pick<Uyari, "id" | "type" | "severity">): UyariHedefi {
+export function uyariHedefi(u: Pick<Uyari, "id" | "type" | "severity"> & { payload?: unknown }): UyariHedefi {
   const burada = `/uyarilar#${uyariCapasi(u.id)}`;
   switch (u.type) {
-    case "card_due_insufficient":
+    case "card_due_insufficient": {
+      const kart = u.payload && typeof u.payload === "object" ? (u.payload as Record<string, unknown>).cardId : undefined;
+      return { href: typeof kart === "string" && guidMi(kart) ? `/kartlar/${kart}` : burada, etiket: "Çözümü gör" };
+    }
     case "negative_forecast":
     case "kmh_in_use":
       return { href: burada, etiket: "Çözümü gör" };
