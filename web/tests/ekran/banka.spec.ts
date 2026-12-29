@@ -119,6 +119,9 @@ test.describe("akış", () => {
 
     a.banka.ilkYuklemeBitir(c.id);
     await expect(page.getByRole("heading", { name: "Hareketlerin geldi" })).toBeVisible();
+    // Örnek sayaç yalnız eşitleme sürerken ("kategoriler hazırlanıyor" bitince yanlış olur).
+    await expect(page.locator("[data-yakinda]")).toHaveCount(0);
+    await expect(page.getByText(/hareket, kategoriler hazırlanıyor/)).toHaveCount(0);
     await expect(page.getByText("2 hesap ve 1 kart")).toBeVisible();
     await expect(page.getByText("Maaş günün ve düzenli ödemeler aranıyor")).toBeVisible();
     await duzenliHazirla();
@@ -145,6 +148,52 @@ test.describe("akış", () => {
     expect(a.istekler.filter((i) => i.yol.endsWith("/callback")).length).toBe(1);
     const yetKod = (c.banka as { yetKod: string }).yetKod;
     await denetle([c.rizaNo, yetKod, c.id]);
+  });
+
+  test("ikinci banka: düzenli ödemeler başka bankadan doluyken arama sürer, sayılar yeni bankanınkiyle güncellenir", async ({ page }) => {
+    await tcknKayitli();
+    await apiIleGiris(page.request);
+    const a = await arkaUc();
+    await duzenliHazirla(); // ilk bankadan: maaş + 2 düzenli ödeme
+    await listedenBagla(page, "9002");
+    await page.waitForURL(/\/banka\/onay$/);
+    const c = a.banka.sonRiza()!;
+    a.banka.bankadaOnayla(c.id);
+    await page.waitForURL(/\/banka\/esitleme\/9002$/);
+    a.banka.ilkYuklemeBitir(c.id);
+    await expect(page.getByText("2 düzenli ödeme")).toBeVisible();
+    await expect(page.getByText("Bu bankadaki düzenli ödemeler de aranıyor; sayılar güncellenebilir")).toBeVisible();
+    // Yeni bankanın kategorizasyonu bitti: bir düzenli ödeme daha.
+    const okuma = () => a.istekler.filter((i) => i.yol === "/recurring").length;
+    const once = okuma();
+    a.banka.veri.recurring = [
+      ...a.banka.veri.recurring,
+      { type: "bill", direction: "A", dayOfMonth: 5, status: "suggested", activity: "active", nextExpectedDate: null },
+    ];
+    await expect(page.getByText("3 düzenli ödeme")).toBeVisible({ timeout: 15_000 });
+    // Arama süresince tazelenmeye devam eder (ilk bankada olduğu gibi ilk dolu yanıtta durmaz).
+    await expect.poll(okuma, { timeout: 15_000 }).toBeGreaterThan(once + 1);
+    await expect(page.getByText("Bu bankadaki düzenli ödemeler de aranıyor; sayılar güncellenebilir")).toBeVisible();
+  });
+
+  test("ilk banka: düzenli ödeme bulununca tazeleme durur, 'de aranıyor' satırı yok", async ({ page }) => {
+    await tcknKayitli();
+    await apiIleGiris(page.request);
+    const a = await arkaUc();
+    await listedenBagla(page, "9001");
+    await page.waitForURL(/\/banka\/onay$/);
+    const c = a.banka.sonRiza()!;
+    a.banka.bankadaOnayla(c.id);
+    await page.waitForURL(/\/banka\/esitleme\/9001$/);
+    a.banka.ilkYuklemeBitir(c.id);
+    await expect(page.getByText("Maaş günün ve düzenli ödemeler aranıyor")).toBeVisible();
+    await duzenliHazirla();
+    await expect(page.getByText("2 düzenli ödeme")).toBeVisible({ timeout: 15_000 });
+    const okuma = () => a.istekler.filter((i) => i.yol === "/recurring").length;
+    const sonra = okuma();
+    await page.waitForTimeout(6_000);
+    expect(okuma()).toBe(sonra);
+    await expect(page.getByText(/de aranıyor/)).toHaveCount(0);
   });
 
   test("yeniden bağlama: aynı bankanın önceki (kapanmış, eşitlenmiş) bağlantısı eşitleme ekranında görünmez", async ({ page }) => {
@@ -376,10 +425,44 @@ test.describe("bankadan dönüş", () => {
     await expect(page.getByText("Bankadan dönüş doğrulanamadı.")).toBeVisible();
     await page.getByRole("link", { name: "Yeniden başlat" }).click();
 
+    // Bankanın hatası (bank_error), bağlantı hâlâ bekliyor: dönüş durur, "Tekrar dene"; banka düzelince bağlanır.
     a.banka.yetKodOmruMs = -1;
     await page.locator('[data-banka="9003"]').getByRole("button", { name: "Baştan başla" }).click();
     await bankada(page, "Onayla");
-    await expect(page.getByText(/Banka isteği reddetti \(kod TR\.OHVPS\.Resource\.InvalidFormat\)/)).toBeVisible();
+    await expect(page.getByText(/Banka onayı şu an tamamlayamadı \(kod TR\.OHVPS\.Resource\.InvalidFormat\)/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Baştan başla" })).toBeVisible();
+    const c = a.banka.sonRiza()!;
+    expect(c.rizaDrm).toBe("B");
+    (c.banka as { bitis: number }).bitis = Date.now() + 60_000;
+    await page.getByRole("button", { name: "Tekrar dene" }).click();
+    await page.waitForURL(/\/banka\/esitleme\/9003$/);
+    expect(a.istekler.filter((i) => i.yol === `/consents/${c.id}/callback`).length).toBe(2);
+  });
+
+  test("banka base64 kod döndürür (kodlanmamış +, /, =) ve tanımadığımız alanlar ekler: kod bozulmadan bağlanır", async ({ page }) => {
+    const denetle = sizintiIzle(page);
+    await tcknKayitli();
+    await apiIleGiris(page.request);
+    const a = await arkaUc();
+    a.banka.hamBase64Donus = true;
+    await listedenBagla(page, "9003");
+    await page.waitForURL(/sahte-banka/);
+    const c = a.banka.sonRiza()!;
+    const drmKod = c.drmKod!;
+    expect(drmKod).toMatch(/^Dr\+\/.*=$/);
+    const donusler: string[] = [];
+    page.on("request", (q) => q.url().includes("/gkd-donus?") && donusler.push(q.url()));
+    await bankada(page, "Onayla");
+    await page.waitForURL(/\/banka\/esitleme\/9003$/);
+    // Banka adresi gerçekten kodlanmamış + ve fazladan alanlarla döndürdü; callback'e giden kod aynı (sahte backend birebir karşılaştırır).
+    expect(donusler).toHaveLength(1);
+    // "+" kodlanmamış (URLSearchParams bunu boşluk okurdu), "/" ve "=" yüzde kodlu.
+    expect(donusler[0]).toMatch(/[?&]drmKod=Dr\+%2F/);
+    expect(donusler[0]).toContain("islemTarihi=");
+    expect(a.istekler.filter((i) => i.yol.endsWith("/callback")).length).toBe(1);
+    // Callback'e giden kod bankanınkiyle aynıydı: drmKod harcandı, bağlantı K.
+    expect([c.drmKod, c.rizaDrm]).toEqual([null, "K"]);
+    await denetle([drmKod.slice(4, 20), (c.banka as { yetKod: string }).yetKod.slice(4, 20)]);
   });
 
   test("bekleyen bağlantı yokken dönüş adresi: açıklama + yeniden başlat", async ({ page }) => {
@@ -414,6 +497,65 @@ test.describe("banka listesi ve hata kodları", () => {
     await expect(page.locator('[data-banka="9003"]').getByRole("button", { name: "Bağla" })).toBeVisible();
     await page.locator('[data-banka="9002"]').getByRole("button", { name: "Devam et" }).click();
     await page.waitForURL(/\/banka\/onay$/);
+  });
+
+  test("390 px: tek düğme ve etiket satırın sağında (adın altında değil); iki düğme alta geçer, taşma yok", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tcknKayitli();
+    await apiIleGiris(page.request);
+    const a = await arkaUc();
+    await listedenBagla(page, "9001");
+    await page.waitForURL(/\/banka\/onay$/);
+    a.banka.bankadaOnayla(a.banka.sonRiza()!.id);
+    await page.waitForURL(/\/banka\/esitleme/);
+    await listedenBagla(page, "9002");
+    await page.waitForURL(/\/banka\/onay$/);
+    await page.goto("/banka");
+    const kutu = async (satir: string, l: (s: ReturnType<Page["locator"]>) => ReturnType<Page["locator"]>) => {
+      const b = await l(page.locator(`[data-banka="${satir}"]`)).boundingBox();
+      expect(b).not.toBeNull();
+      return b!;
+    };
+    for (const [satir, ad, eylem] of [
+      ["9003", "Marmara Bank", (s: ReturnType<Page["locator"]>) => s.getByRole("button", { name: "Bağla" })],
+      ["9001", "Anadolu Bank", (s: ReturnType<Page["locator"]>) => s.getByText("Bağlı", { exact: true })],
+    ] as const) {
+      const adK = await kutu(satir, (s) => s.getByText(ad, { exact: true }));
+      const durumK = await kutu(satir, (s) => s.locator("span").nth(2));
+      const e = await kutu(satir, eylem);
+      expect(e.x, `${satir}: eylem adın sağında`).toBeGreaterThanOrEqual(adK.x + 120);
+      expect(e.y, `${satir}: eylem adın altında değil`).toBeLessThan(durumK.y + durumK.height);
+      expect(e.x + e.width).toBeLessThanOrEqual(390);
+    }
+    const ad2 = await kutu("9002", (s) => s.getByText("Ege Bank", { exact: true }));
+    const devam = await kutu("9002", (s) => s.getByRole("button", { name: "Devam et" }));
+    const bastan = await kutu("9002", (s) => s.getByRole("button", { name: "Baştan başla" }));
+    expect(devam.y).toBeGreaterThan(ad2.y + ad2.height);
+    expect(Math.max(devam.x + devam.width, bastan.x + bastan.width)).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("390 px: Yakında etiketi örnek yazının üstüne binmez, alta geçer; yazı taşmaz", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tcknKayitli();
+    await apiIleGiris(page.request);
+    const a = await arkaUc();
+    await listedenBagla(page, "9001");
+    await page.waitForURL(/\/banka\/onay$/);
+    a.banka.bankadaOnayla(a.banka.sonRiza()!.id);
+    await page.waitForURL(/\/banka\/esitleme\/9001$/);
+    const y = page.locator("[data-yakinda]");
+    const yazi = (await y.locator("p").boundingBox())!;
+    const etiket = (await y.getByText("Yakında", { exact: true }).boundingBox())!;
+    const aciklama = (await y.getByText("Hareket sayacı yakında").boundingBox())!;
+    const ust = (p: typeof yazi, q: typeof yazi) =>
+      p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height;
+    expect(ust(yazi, etiket)).toBe(false);
+    expect(ust(yazi, aciklama)).toBe(false);
+    expect(etiket.y).toBeGreaterThanOrEqual(yazi.y + yazi.height - 1);
+    const kap = (await y.boundingBox())!;
+    for (const b of [yazi, etiket, aciklama]) expect(b.x + b.width).toBeLessThanOrEqual(kap.x + kap.width + 0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   for (const [kod, durum, metin] of [
@@ -470,7 +612,6 @@ test.describe("ekran görüntüleri (1440 ve 390 px, açık/koyu)", () => {
         await tcknKayitli();
         await apiIleGiris(page.request);
         await veriHazirla();
-        await duzenliHazirla();
         const a = await arkaUc();
         await context.addCookies([{ name: "fc_tema", value: tema, url: KOKEN }]);
         await page.setViewportSize({ width: g, height: g === 390 ? 844 : 900 });
@@ -495,7 +636,12 @@ test.describe("ekran görüntüleri (1440 ve 390 px, açık/koyu)", () => {
         await cek("03-onay");
         a.banka.bankadaOnayla(a.banka.sonRiza()!.id);
         await page.waitForURL(/\/banka\/esitleme/);
+        await expect(page.locator("[data-yakinda]")).toBeVisible();
+        await cek("04-esitleme-suruyor");
+        // İlk banka: düzenli kalemler kategorizasyondan sonra gelir.
         a.banka.ilkYuklemeBitir(a.banka.sonRiza()!.id);
+        await expect(page.getByText("2 hesap ve 1 kart")).toBeVisible();
+        await duzenliHazirla();
         await expect(page.getByText("Maaş günün: her ayın 15'i")).toBeVisible({ timeout: 15_000 });
         await cek("04-esitleme");
         expect(hidrasyon).toEqual([]);

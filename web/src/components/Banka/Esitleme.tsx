@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { type RecurringItemDto, bankaBaglantilari } from "@/lib/banka";
 import { oku } from "@/lib/bankaIstemcisi";
+import { sayi } from "@/lib/bicim";
+import { GOSTERMELIK } from "@/lib/gostermelik";
 import { DugmeBag } from "../Dugme";
 import { GirisCercevesi, GirisMesaji } from "../Giris/GirisCercevesi";
 import g from "../Giris/Giris.module.css";
@@ -29,7 +31,10 @@ function sayiMetni(hesap: number, kart: number): string {
 /**
  * İlk eşitleme: bankanın en yeni bağlantısının lastSync'i (GET /consents 3 sn'de bir). Bitince bulunanlar gerçek
  * veriden: hesap/kart sayısı, maaş günü ve düzenli ödeme sayısı (/recurring; kategorizasyon işi senkrondan sonra
- * çalıştığı için 5 sn'de bir en çok 2 dk aranır, sonra "Plan ekranında görünecek"). Kullanıcı beklemeden Bugün'e geçebilir.
+ * çalıştığı için 5 sn'de bir en çok 2 dk aranır, sonra "Plan ekranında görünecek"). Düzenli kalemler kullanıcı
+ * düzeyinde ve backend bu bankanın kategorizasyonunun bittiğini söylemiyor: liste ekran açılırken (ilk yükleme sürerken,
+ * bu bankanın kalemleri henüz yokken) okunur; zaten doluysa (başka bankadan) dolu olması bulundu sayılmaz, arama
+ * süresince tazelenir, sayılar güncellenir. Kullanıcı beklemeden Bugün'e geçebilir.
  */
 export function Esitleme({ hhsKod }: { hhsKod: string }) {
   const rizalar = useQuery({
@@ -56,14 +61,27 @@ export function Esitleme({ hhsKod }: { hhsKod: string }) {
 
   // Düzenli kalemler: bitince aranır; bulunana ya da süre dolana kadar.
   const [aramaBitti, setAramaBitti] = useState(false);
+  // Ekran açılırken liste doluydu mu (başka bankadan ya da önceki bağlantıdan): o zaman dolu olması "bulundu" demek değil.
+  const [oncedenDolu, setOncedenDolu] = useState<boolean | null>(null);
   const baslangic = useRef<number | null>(null);
   const duzenli = useQuery({
     queryKey: ["recurring"],
-    queryFn: () => oku("/recurring"),
-    enabled: bitti,
+    queryFn: async () => {
+      const d = await oku("/recurring");
+      setOncedenDolu((v) => v ?? d.length > 0);
+      return d;
+    },
     staleTime: 0,
-    refetchInterval: (q) => (aramaBitti || (q.state.data?.length ?? 0) > 0 ? false : DUZENLI_ARALIK_MS),
+    // Önbellekteki (başka ekrandan kalan) liste karar vermez: ilk taze okuma beklenir.
+    refetchOnMount: "always",
+    refetchInterval: (q) =>
+      !bitti || aramaBitti || (oncedenDolu === false && (q.state.data?.length ?? 0) > 0) ? false : DUZENLI_ARALIK_MS,
   });
+  // Eşitleme bitince hemen ara (sonra 5 sn'de bir).
+  const { refetch: duzenliOku } = duzenli;
+  useEffect(() => {
+    if (bitti) void duzenliOku();
+  }, [bitti, duzenliOku]);
   useEffect(() => {
     if (!bitti || aramaBitti) return;
     baslangic.current ??= performance.now();
@@ -73,8 +91,9 @@ export function Esitleme({ hhsKod }: { hhsKod: string }) {
   }, [bitti, aramaBitti]);
 
   const bankaAdi = riza?.bankName ?? "Bankan";
-  const kalemler = duzenli.data ?? [];
+  const kalemler = (duzenli.isFetchedAfterMount ? duzenli.data : undefined) ?? [];
   const bulundu = kalemler.length > 0;
+  const guncelleniyor = bulundu && oncedenDolu === true && !aramaBitti;
   const gun = maasGunu(kalemler);
   const odeme = kalemler.filter((k) => k.direction === "A" && k.status !== "rejected" && k.activity !== "inactive").length;
   const araniyor = bitti && !bulundu && !aramaBitti;
@@ -117,9 +136,16 @@ export function Esitleme({ hhsKod }: { hhsKod: string }) {
           >
             <i />
           </div>
-          <Yakinda aciklama="Hareket sayacı yakında" satirIci>
-            <p className={s.kucuk}>1.284 / 2.070 hareket, kategoriler hazırlanıyor</p>
-          </Yakinda>
+          {/* Örnek sayaç (S2) yalnız eşitleme sürerken; bitince "hazırlanıyor" yanlış olur. */}
+          {!bitti && (
+            <div className={s.sayac}>
+              <Yakinda aciklama="Hareket sayacı yakında" satirIci>
+                <p className={s.sayacYazi}>
+                  {sayi(GOSTERMELIK.hareketSayaci.islenen)} / {sayi(GOSTERMELIK.hareketSayaci.toplam)} hareket, kategoriler hazırlanıyor
+                </p>
+              </Yakinda>
+            </div>
+          )}
         </>
       )}
       <section className={s.panel} aria-labelledby="bulunan-baslik" aria-live="polite">
@@ -165,6 +191,12 @@ export function Esitleme({ hhsKod }: { hhsKod: string }) {
                   <Ikon ad="tamam" />
                   <span>{odeme > 0 ? `${odeme} düzenli ödeme` : "Düzenli ödeme bulunamadı"}</span>
                 </div>
+                {guncelleniyor && (
+                  <div className={s.madde}>
+                    <Ikon ad="saat" />
+                    <span className={s.ikincil}>Bu bankadaki düzenli ödemeler de aranıyor; sayılar güncellenebilir</span>
+                  </div>
+                )}
               </>
             ) : (
               <div className={s.madde}>

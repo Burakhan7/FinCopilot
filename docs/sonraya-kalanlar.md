@@ -65,3 +65,4 @@ Karar verilecekler:
 | S24 | KMH: izin yenilenince (yeni rıza) hesap satırları yeniden oluşuyor; KMH hesabı eski satırları görmüyor | W8 yenilemede satırlar yeniden kullanılırsa KMH'nin veri başlangıcı tüm rızaların senkron pencerelerinden hesaplanmalı (bugün hesabın kendi pencerelerinden) |
 | S25 | BFF'nin banka dönüşü tek uçuşu süreç belleğinde | S20 ile aynı: çok örnekte paylaşılan depo; olmazsa ikinci callback `consent_not_pending` alır, sonuç yine doğru |
 | S26 | Gerçek banka testinin "Deniz Arslan Test" kullanıcısı dev DB'de kalıyor (bağlantıları test sonunda kaldırılıyor) | S17 ile birlikte: hesap silme ucu gelince |
+| S27 | Bankanın kategorizasyonu bitti mi bilinmiyor (`enrichment_runs` API'de yok, düzenli kalemde banka/hesap bağı yok) | İkinci banka bağlanırken eşitleme ekranı düzenli ödemeleri 2 dk boyunca tazeler, sayılar güncellenir. Backend `ConsentDto.lastSync`'e kategorizasyon durumu (ya da `/recurring`'e hesap) eklerse ekran tam bitişi bekler |

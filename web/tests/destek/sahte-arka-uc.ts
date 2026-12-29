@@ -56,6 +56,8 @@ interface Bilet {
 
 const ozet = (t: string) => createHash("sha256").update(t).digest("hex");
 const rastgele = (on: string) => `${on}${randomBytes(24).toString("base64url")}`;
+/** Standart base64 (`+`, `/`, `=` hep bulunsun diye önek ve dolgu). */
+const base64Kod = (on: string) => `${on}${randomBytes(22).toString("base64")}`;
 
 export interface Zorla {
   durum: number;
@@ -94,6 +96,11 @@ export interface SahteBanka {
   izinliDonusler: string[];
   /** Bankanın yetKod ömrü (Mock: 5 dk). */
   yetKodOmruMs: number;
+  /**
+   * Banka base64 kod üretir (`+`, `/`, `=`) ve dönüş adresini kendisi yazar: sorguda `+` kodlanmadan, önde ve arada
+   * tanımadığımız alanlarla (bankanın fazladan eklediği alanlar).
+   */
+  hamBase64Donus: boolean;
   /** /accounts, /cards, /recurring (oturumdaki kullanıcıdan bağımsız). */
   veri: { accounts: unknown[]; cards: unknown[]; recurring: unknown[] };
   /** Banka uygulamasında onay (ayrık): sonraki GET /consents/{id} bağlar. */
@@ -284,10 +291,12 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     rizalar: new Map(),
     izinliDonusler: IZINLI_DONUSLER(),
     yetKodOmruMs: 5 * 60_000,
+    hamBase64Donus: false,
     veri: { accounts: [], cards: [], recurring: [] },
     bankadaOnayla(id) {
       const c = banka.rizalar.get(id)!;
-      c.banka = { karar: "onay", yetKod: rastgele("yk-"), bitis: Date.now() + banka.yetKodOmruMs };
+      const yetKod = banka.hamBase64Donus ? base64Kod("Yk+/") : rastgele("yk-");
+      c.banka = { karar: "onay", yetKod, bitis: Date.now() + banka.yetKodOmruMs };
       sirlar.add(c.banka.yetKod);
     },
     bankadaReddet(id, kod = "13") {
@@ -352,6 +361,7 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
       banka.rizalar.clear();
       banka.izinliDonusler = IZINLI_DONUSLER();
       banka.yetKodOmruMs = 5 * 60_000;
+      banka.hamBase64Donus = false;
       banka.veri = { accounts: [], cards: [], recurring: [] };
     },
     kapat: () => new Promise((r) => sunucu.close(() => r())),
@@ -571,7 +581,7 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
           redirectUri: g.redirectUri ?? "fincopilot://gkd-donus",
           rizaDrm: "B",
           rizaIptDtyKod: null,
-          drmKod: yontem === "Y" ? randomBytes(24).toString("base64url") : null,
+          drmKod: yontem === "Y" ? (banka.hamBase64Donus ? base64Kod("Dr+/") : randomBytes(24).toString("base64url")) : null,
           createdAt: simdi,
           updatedAt: simdi,
           erisimIzniSonTrh: null,
@@ -583,7 +593,7 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         return yaz(r, 201, {
           consentId: c.id,
           gkdYontem: yontem,
-          gkdUrl: yontem === "Y" ? `${durum.adres}/sahte-banka/gkd/${c.rizaNo}?drmKod=${c.drmKod}` : null,
+          gkdUrl: yontem === "Y" ? `${durum.adres}/sahte-banka/gkd/${c.rizaNo}?drmKod=${encodeURIComponent(c.drmKod!)}` : null,
         });
       }
       case "GET /accounts":
@@ -653,7 +663,11 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
             u.searchParams.set("rizaDrm", "I");
             u.searchParams.set("rizaIptDtyKod", kod);
           }
-          r.writeHead(303, { location: u.href });
+          if (banka.hamBase64Donus) {
+            // Bankanın kendi yazdığı adres: + kodlanmamış, tanımadığımız alanlar önde ve arada.
+            const ham = [...u.searchParams].map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2B/g, "+")}`);
+            r.writeHead(303, { location: `${u.origin}${u.pathname}?islemTarihi=20261229&${ham[0]}&kanal=web&${ham.slice(1).join("&")}` });
+          } else r.writeHead(303, { location: u.href });
           r.end();
           return;
         }

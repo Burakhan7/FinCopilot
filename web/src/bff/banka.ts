@@ -89,13 +89,14 @@ export function bankaHali(c: CerezOkuyucu, a: Ayarlar) {
 }
 
 /**
- * Bankanın dönüş parametreleri: yalnız bu adlar, her biri karakter ve uzunluk sınırıyla (backend'in sınırları: rizaNo
- * 64, drmKod 128, yetKod 256). rizaDrm/rizaIptDtyKod (bankada vazgeçildi) saklanmaz: durum backend'den okunur.
+ * Bankanın dönüş parametreleri: tanınan adlar, her biri karakter ve uzunluk sınırıyla (backend'in sınırları: rizaNo
+ * 64, drmKod 128, yetKod 256). Kodlar base64 olabilir (`+`, `/`, `=`). rizaDrm/rizaIptDtyKod (bankada vazgeçildi)
+ * saklanmaz: durum backend'den okunur.
  */
 const ALANLAR: Record<string, { en: number; desen: RegExp }> = {
   rizaNo: { en: 64, desen: /^[A-Za-z0-9._-]+$/ },
-  drmKod: { en: 128, desen: /^[A-Za-z0-9._~-]+$/ },
-  yetKod: { en: 256, desen: /^[A-Za-z0-9._~-]+$/ },
+  drmKod: { en: 128, desen: /^[A-Za-z0-9._~+/=-]+$/ },
+  yetKod: { en: 256, desen: /^[A-Za-z0-9._~+/=-]+$/ },
   rizaDrm: { en: 1, desen: /^[BYKSI]$/ },
   rizaIptDtyKod: { en: 2, desen: /^[0-9]{2}$/ },
 };
@@ -104,9 +105,35 @@ const SORGU_EN_COK = 1024;
 export type YakalamaSonucu = "yazildi" | "riza-yok" | "bekleyen-var" | "gecersiz";
 
 /**
+ * Sorgu metni → ad/değer çiftleri. `URLSearchParams` `+`'yı boşluğa çevirir (form kodlaması); bankanın kodlamadığı
+ * base64 `+`'sı kaybolurdu. Burada yalnız yüzde kodları çözülür, `+` olduğu gibi kalır (`%2B` de `+`). Çözülemeyen
+ * yüzde kodlu değer null.
+ */
+export function sorguCiftleri(search: string): [string, string | null][] {
+  const q = search.startsWith("?") ? search.slice(1) : search;
+  if (!q) return [];
+  const coz1 = (s: string) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return null;
+    }
+  };
+  return q
+    .split("&")
+    .filter(Boolean)
+    .map((parca): [string, string | null] => {
+      const i = parca.indexOf("=");
+      const ad = coz1(i < 0 ? parca : parca.slice(0, i)) ?? "";
+      return [ad, i < 0 ? "" : coz1(parca.slice(i + 1))];
+    });
+}
+
+/**
  * /gkd-donus?… (proxy): parametreler yalnız bekleyen bağlantı varken ve bekleyen başka dönüş yokken çereze yazılır.
- * Rastgele bir bağlantı geçerli bir dönüşün üstüne yazamaz; bilinmeyen ad, tekrarlanan ad, uzun ya da biçimsiz değer
- * olan dönüş hiç yazılmaz. Her durumda parametresiz adrese yönlendirilir.
+ * Rastgele bir bağlantı geçerli bir dönüşün üstüne yazamaz. Tanınmayan adlar yok sayılır (banka fazladan alan eklerse
+ * tek kullanımlık kod kaybolmasın); tanınan bir ad tekrarlanırsa, uzun ya da biçimsizse dönüş hiç yazılmaz. Her durumda
+ * parametresiz adrese yönlendirilir.
  */
 export function donusuYakala(
   url: URL,
@@ -117,13 +144,11 @@ export function donusuYakala(
   if (!rizaCoz(c.get(CEREZ.riza)?.value, a, simdi)) return { sonuc: "riza-yok" };
   if (donusCoz(c.get(CEREZ.gkd)?.value, a, simdi)) return { sonuc: "bekleyen-var" };
   if (url.search.length > SORGU_EN_COK) return { sonuc: "gecersiz" };
-  const p = url.searchParams;
   const degerler: Record<string, string> = {};
-  for (const ad of new Set(p.keys())) {
-    const kural = ALANLAR[ad];
-    const hepsi = p.getAll(ad);
-    if (!kural || hepsi.length !== 1) return { sonuc: "gecersiz" };
-    const v = hepsi[0]!;
+  for (const [ad, v] of sorguCiftleri(url.search)) {
+    const kural = Object.hasOwn(ALANLAR, ad) ? ALANLAR[ad] : undefined;
+    if (!kural) continue;
+    if (Object.hasOwn(degerler, ad) || v === null) return { sonuc: "gecersiz" };
     if (v.length > kural.en || !kural.desen.test(v)) return { sonuc: "gecersiz" };
     degerler[ad] = v;
   }
@@ -317,11 +342,20 @@ export async function bankaIslemi(istek: Request): Promise<Response> {
     if (dto && SON_DURUMLAR.has(dto.rizaDrm)) c.sil(CEREZ.riza);
     return o.yanit(r);
   }
+  if (kod === "bank_error") {
+    // Banka callback'i reddetti; geçici olabilir (drmKod backend'de harcanmadı). Gerçek durum okunur: kapandıysa (I/S)
+    // nedeni, bağlandıysa (K) eşitleme; hâlâ bekliyorsa ya da durum okunamazsa dönüş çerezi kalır, "Tekrar dene".
+    const d = await durumOku();
+    const dto = consentOku(d);
+    const bitti = (dto && SON_DURUMLAR.has(dto.rizaDrm)) || (d.durum === 404 && kodu(d.govde) === "consent_not_found");
+    if (bitti || o.oturumKapandi || d.durum === 401) return o.yanit(d);
+    return o.yanit(r);
+  }
   if (kod === "consent_not_found") {
     c.sil(CEREZ.riza);
     c.sil(CEREZ.gkd);
-  } else if (r.durum === 400 || kod === "bank_error") {
-    // drmKod uyuşmadı, biçim hatası ya da banka kodu reddetti (süresi geçmiş yetKod): aynı dönüş bir daha denenmez.
+  } else if (r.durum === 400) {
+    // drmKod uyuşmadı ya da biçim hatası: aynı dönüş bir daha denenmez.
     c.sil(CEREZ.gkd);
   }
   // Ağ hatası, 5xx, oturum bitti ya da kilit: dönüş durur (girişten / PIN'den sonra yeniden denenir).

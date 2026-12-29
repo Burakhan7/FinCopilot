@@ -71,6 +71,17 @@ describe("bankadan dönüş (proxy, next start)", () => {
     for (const kod of kodlar) expect(s.cikti()).not.toContain(kod);
   });
 
+  it("base64 kod, kodlanmamış + ve tanımadığımız alanlar: üretim derlemesinde de kod bozulmadan callback'e", async () => {
+    arka.banka.hamBase64Donus = true;
+    const k = new Kavanoz();
+    const { sorgu } = await bankadanDon(k);
+    expect(sorgu).toMatch(/^\?islemTarihi=.*[?&]drmKod=Dr\+%2F/);
+    const r = await s.istek(k, `/gkd-donus${sorgu}`);
+    expect([r.status, yer(r), k.cerezler.has("fc_gkd")]).toEqual([303, "/gkd-donus", true]);
+    const d = await s.istek(k, "/api/banka/donus", { yontem: "POST", govde: {} });
+    expect(((await d.json()) as { rizaDrm: string }).rizaDrm).toBe("K");
+  });
+
   it("dönüşte kilitli: çerez yazılır, sonra kilit ekranına (dönüş yalnız yol); PIN'den sonra sürer", async () => {
     const k = new Kavanoz();
     const { sorgu } = await bankadanDon(k);

@@ -120,7 +120,11 @@ export function BankaListesi({
           const buTarayicida = bekleyen?.hhsKod === b.hhsKod;
           const kapali = r && (r.rizaDrm === "I" || r.rizaDrm === "S") && r.rizaIptDtyKod !== "01" ? r : null;
           return (
-            <li key={b.hhsKod} className={s.banka} data-banka={b.hhsKod}>
+            <li
+              key={b.hhsKod}
+              className={[s.banka, d === "bekliyor" && buTarayicida && s.ikiEylem].filter(Boolean).join(" ")}
+              data-banka={b.hhsKod}
+            >
               <span className={s.simge} aria-hidden="true">
                 <Ikon ad="banka" />
               </span>

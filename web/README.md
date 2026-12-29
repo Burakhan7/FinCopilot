@@ -133,10 +133,14 @@ yalnız sorgusuz kendi yolumuzu kabul eder. Her adım atlanabilir.
   `decoupled_not_supported` → bir kez Y; yanıt `{yontem, yontemDegisti, sonraki}`. `GET /api/banka/git` → 303 bankanın sayfasına (Y)
   ya da `/banka/onay`, `Referrer-Policy: no-referrer`. `GET /api/banka/durum` → `GET /consents/{id}`; K/I/S ya da `consent_not_found`
   çerezleri siler. `POST /api/banka/donus` → callback **bir kez** (süreç içinde consentId + drmKod özeti başına tek uçuş, 2 dk sonuç
-  kaydı; iki sekme aynı sonucu alır); `consent_not_pending` → önce durum okunur; 400/`bank_error` dönüşü siler; ağ/5xx/oturum hatası
-  çerezleri tutar (tekrar denenebilir). Bekleyen yoksa 404 `bank_flow_missing`.
-- **Dönüş** (`/gkd-donus?…`, `src/proxy.ts`): kilit/oturum denetiminden önce sunucuda okunur; yalnız `fc_riza` varsa, yalnız beklenen
-  adlar (yinelenen ya da bilinmeyen ad → yazılmaz), uzunluk sınırlı, bekleyen bir dönüşün üstüne yazılmaz; 303 ile sorgusuz
+  kaydı; iki sekme aynı sonucu alır); `consent_not_pending` → önce durum okunur; 400 (`drm_kod_invalid`, biçim) dönüşü siler;
+  `bank_error` → durum okunur: I/S nedeni, K eşitleme (çerezler biter), hâlâ bekliyorsa ya da durum okunamazsa dönüş çerezi kalır ve
+  `bank_error` döner (ekranda "Tekrar dene" + "Baştan başla"; drmKod backend'de harcanmadı); ağ/5xx/oturum hatası çerezleri tutar
+  (tekrar denenebilir). Bekleyen yoksa 404 `bank_flow_missing`.
+- **Dönüş** (`/gkd-donus?…`, `src/proxy.ts`): kilit/oturum denetiminden önce sunucuda okunur; yalnız `fc_riza` varsa, yalnız tanınan
+  adlar alınır (tanınmayanlar yok sayılır: banka fazladan alan eklerse kod kaybolmaz; tanınan ad tekrarlanırsa, uzun, biçimsiz ya da
+  çözülemezse yazılmaz), drmKod/yetKod base64 olabilir (`+ / =`; sorgu `URLSearchParams`'la değil yüzde kodu çözülerek okunur, kodlanmamış
+  `+` boşluğa dönmez, `sorguCiftleri`), bekleyen bir dönüşün üstüne yazılmaz; 303 ile sorgusuz
   `/gkd-donus`'a. Yazılmazsa log nedeni (kodsuz). Kilitliyse kilit ekranında, oturum yoksa girişte "Banka onayını tamamlamak için…"
   açıklaması; PIN'den sonra dönüş tamamlanır. Next'in istek logu `/gkd-donus`'u yazmaz (`next.config.ts`, yalnız `next dev`).
   **Üretim notu:** önde ters vekil (nginx vb.) varsa `/gkd-donus` erişim logunu sorgusuz yazacak ya da kapatacak şekilde ayarlanmalı;
@@ -147,10 +151,13 @@ yalnız sorgusuz kendi yolumuzu kabul eder. Her adım atlanabilir.
   telefon oturumdaki kullanıcının, onaylı banka varken yalnız mesaj).
 - **İlk eşitleme**: bankanın en yeni bağlantısının `lastSync` (backfill) durumu running/succeeded/failed/quota/revoked; önbellekteki eski
   liste (aynı bankanın kapanmış bağlantısı) ilk taze okumaya kadar kullanılmaz. Bulunanlar gerçek veriden: hesap/kart sayısı, maaş
-  günü (`/recurring` salary), düzenli ödeme sayısı (kategorizasyon işi sonra çalıştığı için 5 sn'de bir, en çok 2 dk). Hareket sayacı
-  `Yakında` (S2). "Bugün'e geç" her zaman açık.
+  günü (`/recurring` salary), düzenli ödeme sayısı (kategorizasyon işi sonra çalıştığı için 5 sn'de bir, en çok 2 dk). Düzenli kalemler
+  kullanıcı düzeyinde ve backend bu bankanın kategorizasyonunun bittiğini söylemiyor (S27): liste ekran açılırken (ilk yükleme sürerken)
+  zaten doluysa (başka banka) arama 2 dk boyunca sürer, sayılar güncellenir, "Bu bankadaki düzenli ödemeler de aranıyor"; boşsa ilk
+  bulunuşta durur. Hareket sayacı örneği (S2, `gostermelik.ts`) yalnız eşitleme sürerken, `Yakında` ile. "Bugün'e geç" her zaman açık.
 - **Banka listesi**: banka başına en yeni bağlantı karar verir: K "Bağlı" (izin sonu), B/Y "Onay bekliyor" (Devam et / Baştan başla),
-  diğerleri "Bağla". "İzin 6 ay geçerli" tarihi bugün + 180 gün (backend `ConsentDurationDays`).
+  diğerleri "Bağla"; düğme ya da etiket dar ekranda da satırın sağında, iki düğme (Devam et + Baştan başla) 420 px altında adın altına
+  geçer. "İzin 6 ay geçerli" tarihi bugün + 180 gün (backend `ConsentDurationDays`).
 - **Hata kodları** (`bankaHataEylemi`): `tckn_required` → kimlik adımı; `tckn_in_use`, `tckn_already_set`, `tckn_change_blocked`
   (yalnız mesaj), `bank_not_found`, `redirect_uri_not_allowed`, `consent_already_active`, `consent_not_found`, `drm_kod_invalid`
   (yeniden başlat), `consent_not_pending` (durum okunur), `decoupled_not_supported` (Y'ye geçilir), `bank_error` (bankanın kodu

@@ -41,6 +41,12 @@ export function BankaDonusu({
       else setHal({ tur: "beklemede", consent: c });
       return;
     }
+    if (r.hata.kod === "bank_error") {
+      // BFF durumu okudu: bağlantı hâlâ bekliyor (ya da durum okunamadı), dönüş çerezi duruyor; aynı dönüş yeniden denenebilir.
+      const kod = r.hata.bankaKodu ? ` (kod ${r.hata.bankaKodu})` : "";
+      setHal({ tur: "tekrar", metin: `Banka onayı şu an tamamlayamadı${kod}. Biraz sonra tekrar dene; olmazsa baştan başla.` });
+      return;
+    }
     const e = bankaHataEylemi(r.hata);
     if (e.tur === "oturum") return;
     if (e.tur === "tekrar") setHal({ tur: "tekrar", metin: e.metin });
@@ -98,6 +104,11 @@ export function BankaDonusu({
             <Dugme genis onClick={() => void gonder()}>
               Tekrar dene
             </Dugme>
+            <div className={g.ortala}>
+              <DugmeBag href="/banka" tur="cerceveli">
+                Baştan başla
+              </DugmeBag>
+            </div>
           </div>
         </>
       )}

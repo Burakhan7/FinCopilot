@@ -32,6 +32,12 @@ export function tutar(deger: number | string | null | undefined, s: TutarSecenek
   return `${isaret}${govde}${BOSLUK}₺`;
 }
 
+/** Adet: "2.070" (tam sayı, binlik nokta). */
+export function sayi(deger: number | string | null | undefined): string {
+  const n = sayiya(deger);
+  return n === null ? "—" : `${n < 0 ? EKSI : ""}${SAYI_TAM.format(Math.abs(Math.round(n)))}`;
+}
+
 /** Oran kesir olarak gelir (0,0425 → "%4,25"). */
 export function yuzde(oran: number | string | null | undefined, basamak = 0): string {
   const n = sayiya(oran);

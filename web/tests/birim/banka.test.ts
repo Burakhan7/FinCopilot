@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ayarlar } from "@/bff/ayarlar";
-import { bankaIslemi, donusCoz, donusuYakala, rizaCoz } from "@/bff/banka";
+import { bankaIslemi, donusCoz, donusuYakala, rizaCoz, sorguCiftleri } from "@/bff/banka";
 import { kimlikIslemi } from "@/bff/kimlik";
 import { durumuSifirla } from "@/bff/oturum";
 import { sifrele } from "@/bff/sifreli";
@@ -136,11 +136,38 @@ describe("dönüş yakalama (proxy kuralları)", () => {
     expect(donusCoz(y.cerez, a(), Date.now() + 11 * 60_000)).toBeNull();
   });
 
-  it("bilinmeyen, tekrarlanan, uzun ya da biçimsiz parametre: hiç yazılmaz", () => {
+  it("tanınmayan adlar yok sayılır, tanınanlar alınır (banka fazladan alan eklese de kod kaybolmaz)", () => {
+    const r = okuyucu({ fc_riza: riza() });
+    for (const q of [`${GECERLI}&x=1`, `islemTarihi=2026-12-29&${GECERLI}&utm_source=banka&bos&=deger&%ZZ=1`]) {
+      const y = donusuYakala(url(q), r, a());
+      expect(y.sonuc, q).toBe("yazildi");
+      expect(donusCoz(y.cerez, a())).toMatchObject({ rizaNo: "8f0e7c1a-0000-4000-8000-000000000001", drmKod: "abc_DEF-123", yetKod: "yk-xyz" });
+    }
+  });
+
+  it("base64 kodlar: + / = kabul; kodlanmamış + boşluğa çevrilmez, %2B ve %2F çözülür", () => {
+    const r = okuyucu({ fc_riza: riza() });
+    const kod = (q: string) => donusCoz(donusuYakala(url(q), r, a()).cerez, a());
+    expect(kod("rizaNo=r1&drmKod=ab+cd/ef==&yetKod=Yk+/9=")).toMatchObject({ drmKod: "ab+cd/ef==", yetKod: "Yk+/9=" });
+    expect(kod("rizaNo=r1&drmKod=ab%2Bcd%2Fef%3D%3D")).toMatchObject({ drmKod: "ab+cd/ef==" });
+    // URLSearchParams bunu "ab cd" okurdu: fark bu.
+    expect(new URL("http://x/?d=ab+cd").searchParams.get("d")).toBe("ab cd");
+    expect(sorguCiftleri("?d=ab+cd&e=%2B&f")).toEqual([
+      ["d", "ab+cd"],
+      ["e", "+"],
+      ["f", ""],
+    ]);
+    // Boşluk (kodlanmış) hâlâ biçimsiz: kod içinde boşluk olmaz.
+    expect(donusuYakala(url("rizaNo=r1&drmKod=ab%20cd"), r, a()).sonuc).toBe("gecersiz");
+  });
+
+  it("tanınan ad tekrarlanırsa, uzun, biçimsiz ya da çözülemezse: hiç yazılmaz", () => {
     const r = okuyucu({ fc_riza: riza() });
     for (const q of [
-      `${GECERLI}&x=1`,
       `${GECERLI}&drmKod=ikinci`,
+      `${GECERLI}&drmKod=abc_DEF-123`,
+      "rizaNo=a&drmKod=%E0%A4%A",
+      `rizaNo=a&drmKod=b&yetKod=${"y".repeat(257)}`,
       `rizaNo=${"a".repeat(65)}&drmKod=x`,
       `rizaNo=a&drmKod=${"b".repeat(129)}`,
       "rizaNo=a&drmKod=<script>",
@@ -268,15 +295,49 @@ describe("bankadan dönüş (POST /api/banka/donus)", () => {
     expect(k.cerezler.has("fc_riza")).toBe(true);
   });
 
-  it("süresi geçmiş yetKod: banka reddeder (bank_error), drmKod harcanmaz, dönüş çerezi silinir", async () => {
+  it("bank_error, bağlantı hâlâ B: durum okunur, dönüş çerezi kalır (drmKod harcanmadı); banka düzelince tekrar dene → K", async () => {
     const k = await tcknli();
     arka.banka.yetKodOmruMs = -1;
     donusYaz(k, await bankadaKarar(await yBaslat(k), "onay"));
+    const c = arka.banka.sonRiza()!;
     const r = await banka(k, "donus", {});
     expect(r.status).toBe(502);
     expect(await json(r)).toMatchObject({ code: "bank_error", bankErrorCode: "TR.OHVPS.Resource.InvalidFormat" });
-    expect(k.cerezler.has("fc_gkd")).toBe(false);
-    expect(arka.banka.sonRiza()!.drmKod).not.toBeNull();
+    expect(arka.sayi(`/consents/${c.id}`)).toBe(1);
+    expect([k.cerezler.has("fc_gkd"), k.cerezler.has("fc_riza")]).toEqual([true, true]);
+    expect(c.drmKod).not.toBeNull();
+    // Bankanın geçici hatası geçti (sahte bankada: yetKod yeniden geçerli).
+    (c.banka as { bitis: number }).bitis = Date.now() + 60_000;
+    expect((await json(await banka(k, "donus", {}))).rizaDrm).toBe("K");
+    expect([k.cerezler.has("fc_gkd"), k.cerezler.has("fc_riza")]).toEqual([false, false]);
+  });
+
+  it.each([
+    ["I", "kapanmış: nedeni döner, iki çerez silinir", [false, false]],
+    ["K", "bağlanmış: eşitlemeye geçilir, iki çerez silinir", [false, false]],
+  ] as const)("bank_error, bağlantı %s (%s)", async (drm, _ad, cerezler) => {
+    const k = await tcknli();
+    donusYaz(k, await bankadaKarar(await yBaslat(k), "onay"));
+    const c = arka.banka.sonRiza()!;
+    arka.zorla.set(`/consents/${c.id}/callback`, { durum: 502, code: "bank_error", kez: 1 });
+    c.rizaDrm = drm;
+    if (drm === "I") c.rizaIptDtyKod = "13";
+    const r = await banka(k, "donus", {});
+    expect(r.status).toBe(200);
+    expect(await json(r)).toMatchObject({ rizaDrm: drm });
+    expect([k.cerezler.has("fc_gkd"), k.cerezler.has("fc_riza")]).toEqual(cerezler);
+  });
+
+  it("bank_error ve durum da okunamıyor: çerezler kalır, bank_error döner (Tekrar dene)", async () => {
+    const k = await tcknli();
+    donusYaz(k, await bankadaKarar(await yBaslat(k), "onay"));
+    const c = arka.banka.sonRiza()!;
+    arka.zorla.set(`/consents/${c.id}/callback`, { durum: 502, code: "bank_error", kez: 1 });
+    arka.zorla.set(`/consents/${c.id}`, { durum: 0, kopar: true, kez: 1 });
+    const r = await banka(k, "donus", {});
+    expect((await json(r)).code).toBe("bank_error");
+    expect([k.cerezler.has("fc_gkd"), k.cerezler.has("fc_riza")]).toEqual([true, true]);
+    expect((await json(await banka(k, "donus", {}))).rizaDrm).toBe("K");
   });
 
   it("sunucuya ulaşılamazsa dönüş durur (Tekrar dene ile aynı kodlar)", async () => {

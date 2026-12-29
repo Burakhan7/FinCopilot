@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sayiya, tarih, tutar, yuzde } from "@/lib/bicim";
+import { sayi, sayiya, tarih, tutar, yuzde } from "@/lib/bicim";
 
 const NB = "\u00a0";
 describe("tutar", () => {
@@ -18,6 +18,16 @@ describe("tutar", () => {
     expect(tutar(null)).toBe("—");
     expect(tutar("abc")).toBe("—");
     expect(sayiya("")).toBeNull();
+  });
+});
+
+describe("sayi", () => {
+  it("binlik nokta, tam sayı, eksi U+2212, geçersiz", () => {
+    expect(sayi(2070)).toBe("2.070");
+    expect(sayi("1284")).toBe("1.284");
+    expect(sayi(12.6)).toBe("13");
+    expect(sayi(-1500)).toBe("\u22121.500");
+    expect(sayi(null)).toBe("—");
   });
 });
 

@@ -12,9 +12,10 @@
 .ad { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .durum { color: var(--ikincil); font-size: 15px; grid-column: 2; min-width: 0; }
 .eylem { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* Tek düğme (Bağla, Baştan başla) ya da etiket dar ekranda da satırın sağında; iki düğme sığmazsa adın altına geçer. */
 @media (max-width: 420px) {
-  .banka { grid-template-columns: 44px minmax(0, 1fr); }
-  .eylem { grid-row: auto; grid-column: 1 / -1; justify-content: flex-start; padding-left: 56px; }
+  .ikiEylem { grid-template-columns: 44px minmax(0, 1fr); }
+  .ikiEylem .eylem { grid-row: auto; grid-column: 1 / -1; justify-content: flex-start; padding-left: 56px; }
 }
 .panel { margin-top: 22px; padding: 18px; border-radius: 16px; background: var(--kart); border: 1px solid var(--cizgi); }
 .panelBaslik { margin: 0 0 6px; font-size: 20px; }
@@ -24,6 +25,8 @@
 .madde b { display: block; }
 .madde span span, .ikincil { color: var(--ikincil); font-size: 15px; }
 .kucuk { color: var(--ikincil); font-size: 14px; margin: 8px 0 0; }
+.sayac { margin-top: 8px; }
+.sayacYazi { color: var(--ikincil); font-size: 14px; margin: 0; }
 .adimlar { margin: 24px 0; padding: 0; list-style: none; }
 .adim { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 0; align-items: center; }
 .adimNo {
