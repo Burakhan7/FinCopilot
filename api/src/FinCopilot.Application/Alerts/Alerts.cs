@@ -43,6 +43,9 @@ public sealed class AlertsOptions
 
     /// <summary>Maaş beklenen tarihten bu kadar gün sonra hâlâ gelmediyse warning.</summary>
     public int SalaryWarningDays { get; set; } = 5;
+
+    /// <summary>Abonelik zammı uyarısı yalnız tutarı son bu kadar günde değişen kalem için (eski zamlar uyarı olmaz; açık olan normal yoldan kapanır).</summary>
+    public int PriceIncreaseDays { get; set; } = 60;
 }
 
 /// <summary>Bir değerlendirmede koşulu sağlanan uyarı.</summary>
@@ -278,9 +281,10 @@ public sealed class AlertEvaluator(
 
     private async Task<List<AlertCandidate>> RecurringAsync(Guid userId, DateOnly today, AlertsOptions o, CancellationToken ct)
     {
+        var priceSince = KmhCalculator.StartOf(today.AddDays(-o.PriceIncreaseDays));
         var items = await db.RecurringItems.AsNoTracking().Where(r => r.UserId == userId && r.Status != RecurringStatus.Rejected
             && ((r.Type == RecurringTypes.Subscription && r.PriceIncrease && !r.AmountVariable && !r.AmountUserSet
-                 && r.Activity == RecurringActivity.Active && r.PreviousAmount != null)
+                 && r.Activity == RecurringActivity.Active && r.PreviousAmount != null && r.AmountChangedAt >= priceSince)
                 || (r.Type == RecurringTypes.Salary && r.Activity == RecurringActivity.Overdue && r.NextExpectedDate != null)))
             .ToListAsync(ct);
         var result = new List<AlertCandidate>();

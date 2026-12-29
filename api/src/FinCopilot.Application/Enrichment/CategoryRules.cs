@@ -163,7 +163,7 @@ public static class CategoryRules
                 if (PurposeKeywordIn(tx, ctx) is { } purpose)
                 {
                     yield return new(EvidenceKind.PurposeKeyword, purpose.CategoryId, s.PurposeKeyword, CategorySource.Rule,
-                        $"amaç sözcüğü: {purpose.Word.ToLowerInvariant()}");
+                        CategoryEvidence.Reason.Purpose(purpose.Word));
                     yield break;
                 }
                 if (tx.Direction is "A" or "B")
@@ -181,14 +181,12 @@ public static class CategoryRules
 
         // Ada dayanan grup + MCC (+ model): card_purchase, installment, debit_purchase, transfer_org, other.
         if (match?.CategoryId is { } listed)
-            yield return new(EvidenceKind.MerchantList, listed, s.MerchantList, CategorySource.Alias, $"liste: {match.Pattern}");
+            yield return new(EvidenceKind.MerchantList, listed, s.MerchantList, CategorySource.Alias, CategoryEvidence.Reason.List(match.Pattern));
         if (PreciseMcc(tx, ctx) is { } mcc)
         {
             var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
-            yield return facilitator is null
-                ? new(EvidenceKind.Mcc, mcc.CategoryId, s.Mcc, CategorySource.Mcc, $"MCC {mcc.Mcc}")
-                : new(EvidenceKind.Mcc, mcc.CategoryId, s.MccViaPaymentFacilitator, CategorySource.Mcc,
-                    $"MCC {mcc.Mcc} (ödeme kuruluşu {facilitator} üzerinden)");
+            yield return new(EvidenceKind.Mcc, mcc.CategoryId, facilitator is null ? s.Mcc : s.MccViaPaymentFacilitator, CategorySource.Mcc,
+                CategoryEvidence.Reason.MccCode(mcc.Mcc, facilitator));
         }
         else if (SpreadMcc(type, tx, ctx) is { } spread)
         {
@@ -198,18 +196,17 @@ public static class CategoryRules
             var facilitator = PaymentFacilitatorIn(tx.Description, ctx);
             if (spread.Hit.Exact)
                 yield return new(EvidenceKind.Mcc, spread.Row.CategoryId, facilitator is null ? s.Mcc : s.MccViaPaymentFacilitator,
-                    CategorySource.Mcc, $"MCC yayılımı (tam) {spread.Hit.Mcc}");
+                    CategorySource.Mcc, CategoryEvidence.Reason.ExactSpread(spread.Hit.Mcc));
             else
             {
                 var score = facilitator is null ? s.FuzzyPropagation : Math.Min(s.FuzzyPropagation, s.MccViaPaymentFacilitator);
                 yield return new(EvidenceKind.FuzzySpread, spread.Row.CategoryId, score, CategorySource.Mcc,
-                    string.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"),
-                        $"bulanık eşleşme: {spread.Hit.Key} → {spread.Hit.Mcc} ({score:0.00})"));
+                    CategoryEvidence.Reason.FuzzySpread(spread.Hit.Key, spread.Hit.Mcc, score));
             }
         }
         if (tx is { ModelCategoryId: { } predicted, ModelProbability: { } p })
             yield return new(EvidenceKind.Model, predicted, Math.Round(p * s.ModelFactor, 4), CategorySource.Ml,
-                string.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), $"model {p:0.00}"));
+                CategoryEvidence.Reason.ModelScore(p));
     }
 
     /// <summary>MCC'siz banka kartı harcamasında sözlükten gelen kesin MCC (anahtar = normalize işyeri adı).</summary>

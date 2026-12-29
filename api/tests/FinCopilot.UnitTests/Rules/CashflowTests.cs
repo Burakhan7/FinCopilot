@@ -167,6 +167,8 @@ public class CashflowTests
         var risk = Assert.Single(r.Risks);
         // −2.000 × 6 gün × 0,0425 / 30 = 17,00 faiz + 2,55 × 2 vergi
         Assert.Equal(("kmh_risk", D("2027-01-05"), 22.10m), (risk.Kind, risk.FirstNegative, risk.KmhInterest));
+        // Limit bankadan gelmiyor: faiz "limit yeterse" diye yazılır (sayı aynı).
+        Assert.EndsWith("KMH limitin yeterse tahmini faiz 22,10 TL; yetmezse ödeme gerçekleşmeyebilir.", risk.Text);
         var step = Assert.Single(Assert.Single(r.Transfers).Steps);
         Assert.Equal((A, 2_000m, false), (step.AccountId, step.Amount, step.Transfer));
         Assert.Contains("05.01.2027'den önce Birikim hesabından 2.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);
@@ -207,7 +209,7 @@ public class CashflowTests
     }
 
     [Fact]
-    public void Payday_falls_back_from_salary_to_allowance_to_month_end()
+    public void Payday_falls_back_from_salary_to_allowance_to_rolling_30_days()
     {
         var allowance = I("transfer_in", "active", "2027-01-03", 4_000m, "Harçlık");
         Assert.Equal((D("2027-01-15"), "salary"),
@@ -219,9 +221,51 @@ public class CashflowTests
         Assert.Contains("Harçlık kaleminden, her ayın 3. günü", p.Text);
         Assert.Equal(D("2027-02-03"), PaydayResolver.Resolve(null, [I("salary", "overdue", "2027-01-05", 30_000m), allowance], D("2027-01-10")).Until);
 
+        // D18: düzenli gelir yoksa bugünden itibaren 30 gün (bugün dahil, bitiş hariç).
         var none = PaydayResolver.Resolve(null, [], D("2027-01-10"));
-        Assert.Equal((D("2027-02-01"), "month_end"), P2(none));
-        Assert.Contains("Düzenli gelir bulunamadı; ay sonuna (31.01.2027)", none.Text);
+        Assert.Equal((D("2027-02-09"), "rolling_30"), P2(none));
+        Assert.Contains("Düzenli gelir bulunamadı; önümüzdeki 30 gün (08.02.2027 dahil)", none.Text);
+    }
+
+    /// <summary>
+    /// D18: ufuk ay sonu değil 30 gün olduğu için limit ay dönümünde sıçramaz. Yılın her günü: aylık ödemeler (kira 5'inde, fatura
+    /// 15'inde, SGK 26'sında) ödendikleri gün nakitten düşer, ödenmemişleri 30 günlük pencerede ayrılır. Gün değişince limit yalnız
+    /// pencereye yeni giren ödeme kadar (/ 30) değişir; ayın 29'u ile ertesi ayın 1'i arasında ödeme yoksa limit aynı.
+    /// </summary>
+    [Fact]
+    public void Daily_limit_without_income_does_not_jump_at_month_turn()
+    {
+        (int Day, decimal Amount)[] monthly = [(5, 22_000m), (15, 1_500m), (26, 9_000m)];
+        IEnumerable<(DateOnly Date, decimal Amount)> Payments(DateOnly from, DateOnly to)
+        {
+            for (var m = -1; m <= 14; m++)
+                foreach (var (day, amount) in monthly)
+                {
+                    var d = CardRecommender.AddMonths(D("2027-01-01"), m, day);
+                    if (d >= from && d <= to) yield return (d, amount);
+                }
+        }
+        var start = D("2026-12-01");
+        SafeToSpend On(DateOnly today)
+        {
+            var payday = PaydayResolver.Resolve(null, [], today);
+            var cash = 600_000m - Payments(start, today.AddDays(-1)).Sum(x => x.Amount);
+            var reserved = Payments(today, payday.Until.AddDays(-1)).Sum(x => x.Amount);
+            return SafeToSpendCalculator.Compute(today, payday, cash, reserved, 1_000m, 0m);
+        }
+
+        for (var d = start; d < D("2028-01-01"); d = d.AddDays(1))
+        {
+            var (a, b) = (On(d), On(d.AddDays(1)));
+            Assert.Equal(30, a.Days);
+            var entering = Payments(d.AddDays(30), d.AddDays(30)).Sum(x => x.Amount);
+            Assert.True(Math.Abs(b.DailyLimit - a.DailyLimit) <= entering / 30 + 0.02m, $"{d:dd.MM.yyyy} → {b.DailyLimit - a.DailyLimit}");
+        }
+
+        // 29 Aralık: 5 Ocak kirası ve 26 Ocak SGK ayrılır (ay sonu ufkuyla 3 gün kalıyor, ikisi de görünmüyordu).
+        var dec29 = On(D("2026-12-29"));
+        Assert.Equal((D("2027-01-28"), 30, 32_500m), (dec29.Until, dec29.Days, dec29.Reserved));
+        Assert.Equal(dec29.DailyLimit, On(D("2027-01-01")).DailyLimit);
     }
 
     private static (DateOnly, string) P2(Payday p) => (p.Until, p.Source);

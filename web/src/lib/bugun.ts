@@ -32,8 +32,8 @@ export function limitHali(s: GunlukLimit): LimitHali {
   return "normal";
 }
 
-/** Backend'in maaş günü kaynakları (Cashflow.cs PaydayResolver): setting → salary → transfer_in → month_end. */
-export type MaasKaynagi = "setting" | "salary" | "transfer_in" | "month_end";
+/** Backend'in maaş günü kaynakları (Cashflow.cs PaydayResolver): setting → salary → transfer_in → rolling_30 (D18). */
+export type MaasKaynagi = GunlukLimit["paydaySource"];
 
 const MAAS = new Set(["setting", "salary"]);
 
@@ -47,18 +47,18 @@ export function gunCumlesi(s: Pick<GunlukLimit, "paydaySource" | "days">): strin
       return n === 1 ? "Maaş yarın (maaş günü ayarından)." : `Maaşa ${n} gün var (maaş günü ayarından).`;
     case "transfer_in":
       return n === 1 ? "Sonraki düzenli gelirin yarın." : `Sonraki düzenli gelirine ${n} gün var.`;
-    case "month_end":
-      return `Düzenli gelir bulunamadı; limit ay sonuna kadar ${n} güne bölündü.`;
+    case "rolling_30":
+      return `Düzenli gelir bulunamadı; limit önümüzdeki ${n} güne bölündü.`;
     default:
       return `Limit ${n} güne bölündü.`;
   }
 }
 
-/** "Maaşa kadar" / "Sonraki düzenli gelirine kadar" / "Ay sonuna kadar" / "{tarih} tarihine kadar". */
-export function kadarIfadesi(s: Pick<GunlukLimit, "paydaySource" | "until">): string {
+/** "Maaşa kadar" / "Sonraki düzenli gelirine kadar" / "Önümüzdeki 30 günde" / "{tarih} tarihine kadar". */
+export function kadarIfadesi(s: Pick<GunlukLimit, "paydaySource" | "until" | "days">): string {
   if (MAAS.has(s.paydaySource)) return "Maaşa kadar";
   if (s.paydaySource === "transfer_in") return "Sonraki düzenli gelirine kadar";
-  if (s.paydaySource === "month_end") return "Ay sonuna kadar";
+  if (s.paydaySource === "rolling_30") return `Önümüzdeki ${s.days} günde`;
   return `${tarih(s.until, "gunAy")} tarihine kadar`;
 }
 
@@ -67,7 +67,7 @@ export function donemCumlesi(s: Pick<GunlukLimit, "paydaySource" | "until" | "da
   const gun = `bugün dahil ${s.days} gün`;
   if (MAAS.has(s.paydaySource)) return `${tarih(s.until, "gunAy")} maaş gününe kadar, ${gun}.`;
   if (s.paydaySource === "transfer_in") return `${tarih(s.until, "gunAy")} düzenli gelir gününe kadar, ${gun}.`;
-  if (s.paydaySource === "month_end") return `Düzenli gelir bulunamadı: ay sonuna kadar, ${gun}.`;
+  if (s.paydaySource === "rolling_30") return `Düzenli gelir bulunamadı: önümüzdeki ${s.days} gün, bugün dahil.`;
   return `${gun[0]!.toLocaleUpperCase("tr-TR")}${gun.slice(1)}.`;
 }
 
@@ -111,7 +111,8 @@ export function karsilama(o: Pick<Yukumluluk, "coverage" | "shortAmount" | "kmhI
     case "unknown_account":
       return { metin: "Hesabı bilinmiyor", risk: false };
     case "kmh":
-      return { metin: o.kmhInterest ? `KMH'ye düşer, ~${tutar(o.kmhInterest)} faiz` : "KMH'ye düşer", risk: true };
+      // ÖHVPS KMH limitini vermiyor: "KMH'ye düşer" denmez, limit yeterse (backend notu aynı mantıkla, tam cümle).
+      return { metin: o.kmhInterest ? `KMH limitin yeterse ~${tutar(o.kmhInterest)} faiz` : "KMH limitin yeterse KMH'den", risk: true };
     case "short":
       return { metin: `${tutar(o.shortAmount)} eksik`, risk: true };
     default:
@@ -132,8 +133,10 @@ export interface CizgiOlayi {
   tutar: string;
   tur: OlayTuru;
   risk: boolean;
-  /** Karşılama metni ya da not (renk tek başına anlam taşımaz). */
+  /** Kısa karşılama metni ya da not (renk tek başına anlam taşımaz). */
   durum: string | null;
+  /** Backend'in tam notu (title ve ekran okuyucu metninde; görünen kısa etiket durum). */
+  not?: string | null;
 }
 
 export interface CizgiIsareti {
@@ -291,7 +294,7 @@ export function gunAraligi(a: string, b: string): string {
 /** Ekran okuyucu ve liste metni: "Kira, 14.500,00 ₺, 1 Ocak, KMH'ye düşer". */
 export function olayMetni(e: CizgiOlayi): string {
   const tur = e.tur === "gelir" ? "gelir" : e.tur === "gecmis" ? "ödendi" : null;
-  return [e.ad, e.tutar, tarih(e.gun, "gunAy"), tur, e.durum].filter(Boolean).join(", ");
+  return [e.ad, e.tutar, tarih(e.gun, "gunAy"), tur, e.durum, e.not].filter(Boolean).join(", ");
 }
 
 // ---------------------------------------------------------------- olaylara dönüştürme
@@ -305,7 +308,8 @@ export function yukumlulukOlayi(o: Yukumluluk, i: number): CizgiOlayi {
     tutar: tutar(o.known),
     tur: "odeme",
     risk: k.risk,
-    durum: [k.metin, o.note].filter(Boolean).join(" · ") || null,
+    durum: k.metin ?? o.note ?? null,
+    not: k.metin ? (o.note ?? null) : null,
   };
 }
 

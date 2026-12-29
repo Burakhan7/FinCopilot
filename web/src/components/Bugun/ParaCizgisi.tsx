@@ -73,7 +73,8 @@ export function ParaCizgisi({
             <div className={[s.bas, mobil && s.gecmisBas].filter(Boolean).join(" ")} />
             <div className={s.son} />
             {mobil && <div className={s.bugunNokta} style={{ left: y.bugunX - 14 }} />}
-            {y.isaretler.map((m) => (
+            {/* Son gün (maaş) dairesinin üstüne dikey işaret çizilmez. */}
+            {y.isaretler.filter((m) => m.gun !== bit).map((m) => (
               <i
                 key={m.gun}
                 className={[s.isaret, m.risk && s.isaretRisk, m.tur === "gecmis" && s.isaretGecmis, m.tur === "gelir" && s.isaretGelir]

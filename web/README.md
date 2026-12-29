@@ -187,14 +187,13 @@ hangi alanın hangi metinle gösterileceğini seçer).
   "Bugün için harcama payı kalmadı" + "güvenlik payından X eksik", kırmızı değil), `asildi` (spentToday > dailyLimit: "Bugünkü limitini
   aştın" + iki sayı, fark yok, nötr), `sifir`, `harcamaYok`, `normal`. TL vadesiz hesap yoksa (`/overview.dailyLimit` null) limit yok.
   Gün cümlesi `paydaySource`'a göre: `salary` "Maaşa N gün var." (1 gün: "Maaş yarın."), `setting` "… (maaş günü ayarından)",
-  `transfer_in` "Sonraki düzenli gelirine N gün var." (maaş denmez), `month_end` "Düzenli gelir bulunamadı; limit ay sonuna kadar N güne
-  bölündü.", bilinmeyen "Limit N güne bölündü.". Büyük sayının yazı boyutu karakter sayısıyla küçülür (`--n`, kapsayıcı sorgusu).
+  `transfer_in` "Sonraki düzenli gelirine N gün var." (maaş denmez), `rolling_30` (D18, düzenli gelir yokken bugünden itibaren 30 gün) "Düzenli gelir bulunamadı; limit önümüzdeki N güne bölündü.", bilinmeyen "Limit N güne bölündü.". Büyük sayının yazı boyutu karakter sayısıyla küçülür (`--n`, kapsayıcı sorgusu).
 - **"Nasıl hesaplandı?"** kendi adresinde (`/gunluk-limit`: Bugün + pencere); Bugün'den açıldıysa kapatma ve geri tuşu geri gider,
   doğrudan açıldıysa Bugün'e geçer. Satırlar: gün başı nakit, ayrılan ödemeler (reserved), güvenlik payı, gün, günlük limit, bugün
   harcanan, bugün kalan, (varsa) açık; altında backend'in `explanation`'ı. Bugün harcama varsa ayrılan satırının altında "Bugün kartla
-  harcadığın buraya değil, “Bugün harcadığın” satırına sayılıyor." (backend bugünkü kart harcamasını ayrı vermiyor; koşul spentToday > 0).
+  harcadığın buraya değil, “Bugün harcadığın” satırına sayılıyor." (backend bugünkü kart harcamasını ayrı vermiyor; koşul spentToday > 0). Ortak `Pencere`: başlık ve eylemler sabit, yalnız gövde kayar (alçak ekranda "Tamam" kesilmez).
 - **Para çizgisi**: kalemler `/obligations?days=min(90, days − 1)` (maaştan önceki son güne kadar, `reserved` ile aynı aralık; 0 = yalnız
-  bugün), başlık `totalKnown` ("Maaşa kadar X ödeme var"; 90 günle kesilirse "90 gün içinde"). reserved ile fark: kart son ödemesinin
+  bugün), başlık `totalKnown` ("Maaşa kadar X ödeme var", `rolling_30`'da "Önümüzdeki 30 günde X ödeme var"; 90 günle kesilirse "90 gün içinde"; ödeme yoksa çizgi çizilmez, yalnız "… bilinen ödeme yok."). reserved ile fark: kart son ödemesinin
   bilinen tutarı bugünkü kart harcamasını içerir, reserved içermez (spentToday'de). Gelir noktası `/forecast?days=30|60|90` (`until`'i
   kapsayan en küçüğü) `income` olayları. Konum tarihe orantılı; aynı gün tek işaret; etiketler üst/alt sıraya, iki sırada da yer yoksa son
   etiketle birleşir ("3 ödeme, 12–14 Ocak"; tutarlar toplanmaz, kalemler `title`'da ve ekran okuyucu metninde). Karşılama: `kmh`, `short`
@@ -228,6 +227,55 @@ hangi alanın hangi metinle gösterileceğini seçer).
   `npm run ekran` bunları atlar. CI'da ekran testleri dosya bazında 3 parçaya bölünür (`--shard`, "Web ekran (n/3)" işleri).
 - Gerçek backend: `bugun.gercek.spec.ts` (Deniz, 9001 A; ekrandaki limit/ayrılan/nakit/kart borcu = API; çizgi kalemleri toplamı =
   `totalKnown`; `reserved ↔ totalKnown` farkı loga yazılır). `npm run ekran:gercek -- tests/ekran/bugun.gercek.spec.ts`.
+
+## Hareketler (W4)
+
+İlke W3'teki gibi: tutarlar DTO alanı (istemci toplamaz/çıkarmaz), kategori gerekçesi `categorySource` + `categoryEvidence`'tan seçilen
+sabit metin (`categoryReason` ayrıştırılmaz). Kod: `src/lib/hareketler.ts` (filtre, tarih, dönem, yön), `src/lib/kategoriNedeni.ts`,
+`src/lib/hareketIstemcisi.ts`, `src/components/Hareketler/`.
+
+- **Adresler**: `/hareketler` (liste), `/hareketler/{kind}/{id}` (ayrıntı penceresi), `…/kategori` (kategori değiştir), `/hareketler/dagilim`.
+  Liste `(liste)` yerleşiminde kalır, pencereler alt yol: geri tuşu pencereyi kapatır, liste ve kaydırma yeri yerinde. Uygulama içinden
+  açılan pencere kapanınca `router.back()`, doğrudan açılan `replace` ile üst adrese (`gecis.ts`). `kind` ve GUID denetlenir, değilse 404.
+- **Liste**: `/transactions` imleçle 50'şer (`useInfiniteQuery`), sona 12 öğe kala sonraki sayfa + klavyeyle "Daha fazla yükle";
+  `invalid_cursor` → baştan (5 sn'de en çok bir kez). `@tanstack/react-virtual` pencere sanallaştırması (gün başlığı + satır; 650 satırda
+  DOM'da ~30 satır). Gün grupları Bugün / Dün / tarih (Europe/Istanbul). Tablo (ARIA `table`, 5 sütun: işyeri, kategori, neden, tarih,
+  tutar), 760 px altında satır düzeni. Kaynak adı `/accounts` + `/cards` + `/banks`'ten ("Marmara Bank, Bonus •• 4821"; hesap yoksa
+  yalnız banka). Etiketler Bekliyor, taksit (`installment.label`), İade, Tahmini (lowConfidence); transfer nötr simge. Boş hâller ayrı:
+  hiç hareket yok / filtreye uyan yok (+ "Filtreleri temizle").
+- **Filtreler** adreste (`ay`/`bas`–`bit`, `kategori`, `kategorisiz`, `tahmini`, `hesap`/`kart`; geçersiz değer yok sayılır, kategori
+  kategorisizi, hesap kartı ezer); arama `q` adrese yazılmaz, 300 ms bekleme, 2–100 karakter. Bekleyen ve Transferler `Yakında` (S4).
+- **Ayrıntı** `GET /transactions/{kind}/{id}` (listeden açıldıysa önbellekteki satırla başlar): tutar, tarih, hesap/kart, banka metni,
+  taksit ("6 taksitli alışverişin 3. taksidi"), provizyon notu, iadeden orijinale bağlantı (yoksa "harcamadan düşülmedi"), transfer notu;
+  "Harcamaya giren" yalnız `spendingAmount`'tan (null → satır yok). Kategori gerekçesi: kullanıcı/kaynak metinleri, fusion'da kanıt türü
+  (liste + kart kodu, liste, kart kodu, aynı işyerindeki diğer hareketler, açıklamadaki sözcük, tahmin), kategorisizde "Yeterince emin
+  olamadık"; lowConfidence "Tahmini".
+- **Kategori değiştir** (D10: soru ve öneri yok): seçenekler `/categories`'ten yöne göre (gider: gider + transfer-giden; gelir: gelir +
+  transfer-gelen; iade: gider + transfer + İade), arama kutusu, "Bu işyerinin hepsine uygula" varsayılan kapalı ("Geçmiş işlemlere de
+  uygulanır, tek tek değiştirdiklerin korunur."). İyimser güncelleme, hatada geri alınır; `no_rule_key` → "Yalnız bu harekete uygula",
+  `transaction_not_found` → liste yenilenir. Sonra "Kaydedildi, N hareket daha güncellendi."; liste dışındaki sorgular hemen ve 30 sn
+  sonra tazelenir. Satır yerinde kalır (filtreye artık uymuyorsa soluk + "Bu filtreden çıktı"), diğer satırlar için yapışkan şerit
+  "N hareket daha güncellendi · Listeyi yenile"; liste başa kaymaz.
+- **Dağılım** `/spending/breakdown`: dönem `donem=bu-ay|gecen-ay|3-ay|yil` (bu ay = 1'i–bugün; geçen ay = bütün ay; 3 ay = bu ay + önceki
+  2; yıl = bu ay + önceki 11), gruplama `grup=category|merchant|bank`. Karşılaştırma cümlesi `previous.from/to` + `changePercent`'ten
+  (dönem adından değil; yılda yok). Önceki dönem işaretleri ikinci çağrıdan (`previous` aralığı): yalnız bu dönemde olan → işaret yok,
+  ekran okuyucuya "önceki dönemde yok"; yalnız öncekinde olan → çubuksuz "bu dönem yok" satırı (0,00 ₺ yazılmaz). Alt kategoriler açılır;
+  Kategorisiz sonda, gri, listeye bağlantı; kategori satırı listeye (slug → id), işyeri/banka satırı tıklanmaz (S35). Eksi grup boş çubuk
+  + "İadeler harcamayı aştı"; bekleyen, iade ve diğer para birimleri ayrı.
+- **Yerleşim**: 1024 px ve üstünde liste solda, sağda "Aralık harcaman" paneli (her zaman bu ayın kategori dağılımı, en çok 5 +
+  karşılaştırma + "Tüm dağılım"; soldaki filtreyi izlemez); altında Liste/Dağılım sekmeleri. 360 px'te taşma yok (büyük tutarlar `--n`
+  ile küçülür).
+
+### Testler
+
+- Ekran: `hareketler.spec.ts` (liste, imleç, filtre, arama, 650 satırda sınırlı DOM ve uzun görevsiz kaydırma, boş hâller),
+  `hareketler.detay.spec.ts` (ayrıntı, geri tuşu, kategori değiştirme, hata kodları, iyimser geri alma), `hareketler.dagilim.spec.ts`;
+  yardımcılar `hareketler.destek.ts`. Sahte backend `/transactions` bütün filtreleri ve `c<n>` imlecini, `/categories`,
+  `/spending/breakdown`, tek hareket ve `PUT …/category` (hepsine uygula aynı işyeri + yön) uygular. Görüntüler
+  `hareketler.goruntu.spec.ts` (`@goruntu`, `tests/ekran/cikti/hareketler-{liste,ayrinti,kategori,dagilim}-{acik,koyu}-{1440,390}.png`).
+- Gerçek backend: `hareketler.gercek.spec.ts` (Deniz, kartının olduğu 9002, A): tek hareket düzeltme (diğer satırlar aynı, kural yok), "hepsine uygula" →
+  `updated` > 0, kural `/category-rules`'ta, satırlar yeni kategoride, yıllık dağılımda yeni kategori arttı / eski azaldı / toplam aynı;
+  kural silinir, bağlantı kaldırılır. `npm run ekran:gercek -- tests/ekran/hareketler.gercek.spec.ts`.
 
 ## API tipleri
 

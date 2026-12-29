@@ -28,7 +28,7 @@ const HALLER: Hal[] = [
     b.uyarilar = UYARILAR();
   } } },
   { ad: "guvenlik-payi-eksik", hazirla: { veri: (b) => Object.assign(b.safeToSpend, { cashStartOfDay: 30500, deficit: 500, dailyLimit: 0, spentToday: 0, remainingToday: 0 }) } },
-  { ad: "maas-bulunamadi", hazirla: { veri: (b) => Object.assign(b.safeToSpend, { paydaySource: "month_end", until: gunSonra(b.bugun, 3), days: 3 }) } },
+  { ad: "maas-bulunamadi", hazirla: { veri: (b) => Object.assign(b.safeToSpend, { paydaySource: "rolling_30", until: gunSonra(b.bugun, 30), days: 30 }) } },
   { ad: "banka-yok", hazirla: { rizalar: [] } },
   { ad: "ilk-esitleme", hazirla: { rizalar: [{ syncedUntil: null, lastSync: { kind: "backfill", status: "running", startedAt: new Date().toISOString(), finishedAt: null } }] } },
   { ad: "baglantilar-kapali", hazirla: { rizalar: [{ rizaDrm: "I" }] } },

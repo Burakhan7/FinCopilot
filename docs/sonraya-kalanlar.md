@@ -76,3 +76,14 @@ Karar verilecekler:
 | S30 | Eşitleme sonrası kategorizasyon/uyarı işinin bittiği bilinmiyor | Eşitleme bitince sorgular tazelenir, 30 sn sonra bir kez daha (S27 ile aynı kök). Backend bir bitiş sinyali verirse ikinci tazeleme kalkar |
 | S31 | "Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı | `src/lib/uyariHedefleri.ts`: kart ödeme planı (W5), nakit akışı (W6), KMH (W7), düzenli kalem ve bildirim ayarları (W8) gelince tek dosyada değişir |
 | S32 | Uyarı açıklamalarında tutarlar backend metninde ("1.234,56 TL"), ekranda ₺ ile biçimli tutarlarla yan yana | Metin aynen gösterilir (kural: başlık/metin backend'den); birleştirme backend metin biçimi kararı |
+
+## W4'ten (29.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S33 | KMH limiti bankadan gelmiyor | ÖHVPS hesap/bakiye yanıtında KMH limit tutarı yok (`kulKrdTtr` yalnız kullanılan). Bu yüzden "limite X kaldı" yazılamıyor; faiz metinleri "limitin yeterse" diyor (KMH, nakit akışı, uyarılar). Banka limiti verirse ya da kullanıcı girerse metin tutarla yazılır |
+| S34 | Karşı hesabı bağlı olmayan düzenli "kendi hesaplarım arası" aktarım günlük limitte ve tahminde görünmüyor | Kendi hesapları arası düzenli kaleme girmez (İP4-5); karşı hesap FinCopilot'a bağlı değilse para dışarı gidiyor gibi davranır ama ne yükümlülük ne gider sayılır. **W6'dan önce konuşulacak** (tek bacaklı kendi aktarımı → düzenli gider mi, kullanıcıya mı sorulur, D10 ile nasıl uyuşur) |
+| S35 | Dağılımda işyeri ve banka satırlarından listeye geçiş yok | `/transactions`'ta `merchant` ve `bank` filtresi yok (yalnız `category`, `accountId`, `cardId`, `q`). Satırlar tıklanmaz; kategori satırı listeye gider (slug → id). Backend filtre eklerse satırlar bağlantı olur |
+| S36 | Kategori düzeltmede yön denetimi yalnız istemcide | `PUT …/category` gider hareketine gelir kategorisini de kabul ediyor; istemci seçenekleri yöne göre süzer (gider: gider + transfer-giden; gelir: gelir + transfer-gelen; iade: gider + transfer + İade). Backend'de doğrulama kararı |
+| S37 | `updated` hedef satırı saymaz, hangi satırların değiştiği dönmez | Liste o satırları bilemez: düzeltilen satır yerinde kalır ("Bu filtreden çıktı"), diğerleri için "N hareket daha güncellendi · Listeyi yenile" şeridi; kendiliğinden yenilenmez (kaydırma yeri korunur) |
+| S38 | Dağılımda "Yıl" için karşılaştırma cümlesi yok | Önceki 12 ay verimizde yok (geçmiş 365 gün); cümle yalnız Bu ay / Geçen ay / 3 ay. Sağ panel her zaman bu ayın kategori dağılımı (soldaki filtreyi izlemez) |

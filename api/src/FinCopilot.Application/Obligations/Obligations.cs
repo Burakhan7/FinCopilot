@@ -265,7 +265,11 @@ public sealed class GetObligationsHandler(
                     shortAmount = -balance.Value;
                     var risk = known.Risks.FirstOrDefault(r => r.AccountId == aid);
                     coverage = c.Accounts.First(a => a.Id == aid).HasKmh ? CoverageStatus.Kmh : CoverageStatus.Short;
-                    if (coverage == CoverageStatus.Kmh) interest = risk?.KmhInterest;
+                    if (coverage == CoverageStatus.Kmh)
+                    {
+                        interest = risk?.KmhInterest;
+                        note = interest is { } x ? CashflowProjector.KmhLimitText(x) : "KMH limitin yetmezse ödeme gerçekleşmeyebilir.";
+                    }
                 }
             }
             items.Add(new ObligationDto(e.Date, e.Kind, e.SourceType == "card" ? null : e.SourceType, e.Label, k, est, e.AccountId,

@@ -11,7 +11,10 @@ export interface PencereOzellik {
   eylemler?: React.ReactNode;
 }
 
-/** Yerel <dialog>: odak tuzağı ve Esc tarayıcıdan; zemine tıklayınca kapanır. Mobilde alttan açılır. */
+/**
+ * Yerel <dialog>: odak tuzağı ve Esc tarayıcıdan; zemine tıklayınca kapanır. Mobilde alttan açılır. Başlık ve eylemler
+ * sabit, yalnız gövde kayar (alçak ekranda düğme kesilmez).
+ */
 export function Pencere({ acik, kapat, baslik, children, eylemler }: PencereOzellik) {
   const ref = useRef<HTMLDialogElement>(null);
   const baslikId = useId();
@@ -45,7 +48,7 @@ export function Pencere({ acik, kapat, baslik, children, eylemler }: PencereOzel
             <Ikon ad="kapat" />
           </button>
         </div>
-        {children}
+        <div className={s.govde}>{children}</div>
         {eylemler && <div className={s.eylemler}>{eylemler}</div>}
       </div>
     </dialog>

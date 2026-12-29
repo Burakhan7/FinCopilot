@@ -35,6 +35,9 @@ internal static class OpenApiDocumentation
 
         var values = context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(typeof(ValuesFromAttribute), inherit: false)
             .OfType<ValuesFromAttribute>().SingleOrDefault();
+        // Dizi alanda (ör. categoryEvidence) değerler öğenin şemasına yazılır.
+        if (values is not null && schema.Type is { } arr && (arr & ~JsonSchemaType.Null) == JsonSchemaType.Array && schema.Items is OpenApiSchema items)
+            schema = items;
         if (values is not null)
         {
             if (schema.Type is not { } t || (t & ~JsonSchemaType.Null) != JsonSchemaType.String)

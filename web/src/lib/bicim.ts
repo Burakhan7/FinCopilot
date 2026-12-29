@@ -23,6 +23,8 @@ export interface TutarSecenek {
   isaret?: boolean;
   /** ISO para birimi; TRY dışındakiler kodla yazılır ("1.250,00 USD"), çevrilmez. */
   paraBirimi?: string;
+  /** Hareket yönü (API tutarı hep artı): B (giden) "−", A (gelen) "+". */
+  yon?: string;
 }
 
 export function tutar(deger: number | string | null | undefined, s: TutarSecenek = {}): string {
@@ -30,9 +32,16 @@ export function tutar(deger: number | string | null | undefined, s: TutarSecenek
   if (n === null) return "—";
   const yuvarli = s.kurussuz ? Math.round(n) : Math.round(n * 100) / 100;
   const govde = (s.kurussuz ? SAYI_TAM : SAYI).format(Math.abs(yuvarli));
-  const isaret = yuvarli < 0 ? EKSI : s.isaret && yuvarli > 0 ? "+" : "";
+  const isaret =
+    s.yon === "B" && yuvarli > 0 ? EKSI : s.yon === "A" && yuvarli > 0 ? "+" : yuvarli < 0 ? EKSI : s.isaret && yuvarli > 0 ? "+" : "";
   const birim = !s.paraBirimi || s.paraBirimi === "TRY" ? "₺" : s.paraBirimi;
   return `${isaret}${govde}${BOSLUK}${birim}`;
+}
+
+/** Biçimli tutarı tam kısım ve kuruş + birim olarak böler ("1.500,00 ₺" → "1.500", ",00 ₺"); kuruşsuzda ikinci boş. */
+export function tutarParcalari(metin: string): [string, string] {
+  const i = metin.lastIndexOf(",");
+  return i < 0 ? [metin, ""] : [metin.slice(0, i), metin.slice(i)];
 }
 
 /** Adet: "2.070" (tam sayı, binlik nokta). */
