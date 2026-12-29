@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { tarih, tutar } from "@/lib/bicim";
 import { olayMetni } from "@/lib/bugun";
-import { UFUKLAR, type Ufuk, gunlereBol, takvimOlaylari } from "@/lib/takvim";
+import { UFUKLAR, type Ufuk, degiskenKalemler, gunlereBol, takvimOlaylari } from "@/lib/takvim";
 import { HataHal } from "../Hal";
 import { useTahmin } from "../Plan/veri";
 import p from "../Plan/Plan.module.css";
-import { useYukumlulukler } from "./veri";
+import { useDuzenliKalemler, useYukumlulukler } from "./veri";
 import s from "./Takvim.module.css";
 
 /**
@@ -17,7 +17,8 @@ import s from "./Takvim.module.css";
 export function OdemelerBolumu({ ufuk, sec }: { ufuk: Ufuk; sec: (u: Ufuk) => void }) {
   const yuk = useYukumlulukler(ufuk);
   const tahmin = useTahmin(ufuk);
-  const olaylar = yuk.data ? takvimOlaylari(yuk.data, tahmin.data?.events ?? []) : [];
+  const duzenli = useDuzenliKalemler();
+  const olaylar = yuk.data ? takvimOlaylari(yuk.data, tahmin.data?.events ?? [], degiskenKalemler(duzenli.data)) : [];
   const gunler = gunlereBol(olaylar);
   const odemeSayisi = yuk.data?.items.length ?? 0;
 

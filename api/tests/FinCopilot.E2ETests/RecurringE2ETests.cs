@@ -83,6 +83,10 @@ public class RecurringE2ETests(E2EEnvironment env)
         Assert.StartsWith("iban:", rent.CounterpartyKey);
         var rows = await db.Transactions.Where(t => t.RecurringItemId == rent.Id).ToListAsync();
         Assert.Contains(rows, t => t.IslAmc == "99"); // amaç kodu olmayan kira da aynı kalemde
-        Assert.Contains(items, r => r.Name.Contains("SOSYAL GUVENLIK", StringComparison.OrdinalIgnoreCase)); // Bağ-Kur
+        // D22: Bağ-Kur primi ve 3 aylık geçici vergi (tutarı değişken) vergi/SGK kalemi.
+        var bagkur = Assert.Single(items, r => r.Name.Contains("SOSYAL GUVENLIK", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal((RecurringTypes.Tax, 30), (bagkur.Type, bagkur.PeriodDays));
+        var tax = Assert.Single(items, r => r.Name.Contains("GELIR IDARESI", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal((RecurringTypes.Tax, 90, 17, true), (tax.Type, tax.PeriodDays, tax.DayOfMonth, tax.AmountVariable));
     }
 }

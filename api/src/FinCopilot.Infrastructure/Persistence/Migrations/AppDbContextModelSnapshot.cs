@@ -13911,7 +13911,7 @@ namespace FinCopilot.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_recurring_items_status", "status IN ('suggested','confirmed','rejected','manual')");
 
-                            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','transfer_in','transfer_out','own_transfer','other')");
+                            t.HasCheckConstraint("ck_recurring_items_type", "type IN ('subscription','rent','dues','salary','bill','loan','tax','transfer_in','transfer_out','own_transfer','other')");
                         });
                 });
 
