@@ -27,7 +27,7 @@ export function KartlarEkrani() {
   if (hicKartYok)
     return (
       <>
-        <h1 className="baslik1">Kartlar</h1>
+        <h1 className={`baslik1 ${s.sayfaBasligi}`}>Kartlar</h1>
         <BosHal
           baslik="Bağlı kartın yok"
           metin="Bağlı bankalarında kredi kartı ya da banka kartı bulunamadı. Kartın başka bir bankadaysa o bankayı bağla."
@@ -38,7 +38,7 @@ export function KartlarEkrani() {
 
   return (
     <div className={s.ekran}>
-      <h1 className="baslik1">Kartlar</h1>
+      <h1 className={`baslik1 ${s.sayfaBasligi}`}>Kartlar</h1>
       <div className={s.izgara}>
         <section className={s.alanKartlar} aria-label="Kredi kartları">
           {dongu.isPending || !bugun ? (

@@ -155,7 +155,7 @@ public static class KmhRescuePlanner
         var ifNothing = KmhCalculator.InterestFor(i.Debt, days, p);
         var horizonText = assumed
             ? string.Format(Tr, "gelir bulunamadı, 30 gün varsayıldı ({0:dd.MM.yyyy})", horizon)
-            : string.Format(Tr, "{0} {1:dd.MM.yyyy}'de bu hesaba gelir", i.IncomeName ?? "gelir", horizon);
+            : string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde bu hesaba gelir", i.IncomeName ?? "gelir", horizon);
 
         var caps = i.Sources
             .Where(s => s.KmhUsed <= 0 && s.Balance > 0)

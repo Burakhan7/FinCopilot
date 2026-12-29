@@ -16,7 +16,7 @@ function veri(b: SahteBugun) {
   b.odemePlani.set(K1, plan({
     remainingDebt: 6240, remainingMinPayment: 0, dueDate: gun(2),
     steps: [
-      { accountId: "a1", accountName: "Vadesiz", bankName: "Ege Bank", amount: 6240, transfer: true, text: "Ege Bank Vadesiz hesabından 6.240,00 TL'yi FAST ile Marmara Bank'na aktar (ya da başka banka kartı ödemesiyle öde)." },
+      { accountId: "a1", accountName: "Vadesiz", bankName: "Ege Bank", amount: 6240, transfer: true, text: "Ege Bank Vadesiz hesabından 6.240,00 TL'yi FAST ile Marmara Bank hesabına aktar (ya da başka banka kartı ödemesiyle öde)." },
     ],
     explanation: "6.240,00 TL borç 1 hesaptan son ödeme günü kadar ödenebilir; güvenli tampon (1.000,00 TL) korunur.",
   }));

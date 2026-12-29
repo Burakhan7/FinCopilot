@@ -1,5 +1,6 @@
 /* Kartlar (W5). Kart yüzü sabit mavi / lacivert (banka rengi yok); yazılar beyaz (mavi üstünde ≥ 4,5 kontrast, test ölçer). */
 .ekran { container-type: inline-size; }
+.sayfaBasligi { margin: 0 0 18px; }
 .izgara {
   display: grid; gap: 24px 32px; grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "kartlar" "oneri" "ekstre";
@@ -17,7 +18,7 @@
 .yuz {
   --yuz-zemin: #2b6be4;
   display: flex; flex-direction: column; gap: 6px; min-height: 196px; padding: 20px; border-radius: 20px;
-  background: var(--yuz-zemin); color: #fff; text-decoration: none; border: 1px solid transparent;
+  background: var(--yuz-zemin); color: #fff; text-decoration: none; border: 1px solid transparent; container-type: inline-size;
 }
 /* Koyu temada lacivert zeminden ayrılsın: biraz açık lacivert + ince çerçeve. */
 .yuz[data-renk="lacivert"] { --yuz-zemin: light-dark(#10203a, #22345a); border-color: light-dark(transparent, #4a62a0); }
@@ -27,7 +28,7 @@
 .yuzAd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yuzUst > :last-child { flex: none; }
 .yuzEtiket { margin-top: 8px; font-size: 14px; }
-.yuzLimit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: clamp(24px, 8cqi, 32px); font-weight: 700; line-height: 1.1; }
+.yuzLimit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: clamp(22px, calc(100cqi / (var(--n) * 0.95)), 34px); line-height: 1.1; }
 .yuzYaklasik { font-size: 12px; font-weight: 600; padding: 2px 7px; border: 1px solid #fff; border-radius: 7px; }
 .yuzBilinmiyor { font-size: 20px; font-weight: 600; }
 .cubuk { display: block; height: 6px; margin: 6px 0 2px; border-radius: 3px; background: rgb(255 255 255 / 0.28); overflow: hidden; }
@@ -96,7 +97,7 @@
 /* ---------------------------------------------------------------- ekstre ekranı */
 .ekstre { max-width: 860px; container-type: inline-size; }
 .geri { margin: 0 0 12px; }
-.buyukTutar { font-size: clamp(28px, calc(100cqi / (var(--n) * 0.7)), 52px); font-weight: 700; white-space: nowrap; margin: 16px 0 2px; }
+.buyukTutar { font-size: clamp(26px, calc(100cqi / (var(--n) * 0.82)), 56px); white-space: nowrap; margin: 16px 0 2px; }
 .serit { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--simge-zemin); display: flex; gap: 8px; align-items: flex-start; }
 .seritRisk { background: var(--kirmizi-etiket-zemin); color: var(--kirmizi-etiket-yazi); font-weight: 600; }
 .hal { margin: 18px 0 0; padding: 18px; border-radius: 18px; border: 1px solid var(--cizgi); }

@@ -153,7 +153,7 @@ public class CashflowTests
         Assert.Equal((B, D("2027-01-03"), 500m, 500m, 0m), (t.AccountId, t.Before, t.Needed, t.Amount, t.Shortfall));
         var step = Assert.Single(t.Steps);
         Assert.True(step.Transfer);
-        Assert.Contains("03.01.2027'den önce Anadolu Maaş hesabı hesabından 500,00 TL'yi FAST ile", step.Text);
+        Assert.Contains("03.01.2027 tarihinden önce Anadolu Maaş hesabı hesabından 500,00 TL'yi FAST ile", step.Text);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public class CashflowTests
         Assert.EndsWith("KMH limitin yeterse tahmini faiz 22,10 TL; yetmezse ödeme gerçekleşmeyebilir.", risk.Text);
         var step = Assert.Single(Assert.Single(r.Transfers).Steps);
         Assert.Equal((A, 2_000m, false), (step.AccountId, step.Amount, step.Transfer));
-        Assert.Contains("05.01.2027'den önce Birikim hesabından 2.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);
+        Assert.Contains("05.01.2027 tarihinden önce Birikim hesabından 2.000,00 TL'yi Kira hesabı hesabına aktar.", step.Text);
     }
 
     [Fact]

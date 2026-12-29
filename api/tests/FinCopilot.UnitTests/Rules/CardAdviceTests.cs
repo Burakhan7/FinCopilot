@@ -158,7 +158,7 @@ public class CardPaymentPlannerTests
             Input(accounts: [Acc("Maaş", 3_000m, incomes: new ExpectedIncome(D("2027-01-10"), 20_000m, "Maaş"))]), P);
 
         Assert.Equal((PaymentPlanStatus.FullAfterIncome, "info", D("2027-01-10")), (plan.Status, plan.Severity, plan.PayFrom));
-        Assert.Contains("Maaş 10.01.2027'de gelince yeterli; 10.01.2027–15.01.2027 arasında öde", plan.Explanation);
+        Assert.Contains("Maaş 10.01.2027 tarihinde gelince yeterli; 10.01.2027–15.01.2027 arasında öde", plan.Explanation);
     }
 
     [Fact]

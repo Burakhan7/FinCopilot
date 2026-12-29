@@ -229,8 +229,8 @@ public sealed class AlertEvaluator(
             IEnumerable<PreventiveTransfer> transfers, string? text)
         {
             var title = isKnown
-                ? string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor", name, first)
-                : string.Format(Tr, "Bu hızla harcarsan {0} {1:dd.MM.yyyy}'de eksiye düşebilir", name, first);
+                ? string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor", name, first)
+                : string.Format(Tr, "Bu hızla harcarsan {0} {1:dd.MM.yyyy} tarihinde eksiye düşebilir", name, first);
             return new AlertCandidate(AlertType.NegativeForecast, key, subtype, AlertRules.Negative(isKnown, lowest, o, subtype), title, Payload(new
             {
                 subtype, firstNegative = first, lowest, lowestDate, basis = isKnown ? "known" : "trend", text,
@@ -301,7 +301,7 @@ public sealed class AlertEvaluator(
             {
                 var expected = r.NextExpectedDate!.Value;
                 result.Add(new AlertCandidate(AlertType.SalaryMissing, $"{AlertType.SalaryMissing}:{r.Id}", null,
-                    AlertRules.Salary(today, expected, o), string.Format(Tr, "{0:dd.MM.yyyy}'de beklenen maaş henüz gelmedi", expected),
+                    AlertRules.Salary(today, expected, o), string.Format(Tr, "{0:dd.MM.yyyy} tarihinde beklenen maaş henüz gelmedi", expected),
                     Payload(new { itemId = r.Id, expectedDate = expected, expectedAmount = r.ExpectedAmount, daysLate = today.DayNumber - expected.DayNumber })));
             }
         return result;

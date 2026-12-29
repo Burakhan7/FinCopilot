@@ -220,12 +220,12 @@ public static class CashflowProjector
             {
                 var interest = KmhCalculator.Estimate(eod, i.Today, i.Until, i.Parameters).Total;
                 risks.Add(new AccountRisk(a.Id, a.Name, a.BankName, "kmh_risk", neg.Date, low.Accounts[a.Id], low.Date, interest, triggers,
-                    string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşüyor{2}; en düşük {3:N2} TL ({4:dd.MM.yyyy}). {5}",
+                    string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşüyor{2}; en düşük {3:N2} TL ({4:dd.MM.yyyy}). {5}",
                         a.Name, neg.Date, cause, low.Accounts[a.Id], low.Date, KmhLimitText(interest))));
             }
             else
                 risks.Add(new AccountRisk(a.Id, a.Name, a.BankName, "payment_failure", neg.Date, low.Accounts[a.Id], low.Date, 0, triggers,
-                    string.Format(Tr, "{0} hesabında {1:dd.MM.yyyy}'de bakiye yetmiyor{2}; KMH olmadığı için ödeme başarısız olabilir (otomatik ödeme/fatura talimatı).",
+                    string.Format(Tr, "{0} hesabında {1:dd.MM.yyyy} tarihinde bakiye yetmiyor{2}; KMH olmadığı için ödeme başarısız olabilir (otomatik ödeme/fatura talimatı).",
                         a.Name, neg.Date, cause)));
         }
 
@@ -269,12 +269,12 @@ public static class CashflowProjector
                 free[a.Id] -= x;
                 var fast = a.HhsKod != target.HhsKod;
                 steps.Add(new PaymentStep(a.Id, a.Name, a.BankName, x, fast, fast
-                    ? string.Format(Tr, "{0:dd.MM.yyyy}'den önce {1} {2} hesabından {3:N2} TL'yi FAST ile {4} {5} hesabına aktar.",
+                    ? string.Format(Tr, "{0:dd.MM.yyyy} tarihinden önce {1} {2} hesabından {3:N2} TL'yi FAST ile {4} {5} hesabına aktar.",
                         r.FirstNegative, a.BankName, a.Name, x, target.BankName, target.Name)
-                    : string.Format(Tr, "{0:dd.MM.yyyy}'den önce {1} hesabından {2:N2} TL'yi {3} hesabına aktar.", r.FirstNegative, a.Name, x, target.Name)));
+                    : string.Format(Tr, "{0:dd.MM.yyyy} tarihinden önce {1} hesabından {2:N2} TL'yi {3} hesabına aktar.", r.FirstNegative, a.Name, x, target.Name)));
             }
             var shortfall = Money(needed - amount);
-            var text = string.Format(Tr, "{0} {1:dd.MM.yyyy}'de eksiye düşmesin diye {2:N2} TL aktar.", target.Name, r.FirstNegative, amount)
+            var text = string.Format(Tr, "{0} {1:dd.MM.yyyy} tarihinde eksiye düşmesin diye {2:N2} TL aktar.", target.Name, r.FirstNegative, amount)
                        + (shortfall > 0 ? string.Format(Tr, " Kalan {0:N2} TL için başka hesapta fazla yok.", shortfall) : "");
             result.Add(new PreventiveTransfer(target.Id, target.Name, r.FirstNegative, needed, amount, shortfall, steps, text));
         }

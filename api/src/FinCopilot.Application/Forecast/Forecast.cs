@@ -296,7 +296,7 @@ public sealed class GetForecastHandler(
             "Başlangıç: TL vadesiz hesapların bakiyesi {0:N2} TL (KMH limiti nakit sayılmaz). Düzenli gelir ve giderler beklenen günlerinde; "
             + "kart ekstreleri tam ödenir varsayıldı (kartı son ödeyen hesaptan); değişken harcama son {1} günün günlük ortalaması ({2:N2} TL/gün). "
             + "En düşük toplam {3:N2} TL ({4:dd.MM.yyyy}).", c.Cash, options.Value.VariableDays, c.Accounts.Sum(a => a.VariableDaily), r.Lowest, r.LowestDate);
-        if (r.FirstNegative is { } neg) explanation += string.Format(Tr, " Toplam {0:dd.MM.yyyy}'de eksiye düşüyor.", neg);
+        if (r.FirstNegative is { } neg) explanation += string.Format(Tr, " Toplam {0:dd.MM.yyyy} tarihinde eksiye düşüyor.", neg);
         return ForecastMap.Forecast(c, until, r, events, explanation);
     }
 }
@@ -461,7 +461,7 @@ public sealed class SimulateExpenseHandler(
         var explanation = string.Format(Tr, "{0} sonrası en düşük bakiye {1:N2} TL → {2:N2} TL; günlük limit {3:N2} TL → {4:N2} TL.",
             Describe(r, n, card), b.Lowest, a.Lowest, b.DailyLimit, a.DailyLimit);
         if (a.FirstNegative is { } neg && b.FirstNegative != neg)
-            explanation += string.Format(Tr, " Toplam {0:dd.MM.yyyy}'de eksiye düşüyor.", neg);
+            explanation += string.Format(Tr, " Toplam {0:dd.MM.yyyy} tarihinde eksiye düşüyor.", neg);
         if (risky.Count > 0) explanation += " Riskli aylar: " + string.Join(", ", risky) + ".";
         if (reason is not null) explanation += " Kart: " + reason;
 

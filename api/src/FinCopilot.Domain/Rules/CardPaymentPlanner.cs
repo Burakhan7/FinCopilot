@@ -65,7 +65,7 @@ public static class CardPaymentPlanner
     {
         var notes = new List<string>
         {
-            "Değişken harcamalar (market, yemek vb.) henüz düşülmedi; tahmin hazır olunca eklenecek.",
+            "Market gibi günlük harcamalar bu plana dahil değil.",
             KmhNote(p),
         };
         if (input.RemainingDebt <= 0)
@@ -82,7 +82,7 @@ public static class CardPaymentPlanner
         {
             var steps = Allocate(today, input.RemainingDebt, input);
             return new PaymentPlan(PaymentPlanStatus.Full, AlertSeverity.Info, input.RemainingDebt, 0, 0, input.Today, steps, null, null, notes,
-                string.Format(Tr, "{0:N2} TL borç {1} hesaptan son ödeme günü {2:dd.MM.yyyy}'e kadar ödenebilir; güvenli tampon ({3:N2} TL) korunur.",
+                string.Format(Tr, "{0:N2} TL borç {1} hesaptan son ödeme günü {2:dd.MM.yyyy} tarihine kadar ödenebilir; güvenli tampon ({3:N2} TL) korunur.",
                     input.RemainingDebt, steps.Count, input.DueDate, input.SafetyBuffer));
         }
 
@@ -97,7 +97,7 @@ public static class CardPaymentPlanner
             var income = input.Accounts.SelectMany(a => a.Incomes).Where(i => i.Date == day).OrderByDescending(i => i.Amount).First();
             var steps = Allocate(caps, input.RemainingDebt, input);
             return new PaymentPlan(PaymentPlanStatus.FullAfterIncome, AlertSeverity.Info, input.RemainingDebt, 0, 0, day, steps, null, null, notes,
-                string.Format(Tr, "Bugünkü bakiye yetmiyor. {0} {1:dd.MM.yyyy}'de gelince yeterli; {1:dd.MM.yyyy}–{2:dd.MM.yyyy} arasında öde.",
+                string.Format(Tr, "Bugünkü bakiye yetmiyor. {0} {1:dd.MM.yyyy} tarihinde gelince yeterli; {1:dd.MM.yyyy}–{2:dd.MM.yyyy} arasında öde.",
                     income.Name, day, input.DueDate));
         }
 
@@ -108,7 +108,7 @@ public static class CardPaymentPlanner
         var partialSteps = payable > 0 ? Allocate(best, payable, input) : [];
         var remaining = input.RemainingDebt - payable;
         if (payDay > input.Today)
-            notes.Add(string.Format(Tr, "Tutar {0:dd.MM.yyyy}'de beklenen gelir dahil; o günden sonra öde.", payDay));
+            notes.Add(string.Format(Tr, "Tutar {0:dd.MM.yyyy} tarihinde beklenen gelir dahil; o günden sonra öde.", payDay));
 
         if (payable >= input.RemainingMinPayment)
         {
@@ -162,7 +162,7 @@ public static class CardPaymentPlanner
             left -= pay;
             var transfer = c.Account.HhsKod != input.CardHhsKod;
             steps.Add(new PaymentStep(c.Account.AccountId, c.Account.Name, c.Account.BankName, pay, transfer, transfer
-                ? string.Format(Tr, "{0} {1} hesabından {2:N2} TL'yi FAST ile {3}'na aktar (ya da başka banka kartı ödemesiyle öde).",
+                ? string.Format(Tr, "{0} {1} hesabından {2:N2} TL'yi FAST ile {3} hesabına aktar (ya da başka banka kartı ödemesiyle öde).",
                     c.Account.BankName, c.Account.Name, pay, input.CardBankName)
                 : string.Format(Tr, "{0} {1} hesabından {2:N2} TL öde.", c.Account.BankName, c.Account.Name, pay)));
         }

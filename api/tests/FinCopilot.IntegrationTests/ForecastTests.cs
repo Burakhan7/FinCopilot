@@ -156,7 +156,7 @@ public class ForecastTests(ApiFactory factory)
         Assert.Equal((u.A2, Today.AddDays(3), -risk.Lowest, 0m), (t.AccountId, t.Before, t.Needed, t.Shortfall));
         var step = Assert.Single(t.Steps);
         Assert.Equal((u.A1, t.Amount, false), (step.AccountId, step.Amount, step.Transfer));
-        Assert.Contains($"{Today.AddDays(3):dd.MM.yyyy}'den önce", step.Text);
+        Assert.Contains($"{Today.AddDays(3):dd.MM.yyyy} tarihinden önce", step.Text);
     }
 
     [Fact]

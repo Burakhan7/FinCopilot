@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { tarih, tutar } from "@/lib/bicim";
 import { type KartDongusu, type YuzHali, doluluk, gunMetni, kirmiziMi, kismenOdendi, yuzHali, yuzRengi } from "@/lib/kartlar";
 import s from "./Kartlar.module.css";
@@ -37,7 +38,7 @@ export function KartYuzu({ d, sira, bugun }: { d: KartDongusu; sira: number; bug
       </span>
       <span className={s.yuzEtiket}>Kullanılabilir limit</span>
       {d.availableLimit !== null ? (
-        <span className={`${s.yuzLimit} num`} data-limit="">
+        <span className={`${s.yuzLimit} buyuk-tutar`} style={{ "--n": tutar(d.availableLimit).length } as CSSProperties} data-limit="">
           {tutar(d.availableLimit)}
           {d.limitSource === "calculated" && <span className={s.yuzYaklasik}>yaklaşık</span>}
         </span>

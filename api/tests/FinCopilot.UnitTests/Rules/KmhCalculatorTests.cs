@@ -137,7 +137,7 @@ public class KmhRescuePlannerTests
 
         // 15 gün: 6.000 × 0,0425 × 15/30 = 127,50 + 19,13 × 2 = 165,76
         Assert.Equal((KmhRescueKind.WaitIncome, 0m, 165.76m), (r.Kind, r.Transfer, r.InterestIfNothing));
-        Assert.Contains("Maaş 25.01.2027'de bu hesaba gelir", r.Explanation);
+        Assert.Contains("Maaş 25.01.2027 tarihinde bu hesaba gelir", r.Explanation);
     }
 
     [Fact]
