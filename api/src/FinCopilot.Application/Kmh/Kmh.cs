@@ -35,9 +35,12 @@ public sealed class KmhOptions
     public decimal RecommendationUpdateThreshold { get; set; } = 0.10m;
 }
 
+/// <param name="Approximate">Tahmin yaklaşık: dönemde bakiye görüntüsü uyuşmazlığı var ya da dönem verimizin başladığı günden önce
+/// başlıyor (<paramref name="Note"/>).</param>
+/// <param name="Note">Dönemin bir kısmı verimizden önce: o günler bilinmiyor, tahmin verinin ilk gününden. Yoksa null.</param>
 public sealed record KmhPeriodDto(
     DateOnly From, DateOnly To, int NegativeDays, decimal AverageNegative, decimal MonthlyRate, decimal Interest, decimal Taxes,
-    decimal Total, bool Approximate);
+    decimal Total, bool Approximate, string? Note = null);
 
 /// <param name="Actual">Bankanın aynı dönem için işlediği faiz + BSMV + KKDF (tahakkuk satırları); yoksa null.</param>
 public sealed record KmhHistoryDto(KmhPeriodDto Estimate, decimal? ActualInterest, decimal? ActualTaxes, decimal? Actual);
@@ -135,8 +138,11 @@ public sealed class GetKmhHandler(
                   && (a.HspTip == null || AccountSources.AccountTypes.Contains(a.HspTip))
             let last = db.BalanceSnapshots.Where(x => x.AccountId == a.Id).OrderByDescending(x => x.BkyZmn).FirstOrDefault()
             where last != null
-            select new { a.Id, a.HhsKod, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr, last.KulKrdTtr, last.BkyZmn })
+            select new { a.Id, a.ConsentId, a.HhsKod, Name = a.KisaAd ?? a.UrunAdi ?? "Hesap", BankName = b.Name, last!.BkyTtr, last.KulKrdTtr, last.BkyZmn })
             .ToListAsync(ct);
+        // Verinin kesintisiz başladığı an (rızanın başlangıcı değil, başarılı senkron pencereleri). Hesap satırı rızaya bağlı ve
+        // hareketler yalnız bu hesap satırından okunduğu için kapsama da yalnız o rızanın pencerelerinden.
+        var dataFrom = await SyncService.SyncedFromAsync(db, accounts.Select(a => a.ConsentId).Distinct().ToList(), ct);
 
         var historyFrom = new DateOnly(today.Year, today.Month, 1).AddMonths(-o.HistoryMonths);
         var since = KmhCalculator.StartOf(historyFrom.AddMonths(-1));
@@ -167,17 +173,32 @@ public sealed class GetKmhHandler(
             var mismatchDays = mismatches.Select(m => KmhCalculator.DayOf(m.Checkpoint.At)).ToList();
             bool Approx(DateOnly from, DateOnly to) => mismatchDays.Any(d => d >= from && d <= to);
 
-            var current = KmhCalculator.Estimate(eod, currentFrom, today, p, Approx(currentFrom, today));
+            // Dönem verimizin ilk gününden önce başlıyorsa önceki günlerin bakiyesi bilinmez (geriye kurulan bakiye orada ilk günün
+            // açılışını tekrarlar ve sabah gelmeyen hareketler yüzünden o da yanlış olabilir): tahmin ilk günden, dönem yaklaşık.
+            // İlk günün gün sonu doğrudur (sonrasındaki bütün hareketler elimizde). Bakiye görüntüsü uyuşmazlığı değildir:
+            // ApproximateReason'a girmez, loglanmaz.
+            var firstDataDay = dataFrom.TryGetValue(a.ConsentId, out var df) ? KmhCalculator.DayOf(df) : (DateOnly?)null;
+            (KmhPeriodEstimate Est, string? Note) Period(DateOnly from, DateOnly to)
+            {
+                if (firstDataDay is not { } fd || from >= fd)
+                    return (KmhCalculator.Estimate(eod, from, to, p, Approx(from, to)), null);
+                var start = fd > to ? to : fd;
+                var note = string.Format(Tr, "Verimiz {0:dd.MM.yyyy}'de başlıyor; dönemin ilk {1} günü bilinmiyor, tahmin o günden itibaren.",
+                    fd, fd.DayNumber - from.DayNumber);
+                return (KmhCalculator.Estimate(eod, start, to, p, approximate: true), note);
+            }
+
+            var (current, currentNote) = Period(currentFrom, today);
             var history = new List<KmhHistoryDto>();
             for (var k = 0; k < accruals.Count; k++)
             {
                 var day = accruals[k].Key;
                 if (day < historyFrom) continue;
                 var from = k > 0 ? accruals[k - 1].Key.AddDays(1) : new DateOnly(day.Year, day.Month, 1);
-                var est = KmhCalculator.Estimate(eod, from, day, p, Approx(from, day));
+                var (est, note) = Period(from, day);
                 var principal = accruals[k].Where(r => r.Direction == "B" && !KmhData.IsAccrualTax(r.Description)).Sum(r => r.Amount);
                 var taxes = accruals[k].Where(r => r.Direction == "B" && KmhData.IsAccrualTax(r.Description)).Sum(r => r.Amount);
-                history.Add(new KmhHistoryDto(Dto(est), principal, taxes, principal + taxes));
+                history.Add(new KmhHistoryDto(Dto(est, note), principal, taxes, principal + taxes));
             }
 
             KmhRescueDto? rescue = null;
@@ -206,10 +227,10 @@ public sealed class GetKmhHandler(
             }
             else
             {
-                var est = KmhCalculator.Estimate(eod, paidFrom, today, p, Approx(paidFrom, today));
+                var (est, _) = Period(paidFrom, today);
                 paid = new KmhPaidDto(paidFrom, today, est.Interest, est.Taxes, est.Total, "estimate", est.Approximate);
             }
-            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current), history, paid, rescue, reason, explanation,
+            result.Add(new KmhAccountDto(a.Id, a.BankName, a.Name, a.BkyTtr, a.KulKrdTtr ?? 0, inKmh, Dto(current, currentNote), history, paid, rescue, reason, explanation,
                 KmhCalculator.NegativeStreak(eod, today)));
         }
         await db.SaveChangesAsync(ct);
@@ -217,8 +238,8 @@ public sealed class GetKmhHandler(
             result.Any(x => x.Paid.Source == "estimate"), KmhCalculator.FormulaNote(p), p.IsApproximate);
     }
 
-    private static KmhPeriodDto Dto(KmhPeriodEstimate e) =>
-        new(e.From, e.To, e.NegativeDays, e.AverageNegative, e.MonthlyRate, e.Interest, e.Taxes, e.Total, e.Approximate);
+    private static KmhPeriodDto Dto(KmhPeriodEstimate e, string? note = null) =>
+        new(e.From, e.To, e.NegativeDays, e.AverageNegative, e.MonthlyRate, e.Interest, e.Taxes, e.Total, e.Approximate, note);
 
     private static bool Changed(decimal before, decimal after, KmhOptions o) =>
         before == 0 ? after != 0 : Math.Abs(after - before) / Math.Abs(before) > o.RecommendationUpdateThreshold;

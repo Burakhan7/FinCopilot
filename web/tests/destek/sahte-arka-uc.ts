@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { kolayPinMi, telefonuNormallestir } from "../../src/lib/kimlikKurallari";
+import { kolayPinMi, tcknGecerli, telefonuNormallestir } from "../../src/lib/kimlikKurallari";
 
 /**
  * Sahte .NET API. Kurallar backend'deki gibi (api/src/FinCopilot.Application/Auth):
@@ -11,6 +11,11 @@ import { kolayPinMi, telefonuNormallestir } from "../../src/lib/kimlikKurallari"
  *   kullanımlık; Register bileti kayıt kontrolünden önce doğrular ama hata durumunda kaydetmez (bilet yanmaz);
  * - Login: bilinen cihazda bilet gerekmez, yeni cihazda device_verification_required; PinGuard: 5 hatalı → 15 dk kilit
  *   (login ve unlock aynı sayaç), girişte kalan hak söylenmez (invalid_credentials), kilit açmada söylenir.
+ * - Banka bağlama (W2; api/src/FinCopilot.Application/Consents, Users/SetTckn.cs): CreateConsent (tckn_required,
+ *   bank_not_found, redirect_uri_not_allowed, decoupled_not_supported, consent_already_active; aynı bankadaki B/Y 01
+ *   ile iptal), CompleteGkd (consent_not_pending, drm_kod_invalid; drmKod yalnız başarıda harcanır, banka hatasında
+ *   502 bank_error), GetConsent (ayrık onay bankada verildiyse K), SetTckn (tckn_already_set, tckn_change_blocked,
+ *   invalid_pin 403, account_locked 423, bilet, tckn_in_use). Sahte banka sayfası: /sahte-banka/gkd/{rizaNo}.
  */
 export const TELEFON = "+905550000001";
 export const PIN = "135790";
@@ -28,6 +33,7 @@ interface Oturum {
 
 interface Kullanici {
   pin: string;
+  tckn: string | null;
   ad: string | null;
   cihazlar: Set<string>;
   hatali: number;
@@ -50,6 +56,8 @@ interface Bilet {
 
 const ozet = (t: string) => createHash("sha256").update(t).digest("hex");
 const rastgele = (on: string) => `${on}${randomBytes(24).toString("base64url")}`;
+/** Standart base64 (`+`, `/`, `=` hep bulunsun diye önek ve dolgu). */
+const base64Kod = (on: string) => `${on}${randomBytes(22).toString("base64")}`;
 
 export interface Zorla {
   durum: number;
@@ -61,14 +69,57 @@ export interface Zorla {
   kopar?: boolean;
 }
 
+export type RizaDurumu = "B" | "Y" | "K" | "S" | "I";
+
+export interface SahteRiza {
+  id: string;
+  telefon: string;
+  hhsKod: string;
+  rizaNo: string;
+  gkdYontem: "A" | "Y";
+  redirectUri: string;
+  rizaDrm: RizaDurumu;
+  rizaIptDtyKod: string | null;
+  /** Tek kullanımlık; yalnız Y (başarılı callback'te null). */
+  drmKod: string | null;
+  createdAt: string;
+  updatedAt: string;
+  erisimIzniSonTrh: string | null;
+  lastSync: { kind: "backfill"; status: "running" | "succeeded" | "failed" | "quota" | "revoked"; startedAt: string; finishedAt: string | null } | null;
+  /** Bankadaki karar (ayrık onay ya da banka sayfası): yetKod ya da iptal kodu. */
+  banka: { karar: "onay"; yetKod: string; bitis: number } | { karar: "ret"; kod: string } | null;
+}
+
+export interface SahteBanka {
+  bankalar: { hhsKod: string; name: string; logoUrl: null; ayrik: boolean }[];
+  rizalar: Map<string, SahteRiza>;
+  izinliDonusler: string[];
+  /** Bankanın yetKod ömrü (Mock: 5 dk). */
+  yetKodOmruMs: number;
+  /**
+   * Banka base64 kod üretir (`+`, `/`, `=`) ve dönüş adresini kendisi yazar: sorguda `+` kodlanmadan, önde ve arada
+   * tanımadığımız alanlarla (bankanın fazladan eklediği alanlar).
+   */
+  hamBase64Donus: boolean;
+  /** /accounts, /cards, /recurring (oturumdaki kullanıcıdan bağımsız). */
+  veri: { accounts: unknown[]; cards: unknown[]; recurring: unknown[] };
+  /** Banka uygulamasında onay (ayrık): sonraki GET /consents/{id} bağlar. */
+  bankadaOnayla(id: string): void;
+  bankadaReddet(id: string, kod?: string): void;
+  ilkYuklemeBitir(id: string, durum?: "succeeded" | "failed" | "quota" | "revoked"): void;
+  /** Kullanıcının en yeni rızası. */
+  sonRiza(telefon?: string): SahteRiza | undefined;
+}
+
 export interface SahteArkaUc {
   adres: string;
+  banka: SahteBanka;
   istekler: { yontem: string; yol: string; govde: string }[];
   oturumlar: Map<string, Oturum>;
   kullanicilar: Map<string, Kullanici>;
   /** Verilen bütün token ve bilet değerleri (sızıntı testleri). */
   sirlar: Set<string>;
-  gecikme: { yenileme: number; kilitAcma: number; veri: number; me: number; giris: number };
+  gecikme: { yenileme: number; kilitAcma: number; veri: number; me: number; giris: number; rizalar: number };
   ayar: { otpOmruMs: number; otpBeklemeMs: number; otpSaatlik: number; biletOmruMs: number };
   /** /me 401 + code döndürsün (ör. user_not_found). */
   meKodlu401: boolean;
@@ -188,19 +239,101 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
   };
   const BILET_GECERSIZ = "SMS doğrulamasının süresi dolmuş. Yeni kod isteyin.";
 
+  // --- Banka bağlama ---
+  const IPTAL: Record<string, string> = {
+    "01": "Yeni rıza talebi ile iptal",
+    "03": "Uygulama üzerinden iptal edildi",
+    "05": "Süre aşımı",
+    "08": "Bankaya girilen TCKN uyuşmadı",
+    "13": "Bankada vazgeçildi",
+  };
+  const DURUM: Record<RizaDurumu, string> = { B: "Banka onayı bekleniyor", Y: "Bankada onaylandı", K: "Bağlı", S: "Süresi doldu", I: "İptal edildi" };
+  const IZINLI_DONUSLER = () => ["http://localhost:3100/gkd-donus", "http://localhost:3000/gkd-donus"];
+  const bankaVarsayilan = (): SahteBanka["bankalar"] => [
+    { hhsKod: "9001", name: "Anadolu Bank", logoUrl: null, ayrik: true },
+    { hhsKod: "9002", name: "Ege Bank", logoUrl: null, ayrik: true },
+    // Uygulamadan onayı desteklemeyen banka: BFF bağlantıyla (Y) yeniden ister.
+    { hhsKod: "9003", name: "Marmara Bank", logoUrl: null, ayrik: false },
+  ];
+  const rizaDto = (c: SahteRiza) => ({
+    id: c.id,
+    hhsKod: c.hhsKod,
+    bankName: banka.bankalar.find((b) => b.hhsKod === c.hhsKod)?.name ?? c.hhsKod,
+    rizaDrm: c.rizaDrm,
+    durum: DURUM[c.rizaDrm],
+    gkdYontem: c.gkdYontem,
+    rizaIptDtyKod: c.rizaIptDtyKod,
+    iptalNedeni: c.rizaIptDtyKod ? (IPTAL[c.rizaIptDtyKod] ?? "Diğer") : null,
+    izinTurleri: ["01", "02", "03", "04", "05", "06", "07", "08", "09"],
+    erisimIzniSonTrh: c.erisimIzniSonTrh,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+    lastSync: c.lastSync,
+    syncedUntil: c.lastSync?.status === "succeeded" ? c.lastSync.finishedAt : null,
+  });
+  const gecis = (c: SahteRiza, drm: RizaDurumu, kod: string | null = null) => {
+    c.rizaDrm = drm;
+    c.rizaIptDtyKod = kod;
+    c.updatedAt = new Date().toISOString();
+    if (drm === "K") {
+      c.erisimIzniSonTrh = new Date(Date.now() + 180 * 86_400_000).toISOString();
+      c.lastSync = { kind: "backfill", status: "running", startedAt: new Date().toISOString(), finishedAt: null };
+    }
+  };
+  /** ConsentService.SyncStatusAsync: bankadaki karar (ayrık onayda token alınır → K). */
+  const bankadanTazele = (c: SahteRiza) => {
+    if (c.rizaDrm !== "B" || !c.banka) return;
+    if (c.banka.karar === "ret") gecis(c, "I", c.banka.kod);
+    else if (c.gkdYontem === "A") gecis(c, "K");
+  };
+  const banka: SahteBanka = {
+    bankalar: bankaVarsayilan(),
+    rizalar: new Map(),
+    izinliDonusler: IZINLI_DONUSLER(),
+    yetKodOmruMs: 5 * 60_000,
+    hamBase64Donus: false,
+    veri: { accounts: [], cards: [], recurring: [] },
+    bankadaOnayla(id) {
+      const c = banka.rizalar.get(id)!;
+      const yetKod = banka.hamBase64Donus ? base64Kod("Yk+/") : rastgele("yk-");
+      c.banka = { karar: "onay", yetKod, bitis: Date.now() + banka.yetKodOmruMs };
+      sirlar.add(c.banka.yetKod);
+    },
+    bankadaReddet(id, kod = "13") {
+      banka.rizalar.get(id)!.banka = { karar: "ret", kod };
+    },
+    ilkYuklemeBitir(id, d = "succeeded") {
+      const c = banka.rizalar.get(id)!;
+      c.lastSync = { kind: "backfill", status: d, startedAt: c.lastSync?.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString() };
+    },
+    sonRiza(telefon = TELEFON) {
+      return [...banka.rizalar.values()].filter((c) => c.telefon === telefon).at(-1);
+    },
+  };
+  const sahipli = (o: Oturum, id: string) => {
+    const c = banka.rizalar.get(id);
+    return c && c.telefon === o.telefon ? c : null;
+  };
+  const RIZA_YOK = "Rıza bulunamadı.";
+  const sahteBankaSayfasi = (c: SahteRiza, drmKod: string) => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Sahte banka</title></head>
+<body><h1>${banka.bankalar.find((b) => b.hhsKod === c.hhsKod)?.name} – izin onayı</h1>
+<form method="post" action="/sahte-banka/gkd/${c.rizaNo}"><input type="hidden" name="drmKod" value="${drmKod}">
+<button name="karar" value="onay">Onayla</button><button name="karar" value="ret">Vazgeç</button><button name="karar" value="tckn">Kimlik uyuşmadı</button></form></body></html>`;
+
   const durum: SahteArkaUc = {
     adres: "",
+    banka,
     istekler,
     oturumlar,
     kullanicilar,
     sirlar,
-    gecikme: { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0 },
+    gecikme: { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0, rizalar: 0 },
     ayar: { ...VARSAYILAN_AYAR },
     meKodlu401: false,
     kopar: new Set(),
     zorla: new Map(),
     kullaniciEkle(telefon, pin, ad = AD, cihaz) {
-      kullanicilar.set(telefon, { pin, ad, cihazlar: new Set(cihaz ? [cihaz] : []), hatali: 0, kilitBitis: 0 });
+      kullanicilar.set(telefon, { pin, tckn: null, ad, cihazlar: new Set(cihaz ? [cihaz] : []), hatali: 0, kilitBitis: 0 });
     },
     erisimleriBitir() {
       for (const e of erisimler.values()) e.gecerli = false;
@@ -219,11 +352,17 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
       sinamalar.clear();
       biletler.clear();
       durum.kullaniciEkle(TELEFON, PIN);
-      durum.gecikme = { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0 };
+      durum.gecikme = { yenileme: 0, kilitAcma: 0, veri: 0, me: 0, giris: 0, rizalar: 0 };
       durum.ayar = { ...VARSAYILAN_AYAR };
       durum.meKodlu401 = false;
       durum.kopar.clear();
       durum.zorla.clear();
+      banka.bankalar = bankaVarsayilan();
+      banka.rizalar.clear();
+      banka.izinliDonusler = IZINLI_DONUSLER();
+      banka.yetKodOmruMs = 5 * 60_000;
+      banka.hamBase64Donus = false;
+      banka.veri = { accounts: [], cards: [], recurring: [] };
     },
     kapat: () => new Promise((r) => sunucu.close(() => r())),
   };
@@ -235,7 +374,8 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
     const yol = q.url ?? "/";
     const salt = yol.split("?")[0]!;
     istekler.push({ yontem: q.method ?? "GET", yol, govde: ham });
-    const g = (ham ? JSON.parse(ham) : {}) as Record<string, string>;
+    const form = (q.headers["content-type"] ?? "").startsWith("application/x-www-form-urlencoded");
+    const g = (form ? Object.fromEntries(new URLSearchParams(ham)) : ham ? JSON.parse(ham) : {}) as Record<string, string>;
     const anahtar = `${q.method} ${salt}`;
     if (durum.kopar.has(salt) && kimlik(q)) {
       q.socket.destroy();
@@ -368,17 +508,171 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         await bekle(durum.gecikme.veri + durum.gecikme.me);
         const k = kullanicilar.get(o.telefon);
         if (!k) return problem(r, 401, "user_not_found", "Kullanıcı bulunamadı.");
-        return yaz(r, 200, { id: randomUUID(), phone: o.telefon, fullName: k.ad, hasTckn: false, createdAt: new Date().toISOString() });
+        return yaz(r, 200, {
+          id: randomUUID(),
+          phone: o.telefon,
+          fullName: k.ad,
+          hasTckn: k.tckn !== null,
+          tcknMasked: k.tckn ? `${k.tckn.slice(0, 3)}*****${k.tckn.slice(8)}` : null,
+          createdAt: new Date().toISOString(),
+        });
       }
       case "PUT /me/tckn": {
+        // SetTcknHandler
         const o = kimlik(q);
         if (!o) return yetkisiz(r);
         const k = kullanicilar.get(o.telefon);
-        if (g.pin !== undefined && k && g.pin !== k.pin) return problem(r, 403, "invalid_pin", "PIN hatalı. 4 deneme hakkın kaldı.");
+        if (!k) return problem(r, 401, "user_not_found", "Kullanıcı bulunamadı.");
+        if (!tcknGecerli(g.tckn ?? "")) return dogrulama(r, "Tckn", "Geçerli bir T.C. kimlik numarası girin.");
+        const benim = [...banka.rizalar.values()].filter((c) => c.telefon === o.telefon);
+        let bekleyenler: SahteRiza[] = [];
+        if (k.tckn !== null) {
+          if (g.pin === undefined || g.verificationToken === undefined)
+            return problem(r, 409, "tckn_already_set", "Kimlik numarası daha önce kaydedildi. Değiştirmek için SMS kodu ve PIN gerekir.");
+          if (benim.some((c) => c.rizaDrm === "K"))
+            return problem(r, 409, "tckn_change_blocked", "Bağlı bankan varken kimlik numarası değiştirilemez. Önce bağlantıları kaldır.");
+          bekleyenler = benim.filter((c) => c.rizaDrm === "B" || c.rizaDrm === "Y");
+          const p = pinDene(k, g.pin);
+          if (p === "kilitli") return problem(r, 423, "account_locked", KILIT);
+          if (p === "yanlis") return problem(r, 403, "invalid_pin", `PIN hatalı. ${5 - k.hatali} deneme hakkın kaldı.`);
+          const b = biletBul(g.verificationToken, o.telefon);
+          if (!b) return problem(r, 400, "verification_invalid", BILET_GECERSIZ);
+          b.kullanildi = true;
+          if (k.tckn === g.tckn) return yaz(r, 204);
+        }
+        if ([...kullanicilar.entries()].some(([t, x]) => t !== o.telefon && x.tckn === g.tckn))
+          return problem(r, 409, "tckn_in_use", "Bu kimlik numarası başka bir hesapta kayıtlı.");
+        k.tckn = g.tckn!;
+        for (const c of bekleyenler) gecis(c, "I", "03");
         return yaz(r, 204);
       }
-      default:
+      case "GET /banks": {
+        if (!kimlik(q)) return yetkisiz(r);
+        return yaz(r, 200, banka.bankalar.map(({ hhsKod, name, logoUrl }) => ({ hhsKod, name, logoUrl })));
+      }
+      case "GET /consents": {
+        const o = kimlik(q);
+        if (!o) return yetkisiz(r);
+        await bekle(durum.gecikme.rizalar);
+        return yaz(r, 200, [...banka.rizalar.values()].filter((c) => c.telefon === o.telefon).map(rizaDto));
+      }
+      case "POST /consents": {
+        // CreateConsentHandler
+        const o = kimlik(q);
+        if (!o) return yetkisiz(r);
+        const k = kullanicilar.get(o.telefon)!;
+        if (!k.tckn) return problem(r, 409, "tckn_required", "Banka bağlamak için önce kimlik numaranızı girin.");
+        const b = banka.bankalar.find((x) => x.hhsKod === g.hhsKod);
+        if (!b) return problem(r, 404, "bank_not_found", "Banka bulunamadı.");
+        if (g.redirectUri && !banka.izinliDonusler.includes(g.redirectUri))
+          return problem(r, 400, "redirect_uri_not_allowed", "Bu dönüş adresine izin verilmiyor.");
+        const yontem = g.gkdYontem === "A" ? "A" : "Y";
+        if (yontem === "A" && !b.ayrik) return problem(r, 400, "decoupled_not_supported", "Bu banka uygulamasından onay (ayrık GKD) desteklemiyor.");
+        const ayni = [...banka.rizalar.values()].filter((c) => c.telefon === o.telefon && c.hhsKod === b.hhsKod);
+        if (ayni.some((c) => c.rizaDrm === "K")) return problem(r, 409, "consent_already_active", "Bu banka zaten bağlı.");
+        for (const c of ayni) if (c.rizaDrm === "B" || c.rizaDrm === "Y") gecis(c, "I", "01");
+        const simdi = new Date().toISOString();
+        const c: SahteRiza = {
+          id: randomUUID(),
+          telefon: o.telefon,
+          hhsKod: b.hhsKod,
+          rizaNo: randomUUID(),
+          gkdYontem: yontem,
+          redirectUri: g.redirectUri ?? "fincopilot://gkd-donus",
+          rizaDrm: "B",
+          rizaIptDtyKod: null,
+          drmKod: yontem === "Y" ? (banka.hamBase64Donus ? base64Kod("Dr+/") : randomBytes(24).toString("base64url")) : null,
+          createdAt: simdi,
+          updatedAt: simdi,
+          erisimIzniSonTrh: null,
+          lastSync: null,
+          banka: null,
+        };
+        if (c.drmKod) sirlar.add(c.drmKod);
+        banka.rizalar.set(c.id, c);
+        return yaz(r, 201, {
+          consentId: c.id,
+          gkdYontem: yontem,
+          gkdUrl: yontem === "Y" ? `${durum.adres}/sahte-banka/gkd/${c.rizaNo}?drmKod=${encodeURIComponent(c.drmKod!)}` : null,
+        });
+      }
+      case "GET /accounts":
+      case "GET /cards":
+      case "GET /recurring": {
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.gecikme.veri);
+        return yaz(r, 200, banka.veri[salt.slice(1) as "accounts" | "cards" | "recurring"]);
+      }
+      default: {
+        const m = /^\/consents\/([0-9a-f-]{36})(\/callback)?$/.exec(salt);
+        if (m) {
+          const o = kimlik(q);
+          if (!o) return yetkisiz(r);
+          const c = sahipli(o, m[1]!);
+          if (!c) return problem(r, 404, "consent_not_found", RIZA_YOK);
+          if (q.method === "GET" && !m[2]) {
+            // GetConsentHandler: durum bankadan tazelenir.
+            bankadanTazele(c);
+            return yaz(r, 200, rizaDto(c));
+          }
+          if (q.method === "DELETE" && !m[2]) {
+            if (c.rizaDrm === "B" || c.rizaDrm === "Y" || c.rizaDrm === "K") gecis(c, "I", "03");
+            return yaz(r, 204);
+          }
+          if (q.method === "POST" && m[2]) {
+            // CompleteGkdHandler (gecikme: iki sekmenin aynı anda gelmesi)
+            await bekle(durum.gecikme.veri);
+            if (c.rizaDrm !== "B" || !c.drmKod) return problem(r, 409, "consent_not_pending", "Bu bağlantı isteği artık beklemede değil.");
+            if (c.rizaNo !== g.rizaNo || c.drmKod !== g.drmKod) return problem(r, 400, "drm_kod_invalid", "Banka dönüşü doğrulanamadı.");
+            if (!g.yetKod) {
+              c.drmKod = null;
+              bankadanTazele(c);
+              return yaz(r, 200, rizaDto(c));
+            }
+            const bk = c.banka;
+            if (!bk || bk.karar !== "onay" || bk.yetKod !== g.yetKod || bk.bitis <= Date.now())
+              // HHS reddetti: HhsExceptionHandler → 502; drmKod harcanmaz (SaveChanges yok).
+              return yaz(
+                r,
+                502,
+                { status: 502, title: "Banka isteği reddetti.", code: "bank_error", bankErrorCode: "TR.OHVPS.Resource.InvalidFormat" },
+                "application/problem+json; charset=utf-8",
+              );
+            c.drmKod = null;
+            gecis(c, "K");
+            return yaz(r, 200, rizaDto(c));
+          }
+        }
+        const sb = /^\/sahte-banka\/gkd\/([0-9a-f-]{36})$/.exec(salt);
+        const c = sb ? [...banka.rizalar.values()].find((x) => x.rizaNo === sb[1]) : undefined;
+        if (sb && c && q.method === "GET") {
+          const drm = new URL(yol, "http://x").searchParams.get("drmKod") ?? "";
+          return yaz(r, 200, sahteBankaSayfasi(c, drm), "text/html; charset=utf-8");
+        }
+        if (sb && c && q.method === "POST") {
+          // Banka kullanıcıyı yönlendirmeli dönüşle döndürür (Mock HHS gibi 303).
+          const u = new URL(c.redirectUri);
+          u.searchParams.set("rizaNo", c.rizaNo);
+          u.searchParams.set("drmKod", g.drmKod ?? "");
+          if (g.karar === "onay") {
+            banka.bankadaOnayla(c.id);
+            u.searchParams.set("yetKod", (c.banka as { yetKod: string }).yetKod);
+          } else {
+            const kod = g.karar === "tckn" ? "08" : "13";
+            banka.bankadaReddet(c.id, kod);
+            u.searchParams.set("rizaDrm", "I");
+            u.searchParams.set("rizaIptDtyKod", kod);
+          }
+          if (banka.hamBase64Donus) {
+            // Bankanın kendi yazdığı adres: + kodlanmamış, tanımadığımız alanlar önde ve arada.
+            const ham = [...u.searchParams].map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2B/g, "+")}`);
+            r.writeHead(303, { location: `${u.origin}${u.pathname}?islemTarihi=20261229&${ham[0]}&kanal=web&${ham.slice(1).join("&")}` });
+          } else r.writeHead(303, { location: u.href });
+          r.end();
+          return;
+        }
         return yaz(r, 200, { ulasilmamaliydi: anahtar });
+      }
     }
   });
   await new Promise<void>((r, h) => {

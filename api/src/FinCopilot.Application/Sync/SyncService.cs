@@ -64,40 +64,64 @@ public sealed class SyncService(
     public static async Task<Dictionary<Guid, DateTimeOffset>> SyncedUntilAsync(
         IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct)
     {
-        var windows = await db.SyncJobs.AsNoTracking()
-            .Where(j => consentIds.Contains(j.ConsentId) && j.Status == SyncStatus.Succeeded
-                        && DataSyncKinds.Contains(j.Resource) && j.WindowStart != null && j.WindowEnd != null)
-            .Select(j => new SyncWindow(j.ConsentId, j.Resource, j.WindowStart!.Value, j.WindowEnd!.Value))
-            .ToListAsync(ct);
-
         var result = new Dictionary<Guid, DateTimeOffset>();
-        foreach (var g in windows.GroupBy(w => w.ConsentId))
+        foreach (var g in (await WindowsAsync(db, consentIds, ct)).GroupBy(w => w.ConsentId))
             if (ContiguousEnd(g) is { } end)
                 result[g.Key] = end;
         return result;
     }
 
+    /// <summary>
+    /// Rızanın verisi hangi andan beri <b>kesintisiz</b> elimizde: kesintisiz kapsamayı başlatan senkronun (ilk yükleme ya da
+    /// kullanıcı yenilemesi) penceresinin başı. Rızanın kendi başlangıcı değil, gerçekten çekilen veri (bkz. <see cref="ContiguousStart"/>).
+    /// </summary>
+    public static async Task<Dictionary<Guid, DateTimeOffset>> SyncedFromAsync(
+        IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct)
+    {
+        var result = new Dictionary<Guid, DateTimeOffset>();
+        foreach (var g in (await WindowsAsync(db, consentIds, ct)).GroupBy(w => w.ConsentId))
+            if (ContiguousStart(g) is { } start)
+                result[g.Key] = start;
+        return result;
+    }
+
+    private static Task<List<SyncWindow>> WindowsAsync(IAppDbContext db, IReadOnlyCollection<Guid> consentIds, CancellationToken ct) =>
+        db.SyncJobs.AsNoTracking()
+            .Where(j => consentIds.Contains(j.ConsentId) && j.Status == SyncStatus.Succeeded
+                        && DataSyncKinds.Contains(j.Resource) && j.WindowStart != null && j.WindowEnd != null)
+            .Select(j => new SyncWindow(j.ConsentId, j.Resource, j.WindowStart!.Value, j.WindowEnd!.Value))
+            .ToListAsync(ct);
+
     public sealed record SyncWindow(Guid ConsentId, string Kind, DateTimeOffset Start, DateTimeOffset End);
 
     /// <summary>Kesintisiz kapsamanın sonu. Kapsama, rızanın başından çeken bir kullanıcı tetikli senkronla başlamalı.</summary>
-    public static DateTimeOffset? ContiguousEnd(IEnumerable<SyncWindow> windows)
+    public static DateTimeOffset? ContiguousEnd(IEnumerable<SyncWindow> windows) => Contiguous(windows)?.End;
+
+    /// <summary>
+    /// Kesintisiz kapsamanın başı: zinciri başlatan ilk yükleme/yenilemenin penceresinin başı. Pencereler birden çok rızadan
+    /// gelebilir (aynı hesabın verisi izin yenilenince yeni rızayla sürer): eski rızanın penceresine değen yeni rıza, verinin
+    /// başlangıcını yeni rızanın başına çekmez.
+    /// </summary>
+    public static DateTimeOffset? ContiguousStart(IEnumerable<SyncWindow> windows) => Contiguous(windows)?.Start;
+
+    private static (DateTimeOffset Start, DateTimeOffset End)? Contiguous(IEnumerable<SyncWindow> windows)
     {
-        DateTimeOffset? until = null;
+        (DateTimeOffset Start, DateTimeOffset End)? chain = null;
         foreach (var w in windows.OrderBy(w => w.Start))
         {
-            if (until is null)
+            if (chain is not { } c)
             {
                 // Zamanlı senkron (son 24 saat) geçmişi kapsamaz; zincir ancak ilk yükleme/yenilemeyle başlar.
                 if (w.Kind is SyncKind.Backfill or SyncKind.UserRefresh)
-                    until = w.End;
+                    chain = (w.Start, w.End);
                 continue;
             }
-            if (w.Start > until)
+            if (w.Start > c.End)
                 break; // boşluk: sonrası kesintisiz sayılmaz
-            if (w.End > until)
-                until = w.End;
+            if (w.End > c.End)
+                chain = (c.Start, w.End);
         }
-        return until;
+        return chain;
     }
 
     /// <summary>

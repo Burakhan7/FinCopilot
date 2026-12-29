@@ -9,9 +9,10 @@ export interface Ayarlar {
   kokenler: string[];
   /**
    * WEB_SESSION_SECRET'tan HKDF-SHA256 ile amaca göre türetilen anahtarlar; ana gizli hiçbir yerde doğrudan kullanılmaz.
-   * etkinlik: kilit çerezinin HMAC'i. akis: giriş akışı çerezinin AES-256-GCM şifrelemesi.
+   * etkinlik: kilit çerezinin HMAC'i. akis: giriş akışı çerezinin AES-256-GCM şifrelemesi. riza: bekleyen banka
+   * bağlantısı çerezi, gkd: bankadan dönüş parametreleri çerezi (banka.ts; ikisi de AES-256-GCM).
    */
-  anahtar: { etkinlik: Buffer; akis: Buffer };
+  anahtar: Anahtarlar;
   /** Bu kadar işlem yapılmazsa kilitlenir. */
   kilitMs: number;
   /** Çerezlerde Secure. */
@@ -22,15 +23,22 @@ export interface Ayarlar {
 
 const g = globalThis as typeof globalThis & { __fincopilotGeciciGizli?: Buffer };
 
-const turetilen = new Map<string, { etkinlik: Buffer; akis: Buffer }>();
+export interface Anahtarlar {
+  etkinlik: Buffer;
+  akis: Buffer;
+  riza: Buffer;
+  gkd: Buffer;
+}
+
+const turetilen = new Map<string, Anahtarlar>();
 
 /** Amaç etiketi farklı her anahtar bağımsızdır; biri sızsa diğeri çıkarılamaz. */
-function turet(gizli: Buffer): { etkinlik: Buffer; akis: Buffer } {
+function turet(gizli: Buffer): Anahtarlar {
   const k = gizli.toString("base64");
   let t = turetilen.get(k);
   if (!t) {
     const tur = (amac: string) => Buffer.from(hkdfSync("sha256", gizli, "fincopilot-web", `fincopilot/${amac}/v1`, 32));
-    t = { etkinlik: tur("etkinlik"), akis: tur("akis") };
+    t = { etkinlik: tur("etkinlik"), akis: tur("akis"), riza: tur("riza"), gkd: tur("gkd-donus") };
     turetilen.set(k, t);
   }
   return t;

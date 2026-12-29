@@ -1,12 +1,12 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { coz, sifrele } from "./sifreli";
 
 /**
  * Giriş/PIN sıfırlama akışının durumu: şifreli httpOnly çerezde (`fc_akis`, AES-256-GCM, anahtar HKDF ile ayrı amaçla
  * türetilir: ayarlar.ts). Telefon numarası ve challengeId tarayıcı JavaScript'ine, adres çubuğuna, localStorage'a ve
  * loglara hiç inmez; sayfa yenilenince akış sunucuda bu çerezden sürer. SMS bileti ayrı çerezde (`fc_bilet`).
  */
-export type AkisAmaci = "giris" | "sifirla";
+export type AkisAmaci = "giris" | "sifirla" | "tckn";
 
 export interface Akis {
   amac: AkisAmaci;
@@ -29,18 +29,14 @@ export const YENIDEN_GONDERME_MS = 60_000;
 const SURUM = 1;
 
 export function akisSifrele(a: Akis, anahtar: Buffer): string {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", anahtar, iv);
-  const metin = Buffer.concat([c.update(JSON.stringify({ v: SURUM, ...a }), "utf8"), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), metin]).toString("base64url");
+  return sifrele(a, SURUM, anahtar);
 }
 
-function akisMi(j: unknown): j is Akis & { v: number } {
-  const a = j as Partial<Akis & { v: number }> | null;
+function akisMi(j: unknown): j is Akis {
+  const a = j as Partial<Akis> | null;
   return (
     !!a &&
-    a.v === SURUM &&
-    (a.amac === "giris" || a.amac === "sifirla") &&
+    (a.amac === "giris" || a.amac === "sifirla" || a.amac === "tckn") &&
     typeof a.telefon === "string" &&
     typeof a.challengeId === "string" &&
     typeof a.kodBitis === "number" &&
@@ -53,20 +49,12 @@ function akisMi(j: unknown): j is Akis & { v: number } {
 
 /** Bozuk, başka anahtarla şifrelenmiş ya da eski sürüm çerez: null (akış baştan). */
 export function akisCoz(deger: string | undefined, anahtar: Buffer): Akis | null {
-  if (!deger) return null;
-  try {
-    const ham = Buffer.from(deger, "base64url");
-    if (ham.length < 29) return null;
-    const d = createDecipheriv("aes-256-gcm", anahtar, ham.subarray(0, 12));
-    d.setAuthTag(ham.subarray(12, 28));
-    const j: unknown = JSON.parse(Buffer.concat([d.update(ham.subarray(28)), d.final()]).toString("utf8"));
-    if (!akisMi(j)) return null;
-    const { v: _v, ...a } = j;
-    void _v;
-    return a;
-  } catch {
-    return null;
-  }
+  return coz(deger, SURUM, anahtar, akisMi);
+}
+
+/** Giriş ve PIN sıfırlama ekranları için akış: kimlik düzeltmenin (oturum açıkken) akışı orada yok sayılır. */
+export function girisAkisi(a: Akis | null): (Akis & { amac: "giris" | "sifirla" }) | null {
+  return a && a.amac !== "tckn" ? (a as Akis & { amac: "giris" | "sifirla" }) : null;
 }
 
 export type Adim = "telefon" | "kod" | "kayit" | "pin" | "yeni-pin";
@@ -79,13 +67,25 @@ export function adim(a: Akis | null, biletVar: boolean, simdi: number): { adim: 
   if (!a.dogrulama) return a.kodBitis > simdi ? { adim: "kod", neden: null } : { adim: "telefon", neden: "kod" };
   if (!biletVar || a.dogrulama.biletBitis <= simdi) return { adim: "telefon", neden: "bilet" };
   if (a.amac === "sifirla") return { adim: a.dogrulama.kayitli ? "yeni-pin" : "kayit", neden: null };
+  if (a.amac === "tckn") return { adim: "pin", neden: null };
   return { adim: a.dogrulama.kayitli ? "pin" : "kayit", neden: null };
 }
 
 /** Telefon adımına dönüş nedenleri (adreste yalnız bu anahtar; numara ya da kod değil). */
 export type Neden = "kod" | "bilet" | "cihaz";
 
+export const KIMLIK_DUZELT = "/banka/kimlik-duzelt";
+
 export const ADIM_YOLU: Record<AkisAmaci, Record<Adim, string>> = {
   giris: { telefon: "/giris/telefon", kod: "/giris/kod", kayit: "/giris/kayit", pin: "/giris/pin", "yeni-pin": "/pin-sifirla/yeni" },
   sifirla: { telefon: "/pin-sifirla", kod: "/pin-sifirla/kod", kayit: "/giris/kayit", pin: "/giris/pin", "yeni-pin": "/pin-sifirla/yeni" },
+  // Kimlik numarası düzeltme tek sayfada (adımlar sayfanın içinde; oturum açık).
+  // Sorgu yalnız sayfanın yeniden yüklenmesi için (adım çerezden okunur).
+  tckn: {
+    telefon: KIMLIK_DUZELT,
+    kod: `${KIMLIK_DUZELT}?adim=kod`,
+    kayit: KIMLIK_DUZELT,
+    pin: `${KIMLIK_DUZELT}?adim=numara`,
+    "yeni-pin": KIMLIK_DUZELT,
+  },
 };

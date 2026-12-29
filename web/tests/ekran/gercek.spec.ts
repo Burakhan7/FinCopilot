@@ -57,8 +57,11 @@ test("gerçek backend: kayıt → çıkış → giriş → kilit → açma → P
   await page.getByLabel("PIN", { exact: true }).fill(PIN1);
   await page.getByLabel("PIN tekrar").fill(PIN1);
   await page.getByRole("button", { name: "Devam et" }).click();
+  // W2: kayıttan sonra banka bağlama (atlanabilir).
+  await page.waitForURL(new URL("/banka?ilk=1", baseURL).href);
+  await page.getByRole("link", { name: "Şimdilik geç" }).click();
   await page.waitForURL(new URL("/", baseURL).href);
-  log("kayıt tamam → Bugün");
+  log("kayıt tamam → banka bağlama → Şimdilik geç → Bugün");
   const me = await page.request.get("/api/me");
   expect(me.status()).toBe(200);
   expect(((await me.json()) as { fullName: string }).fullName).toBe(AD);

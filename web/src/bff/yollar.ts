@@ -20,8 +20,7 @@ export const KURALLAR: readonly Kural[] = [
   { yontem: "GET", sablon: "/banks" },
   { yontem: "GET", sablon: "/consents" },
   { yontem: "GET", sablon: "/consents/{id}" },
-  { yontem: "POST", sablon: "/consents" },
-  { yontem: "POST", sablon: "/consents/{id}/callback" },
+  // Bağlantı başlatma ve bankadan dönüş yalnız BFF'den (banka.ts): dönüş adresi ve consentId tarayıcıdan alınmaz.
   { yontem: "DELETE", sablon: "/consents/{id}" },
   { yontem: "POST", sablon: "/sync" },
   { yontem: "GET", sablon: "/accounts" },

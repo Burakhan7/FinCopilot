@@ -4,6 +4,7 @@ import { guvenliDonus } from "@/lib/donus";
 import { ilkAd, telefonuMaskele, telefonuNormallestir } from "@/lib/kimlikKurallari";
 import { ADIM_YOLU, AKIS_OMRU_SN, type Akis, type AkisAmaci, YENIDEN_GONDERME_MS, adim, akisCoz, akisSifrele } from "./akis";
 import { type ArkaYanit, type Sonuc, arkayaGonder, kodu, tokenIste } from "./arka";
+import { OturumluIstek } from "./oturumlu";
 import { type Ayarlar, ayarlar } from "./ayarlar";
 import { CEREZ, CIHAZ_OMRU_SN, cerezleriOku } from "./cerezler";
 import { ETKINLIK_BASLIGI, kaydir, kilitliMi, sonEtkinlik } from "./kilit";
@@ -162,6 +163,9 @@ async function cikis(cerez: Record<string, string>, c: Cerezler): Promise<Respon
   }
   c.oturumuTemizle();
   c.sil(CEREZ.akis);
+  // Bekleyen banka bağlantısı ve dönüşü de biter (oturumun kendiliğinden bitmesinde silinmez: girişten sonra sürer).
+  c.sil(CEREZ.riza);
+  c.sil(CEREZ.gkd);
   return c.yanit(BOS());
 }
 
@@ -197,18 +201,36 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
       let telefon: string;
       let amac: AkisAmaci;
       let donus: string | undefined;
-      const yeniden = typeof g.phone !== "string";
-      if (!yeniden) {
+      let oturum: OturumluIstek | null = null;
+      const bitir = (r: ArkaYanit) => (oturum ? oturum.yanit(r) : c.yanit(r));
+      const yeniden = typeof g.phone !== "string" && g.amac !== "tckn";
+      if (g.amac === "tckn") {
+        // Kimlik numarası düzeltme (oturum açık): numara istemciden alınmaz, oturumdaki kullanıcının (/me).
+        const o = OturumluIstek.ac(istek, c, a);
+        if (!(o instanceof OturumluIstek)) return c.yanit(o);
+        oturum = o;
+        const me = await o.gonder("GET", "/me", { etiket: "/me" });
+        if (me.durum !== 200) return o.yanit(me);
+        let p = "";
+        try {
+          p = metin((JSON.parse(me.govde) as { phone?: unknown }).phone);
+        } catch {
+          // aşağıda
+        }
+        if (!p) return o.yanit(ULASILAMADI());
+        amac = "tckn";
+        telefon = p;
+      } else if (!yeniden) {
         amac = g.amac === "sifirla" ? "sifirla" : "giris";
         telefon = telefonuNormallestir(metin(g.phone)) ?? metin(g.phone);
         donus = guvenliDonus(metin(g.donus)) ?? undefined;
       } else if (akis) {
         ({ telefon, amac, donus } = akis);
-      } else return c.yanit(AKIS_BITTI());
+      } else return bitir(AKIS_BITTI());
 
       const simdi = Date.now();
       const yanitla = (x: Akis) =>
-        c.yanit(
+        bitir(
           JSON_YANIT(200, {
             kodBitis: new Date(x.kodBitis).toISOString(),
             yenidenGonderim: new Date(x.gonderim + YENIDEN_GONDERME_MS).toISOString(),
@@ -234,8 +256,8 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
       }
 
       const r = await arkayaGonder("POST", "/auth/otp", { govde: JSON.stringify({ phone: telefon }), icerik: "application/json" });
-      if (!r) return c.yanit(ULASILAMADI());
-      if (r.durum !== 200) return c.yanit(r);
+      if (!r) return bitir(ULASILAMADI());
+      if (r.durum !== 200) return bitir(r);
       const j = JSON.parse(r.govde) as { challengeId: string; expiresAt: string };
       const x: Akis = { amac, telefon, challengeId: j.challengeId, kodBitis: Date.parse(j.expiresAt), gonderim: simdi, donus };
       akisYaz(c, a, x);
@@ -266,8 +288,10 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
     case "register":
     case "login":
     case "pin/reset": {
-      // Akış ve bilet şart: numara yalnız akıştan (istemcinin gönderdiği yok sayılır).
-      if (!akis?.dogrulama || !bilet || akis.dogrulama.biletBitis <= Date.now()) return c.yanit(AKIS_BITTI());
+      // Akış ve bilet şart: numara yalnız akıştan (istemcinin gönderdiği yok sayılır). Kimlik düzeltme akışının
+      // bileti giriş için kullanılmaz.
+      if (!akis?.dogrulama || akis.amac === "tckn" || !bilet || akis.dogrulama.biletBitis <= Date.now())
+        return c.yanit(AKIS_BITTI());
       const deviceId = cihazKimligi(cerez, c);
       const ortak = { phone: akis.telefon, deviceId, platform: "web", verificationToken: bilet };
       const govde =
@@ -285,8 +309,8 @@ export async function kimlikIslemi(istek: Request): Promise<Response> {
       }
       const ad =
         s.tur !== "tamam" ? null : islem === "register" ? metin(g.fullName).trim() : await adGetir(s.tokenlar.erisim);
-      // Kayıttan sonra Bugün (W2'ye kadar); giriş ve sıfırlamada istenen sayfa.
-      return oturumAcildi(s, c, cerez[CEREZ.yenileme], true, ad, islem === "register" ? "/" : (akis.donus ?? "/"));
+      // Kayıttan sonra banka bağlama (atlanabilir); giriş ve sıfırlamada istenen sayfa.
+      return oturumAcildi(s, c, cerez[CEREZ.yenileme], true, ad, islem === "register" ? "/banka?ilk=1" : (akis.donus ?? "/"));
     }
     case "unlock": {
       const rt = cerez[CEREZ.yenileme];

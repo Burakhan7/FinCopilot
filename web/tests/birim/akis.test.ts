@@ -216,7 +216,7 @@ describe("kayıt ve giriş akışı", () => {
 });
 
 describe("dönüş adresi ve aynı numaraya tekrar", () => {
-  it("dönüş akışta saklanır; girişte hedef, kayıtta Bugün; dış adres kabul edilmez", async () => {
+  it("dönüş akışta saklanır; girişte hedef, kayıtta banka bağlama; dış adres kabul edilmez", async () => {
     const k = new Kavanoz();
     await kimlik(k, "otp", { phone: TELEFON, donus: "/kartlar" });
     await kimlik(k, "otp/verify", { code: OTP });
@@ -226,7 +226,7 @@ describe("dönüş adresi ve aynı numaraya tekrar", () => {
     await kimlik(k2, "otp", { phone: YENI, donus: "//kotu.example" });
     expect(akisi(k2)?.donus).toBeUndefined();
     await kimlik(k2, "otp/verify", { code: OTP });
-    expect(await json(await kimlik(k2, "register", { fullName: "Test Kullanıcı", pin: "482915" }))).toEqual({ ok: true, hedef: "/" });
+    expect(await json(await kimlik(k2, "register", { fullName: "Test Kullanıcı", pin: "482915" }))).toEqual({ ok: true, hedef: "/banka?ilk=1" });
   });
 
   it("kilit açmada hedef istemcinin dönüşü, yalnız kendi yolumuzsa", async () => {

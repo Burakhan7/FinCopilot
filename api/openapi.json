@@ -4926,6 +4926,12 @@
           },
           "approximate": {
             "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

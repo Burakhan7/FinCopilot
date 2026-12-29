@@ -4,6 +4,9 @@ import { DugmeBag } from "@/components/Dugme";
 import { GirisCercevesi, GirisMesaji } from "@/components/Giris/GirisCercevesi";
 import s from "@/components/Giris/Giris.module.css";
 import { Ikon } from "@/components/Ikon";
+import { cookies } from "next/headers";
+import { ayarlar } from "@/bff/ayarlar";
+import { bankaHali } from "@/bff/banka";
 import { donuslu } from "@/lib/donus";
 import { NEDEN_METNI } from "@/lib/kimlikIstemcisi";
 import { type Sorgu, sorguDegeri } from "@/lib/sorgu";
@@ -15,6 +18,7 @@ export default async function Karsilama({ searchParams }: { searchParams: Sorgu 
   const donus = await sorguDegeri(searchParams, "donus");
   const neden = await sorguDegeri(searchParams, "neden");
   const ileri = donuslu("/giris/telefon", donus);
+  const banka = bankaHali(await cookies(), ayarlar()).donusVar;
   return (
     <GirisCercevesi
       baslik="Bütün bankaların tek ekranda."
@@ -23,6 +27,7 @@ export default async function Karsilama({ searchParams }: { searchParams: Sorgu 
       cizgi
     >
       {neden && NEDEN_METNI[neden] && <GirisMesaji tur="bilgi">{NEDEN_METNI[neden]}</GirisMesaji>}
+      {banka && <GirisMesaji tur="bilgi">Oturumun kapanmış. Banka onayını tamamlamak için giriş yap; sonra kaldığın yerden sürer.</GirisMesaji>}
       <ol className={s.adimlar}>
         <li className={s.adim}>
           <span className={s.adimNo}>1</span>

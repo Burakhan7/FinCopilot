@@ -53,7 +53,7 @@ const uyari = (page: Page) => page.locator("main [role=alert], dialog [role=aler
 const kapiHazir = (page: Page) => page.waitForFunction(() => document.documentElement.dataset.oturumKapisi === "hazir");
 
 test.describe("akış", () => {
-  test("kayıt: karşılama → telefon → kod → ad + PIN iki kez → Bugün; sır adreste/depoda/konsolda yok", async ({ page }) => {
+  test("kayıt: karşılama → telefon → kod → ad + PIN iki kez → banka bağlama (atlanabilir) → Bugün; sır adreste/depoda/konsolda yok", async ({ page }) => {
     const denetle = sizintiIzle(page);
     await page.goto("/");
     await expect(page).toHaveURL(/\/giris$/);
@@ -79,6 +79,9 @@ test.describe("akış", () => {
     await expect(page.getByText("PIN'ler aynı değil.")).toBeVisible();
     await page.getByLabel("PIN tekrar").fill("482915");
     await page.getByRole("button", { name: "Devam et" }).click();
+    await page.waitForURL(`${KOKEN}/banka?ilk=1`);
+    await expect(page.getByRole("heading", { name: "Bankanı bağla" })).toBeVisible();
+    await page.getByRole("link", { name: "Şimdilik geç" }).click();
     await page.waitForURL(`${KOKEN}/`);
     await expect(page.getByRole("link", { name: "FinCopilot, Bugün" })).toBeVisible();
     expect((await arkaUc()).kullanicilar.get(YENI_E164)?.ad).toBe("Test Kullanıcı");

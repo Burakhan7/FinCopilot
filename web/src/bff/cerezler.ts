@@ -16,6 +16,10 @@ export const CEREZ = {
   akis: "fc_akis",
   /** Kilit ekranı için yalnız ilk ad (kilitliyken /me kapalı); çıkışta silinir. */
   ad: "fc_ad",
+  /** Şifreli bekleyen banka bağlantısı (30 dk; banka.ts): consentId, banka, yöntem, banka sayfası. */
+  riza: "fc_riza",
+  /** Şifreli bankadan dönüş parametreleri (10 dk; banka.ts). Oturum bitince silinmez: girişten sonra sürer. */
+  gkd: "fc_gkd",
 } as const;
 
 export const CIHAZ_OMRU_SN = 365 * 24 * 3600;

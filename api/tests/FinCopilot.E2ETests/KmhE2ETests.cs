@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using FinCopilot.Application.Kmh;
 using FinCopilot.Domain.Consents;
 using Microsoft.EntityFrameworkCore;
+using Xunit.Abstractions;
 
 namespace FinCopilot.E2ETests;
 
@@ -10,7 +11,7 @@ namespace FinCopilot.E2ETests;
 /// bakiyelerinden faiz + BSMV + KKDF tahakkuk ettirir. Geriye kurulan bakiyelerle tahmin bankanın satırına eşit olmalı.
 /// </summary>
 [Collection(E2ECollection.Name)]
-public class KmhE2ETests(E2EEnvironment env)
+public class KmhE2ETests(E2EEnvironment env, ITestOutputHelper output)
 {
     private const string Zeynep = "10000000382";
 
@@ -35,12 +36,16 @@ public class KmhE2ETests(E2EEnvironment env)
         Assert.Equal(account.History.Where(h => h.Estimate.To >= account.Paid.From).Sum(h => h.Actual ?? 0), account.Paid.Total);
         Assert.True(kmh.PaidTotal >= account.Paid.Total);
         Assert.Null(account.ApproximateReason);
-        var months = account.History.Where(h => h.Actual is not null).ToList();
+        var months = account.History.Where(h => h.Actual is not null).OrderBy(h => h.Estimate.To).ToList();
         Assert.True(months.Count >= 3, $"tahakkuklu ay {months.Count}");
-        Assert.All(months, h =>
-        {
-            Assert.False(h.Estimate.Approximate);
-            Assert.Equal((h.ActualInterest, h.ActualTaxes), (h.Estimate.Interest, h.Estimate.Taxes));
-        });
+        foreach (var h in months)
+            output.WriteLine($"{h.Estimate.From:yyyy-MM-dd}–{h.Estimate.To:yyyy-MM-dd}: tahmin {h.Estimate.Total} (yaklaşık: {h.Estimate.Approximate}), " +
+                             $"banka {h.Actual}{(h.Estimate.Note is null ? "" : " · " + h.Estimate.Note)}");
+        // Verimizden önce başlayan dönem (en çok ilk tahakkuk ayı) yaklaşık ve verinin ilk gününden hesaplanır; bankanınkiyle
+        // karşılaştırılmaz (gerçek bankada önceki günler de faize girer). Diğer aylarda tahmin = Mock'un tahakkuku.
+        Assert.All(months.Skip(1), h => Assert.False(h.Estimate.Approximate));
+        Assert.All(months.Where(h => !h.Estimate.Approximate), h =>
+            Assert.Equal((h.ActualInterest, h.ActualTaxes), (h.Estimate.Interest, h.Estimate.Taxes)));
+        Assert.All(months.Where(h => h.Estimate.Approximate), h => Assert.NotNull(h.Estimate.Note));
     }
 }

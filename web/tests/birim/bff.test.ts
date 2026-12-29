@@ -164,6 +164,8 @@ describe("401'de code varsa yenileme yok", () => {
 
   it("yanlış PIN ile PUT /me/tckn → backend'e 1 istek", async () => {
     const k = await girisYap();
+    // Kural ayrıntısı (kayıtlı numara + bilet + PIN) banka.test.ts'te; burada yalnız 403 + code'da yenileme olmadığı.
+    arka.zorla.set("/me/tckn", { durum: 403, code: "invalid_pin", title: "PIN hatalı. 4 deneme hakkın kaldı." });
     const r = await getir(k, "/api/me/tckn", { yontem: "PUT", govde: { tckn: "10000000146", pin: "000000" } });
     expect(r.status).toBe(403);
     expect((await govde(r)).code).toBe("invalid_pin");
