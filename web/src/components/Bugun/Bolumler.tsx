@@ -65,7 +65,7 @@ export function SonHareketler({ satirlar }: { satirlar: Hareket[] }) {
           </span>
           <span className={`${s.hareketTarih} ikincil`}>{tarih(h.occurredAt, "gunAy")}</span>
           <span className={`${s.hareketTutar} num`}>
-            {tutar(h.amount, { isaret: h.direction === "A", paraBirimi: h.currency })}
+            {tutar(h.amount, { yon: h.direction, paraBirimi: h.currency })}
             <span className="gorunmez">{h.direction === "A" ? " gelen" : " giden"}</span>
           </span>
         </li>
@@ -99,14 +99,18 @@ export function UyariOzeti({ uyarilar, mobil }: { uyarilar: Uyari[]; mobil: bool
       {mobil
         ? digerSayisi > 0 && (
             <p className={s.digerBag}>
-              <Link href="/uyarilar">Diğer uyarılar ({digerSayisi})</Link>
+              <Link href="/uyarilar" className="bag-yalin">
+                Diğer uyarılar ({digerSayisi})
+              </Link>
             </p>
           )
         : digerleri.length > 0 && (
             <div className={s.diger}>
               <div className={s.bolumBaslik}>
                 <h3 className={s.h3}>Diğer uyarılar</h3>
-                <Link href="/uyarilar">Tümü</Link>
+                <Link href="/uyarilar" className="bag-yalin">
+                  Tümü
+                </Link>
               </div>
               <ul className={s.digerListe}>
                 {digerleri.map((u) => {
@@ -122,7 +126,7 @@ export function UyariOzeti({ uyarilar, mobil }: { uyarilar: Uyari[]; mobil: bool
                         <b>{u.title}</b>
                         {alt && <small>{alt}</small>}
                       </span>
-                      <Link href={h.href} aria-label={`${h.etiket}: ${u.title}`}>
+                      <Link href={h.href} aria-label={`${h.etiket}: ${u.title}`} className="bag-yalin">
                         Gör
                       </Link>
                     </li>

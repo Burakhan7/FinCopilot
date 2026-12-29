@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { tutar } from "@/lib/bicim";
+import { tutar, tutarParcalari } from "@/lib/bicim";
 import { type GunlukLimit, gunCumlesi, kadarIfadesi, limitHali } from "@/lib/bugun";
 import { bugundenAcildi } from "./limitGecisi";
 import s from "./Bugun.module.css";
@@ -56,11 +56,16 @@ export function LimitBolumu({ limit }: { limit: GunlukLimit }) {
 }
 
 function BuyukSayi({ metin, ek, risk }: { metin: string; ek: string; risk?: boolean }) {
+  // "1.500" öne çıkar, kuruş ve ₺ yarı boyda (gizlenmez). Yazı boyutu genişliğe göre: kuruş kısmı yarım karakter sayılır.
+  const [tam, kurus] = tutarParcalari(metin);
   return (
     <p className={s.buyukSatir}>
-      {/* Yazı boyutu karakter sayısıyla küçülür (uzun tutar 360 px'te taşmasın). */}
-      <span className={[s.buyuk, risk && "risk"].filter(Boolean).join(" ")} style={{ "--n": metin.length } as React.CSSProperties}>
-        {metin}
+      <span
+        className={[s.buyuk, risk && "risk"].filter(Boolean).join(" ")}
+        style={{ "--n": tam.length + kurus.length * 0.5 } as React.CSSProperties}
+      >
+        {tam}
+        <span className={s.kurus}>{kurus}</span>
       </span>
       <span className={s.buyukEk}>{ek}</span>
     </p>

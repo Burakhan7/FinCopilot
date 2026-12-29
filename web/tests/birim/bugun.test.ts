@@ -90,7 +90,7 @@ describe("ufuklar", () => {
 
 describe("karşılama", () => {
   it("kmh ve short risk, metinli; diğerleri kırmızı değil", () => {
-    expect(karsilama({ coverage: "kmh", shortAmount: 2_500, kmhInterest: 67 })).toEqual({ metin: `KMH'ye düşer, ~${tutar(67)} faiz`, risk: true });
+    expect(karsilama({ coverage: "kmh", shortAmount: 2_500, kmhInterest: 67 })).toEqual({ metin: `KMH limitin yeterse ~${tutar(67)} faiz`, risk: true });
     expect(karsilama({ coverage: "short", shortAmount: 3_000, kmhInterest: null })).toEqual({ metin: `${tutar(3_000)} eksik`, risk: true });
     expect(karsilama({ coverage: "covered_after_income", shortAmount: 0, kmhInterest: null })).toEqual({ metin: "Gelirle karşılanır", risk: false });
     expect(karsilama({ coverage: "unknown_account", shortAmount: 0, kmhInterest: null })).toEqual({ metin: "Hesabı bilinmiyor", risk: false });

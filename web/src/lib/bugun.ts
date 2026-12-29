@@ -111,7 +111,8 @@ export function karsilama(o: Pick<Yukumluluk, "coverage" | "shortAmount" | "kmhI
     case "unknown_account":
       return { metin: "Hesabı bilinmiyor", risk: false };
     case "kmh":
-      return { metin: o.kmhInterest ? `KMH'ye düşer, ~${tutar(o.kmhInterest)} faiz` : "KMH'ye düşer", risk: true };
+      // ÖHVPS KMH limitini vermiyor: "KMH'ye düşer" denmez, limit yeterse (backend notu aynı mantıkla, tam cümle).
+      return { metin: o.kmhInterest ? `KMH limitin yeterse ~${tutar(o.kmhInterest)} faiz` : "KMH limitin yeterse KMH'den", risk: true };
     case "short":
       return { metin: `${tutar(o.shortAmount)} eksik`, risk: true };
     default:
@@ -132,8 +133,10 @@ export interface CizgiOlayi {
   tutar: string;
   tur: OlayTuru;
   risk: boolean;
-  /** Karşılama metni ya da not (renk tek başına anlam taşımaz). */
+  /** Kısa karşılama metni ya da not (renk tek başına anlam taşımaz). */
   durum: string | null;
+  /** Backend'in tam notu (title ve ekran okuyucu metninde; görünen kısa etiket durum). */
+  not?: string | null;
 }
 
 export interface CizgiIsareti {
@@ -291,7 +294,7 @@ export function gunAraligi(a: string, b: string): string {
 /** Ekran okuyucu ve liste metni: "Kira, 14.500,00 ₺, 1 Ocak, KMH'ye düşer". */
 export function olayMetni(e: CizgiOlayi): string {
   const tur = e.tur === "gelir" ? "gelir" : e.tur === "gecmis" ? "ödendi" : null;
-  return [e.ad, e.tutar, tarih(e.gun, "gunAy"), tur, e.durum].filter(Boolean).join(", ");
+  return [e.ad, e.tutar, tarih(e.gun, "gunAy"), tur, e.durum, e.not].filter(Boolean).join(", ");
 }
 
 // ---------------------------------------------------------------- olaylara dönüştürme
@@ -305,7 +308,8 @@ export function yukumlulukOlayi(o: Yukumluluk, i: number): CizgiOlayi {
     tutar: tutar(o.known),
     tur: "odeme",
     risk: k.risk,
-    durum: [k.metin, o.note].filter(Boolean).join(" · ") || null,
+    durum: k.metin ?? o.note ?? null,
+    not: k.metin ? (o.note ?? null) : null,
   };
 }
 

@@ -2,6 +2,13 @@
    sütun. 760 px altında tek sütun, mock'un mobil sırası. Yükleme iskeletleri dolu bölümlerle aynı yükseklikte. */
 
 .ustBaslik { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 20px; }
+@media (min-width: 760px) {
+  .ustBaslik { margin: 0; }
+  .sayfaBasligi {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+}
 .mobilEsitleme { display: none; margin: 0; color: var(--ikincil); flex-basis: 100%; }
 @media (max-width: 480px) { .mobilEsitleme { display: block; } }
 .bilgiSerit { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--mavi-zemin); }
@@ -23,14 +30,15 @@
 /* ---------------------------------------------------------------- yükleniyor / hata */
 .iskelet { border-radius: 20px; background: var(--simge-zemin); animation: nabiz 1.4s ease-in-out infinite; }
 @keyframes nabiz { 50% { opacity: 0.55; } }
-.iskeletLimit { height: 196px; }
+.iskeletLimit { height: 212px; }
 .iskeletOzet { height: 54px; margin: 22px 0; }
-.iskeletCizgi { height: 210px; margin-bottom: 30px; }
+.iskeletCizgi { height: 230px; margin-bottom: 30px; }
 .iskeletHareket { height: calc(6 * 68px); margin-bottom: 26px; }
 .iskeletUyari { height: 180px; }
 @media (max-width: 759px) {
   .iskeletLimit { height: 170px; }
   .iskeletHareket { height: calc(3 * 72px); }
+  .iskeletCizgi { margin-bottom: 4px; }
 }
 @container (max-width: 399px) { .iskeletOzet { height: 134px; } }
 
@@ -45,7 +53,7 @@
 }
 
 /* ---------------------------------------------------------------- büyük sayı */
-.limit { min-height: 196px; container-type: inline-size; }
+.limit { min-height: 212px; container-type: inline-size; }
 @media (max-width: 759px) { .limit { min-height: 170px; } }
 .buyukSatir { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; }
 .buyuk {
@@ -53,6 +61,7 @@
   /* Karakter sayısıyla küçülür: uzun tutar dar ekranda da tek satır ve taşmaz. */
   font-size: clamp(28px, calc(100cqi / (var(--n) * 0.7)), 124px); white-space: nowrap;
 }
+.kurus { font-size: 0.5em; letter-spacing: -0.01em; }
 .buyukEk { font-size: 26px; font-weight: 600; color: var(--ikincil); font-stretch: 110%; }
 .buyukMetin {
   margin: 0; font-weight: 800; font-stretch: 115%; letter-spacing: -0.015em; line-height: 1.08;
@@ -90,9 +99,11 @@
 .cizgiBasligi { margin: 18px 0 6px; color: var(--ikincil); min-height: 1.55em; }
 .cizgiNot { margin: -18px 0 24px; color: var(--ikincil); font-size: 14px; }
 .cizgiSarici { position: relative; margin: 0 0 30px; }
+@media (max-width: 759px) { .cizgiSarici { margin-bottom: 4px; } }
 .kayan { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 12px; }
 .kayan::-webkit-scrollbar { display: none; }
-.cizgi { position: relative; height: 210px; }
+/* Alt sıradaki etiketin durum satırı iki satıra sarabilir (KMH metni): 128 + 19 + 2 × 17,5 + 2 × 16,25 ≈ 230. */
+.cizgi { position: relative; height: 230px; }
 .hat { position: absolute; top: 103px; height: 4px; background: var(--mavi); border-radius: 2px; }
 .gecmisHat { background: var(--cizgi); }
 .bas, .son { position: absolute; top: 93px; width: 24px; height: 24px; border-radius: 50%; }
@@ -109,9 +120,11 @@
 .isaretGelir { background: var(--mavi); }
 .etiketler { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
 .etiket { position: absolute; width: 132px; font-size: 14px; line-height: 1.25; text-align: center; }
-.etiket b, .etiket .tutar, .etiket .gun, .etiket .durum {
+.etiket b, .etiket .tutar, .etiket .gun {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Durum (karşılama) sarar, kesilmez (KMH metnindeki faiz tutarı da). */
+.etiket .durum { display: block; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .etiket b { font-size: 15px; }
 .ust { bottom: 122px; }
 .alt { top: 128px; }
@@ -119,6 +132,7 @@
 .sag { text-align: right; }
 .gun { color: var(--ikincil); }
 .durum { font-size: 13px; }
+.etiket .tutar { overflow: visible; text-overflow: clip; }
 .etiketRisk b, .etiketRisk .tutar, .etiketRisk .durum { color: var(--kirmizi-yazi); }
 .etiketGelir .tutar { color: var(--mavi-yazi); }
 .etiketGecmis b, .etiketGecmis .tutar, .etiketGecmis .gun { color: var(--ikincil); font-weight: 500; }

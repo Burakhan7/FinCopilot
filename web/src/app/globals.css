@@ -49,6 +49,9 @@ a { color: var(--mavi-yazi); }
 
 /* Ortak sınıflar */
 .num { font-variant-numeric: tabular-nums; }
+/* Tek başına duran bağlantı ("Tümü", "Gör"): alt çizgi yalnız üzerine gelince ve odakta. Cümle içi bağlantılar çizgili kalır. */
+.bag-yalin { text-decoration: none; font-weight: 600; }
+.bag-yalin:hover, .bag-yalin:focus-visible { text-decoration: underline; }
 .ikincil { color: var(--ikincil); }
 .risk { color: var(--kirmizi-yazi); }
 .gorunmez {

@@ -224,7 +224,7 @@ test.describe("para çizgisi", () => {
     await hazirla(page, { veri: (b) => yukumlulukler(b, 3, [4, 4, 4]) });
     await page.goto("/");
     await yuklendi(page);
-    await expect(cizgi(page).locator("[data-isaret]")).toHaveCount(2); // 3 ödeme + maaş
+    await expect(cizgi(page).locator("[data-isaret]")).toHaveCount(1); // 3 ödeme tek işaret; maaş günü yalnız daire (işaret çizilmez)
     const e = cizgi(page).locator("li[data-adet='3']");
     await expect(e).toContainText("3 ödeme");
     await expect(e).not.toContainText("303"); // 100 + 101 + 102 toplanmaz
@@ -266,7 +266,7 @@ test.describe("para çizgisi", () => {
     await page.goto("/");
     await yuklendi(page);
     const etiket = (ad: string) => cizgi(page).locator("li", { hasText: ad });
-    await expect(etiket("Kira")).toContainText(tl("KMH'ye düşer, ~67,40 ₺ faiz"));
+    await expect(etiket("Kira")).toContainText(tl("KMH limitin yeterse ~67,40 ₺ faiz"));
     await expect(etiket("Okul")).toContainText(tl("3.000,00 ₺ eksik"));
     await expect(etiket("Fatura")).toContainText("Gelirle karşılanır");
     await expect(etiket("Kart")).toContainText("Hesabı bilinmiyor");

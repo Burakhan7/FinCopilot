@@ -54,7 +54,8 @@ export function BugunEkrani({ pencere = false }: { pencere?: boolean }) {
   return (
     <>
       <div className={s.ustBaslik}>
-        <h1 className="baslik1">Bugün</h1>
+        {/* 760 px üstünde menü sayfayı zaten gösteriyor: başlık yalnız ekran okuyucu için (mock). */}
+        <h1 className={`baslik1 ${s.sayfaBasligi}`}>Bugün</h1>
         {/* Dar ekranda üst menüde yer yok: son eşitleme başlığın altında (mock). Başarısız banka gizlenmez. */}
         {ozet && ozet.baglanti === "var" && (
           <p className={s.mobilEsitleme}>
@@ -116,6 +117,7 @@ function BugunIcerik() {
         <Bolum
           sorgu={limit.isError ? limit : limit.isPending || genel.isPending ? "yukleniyor" : "tamam"}
           iskelet={s.iskeletLimit}
+          hata="Günlük limit alınamadı."
         >
           {genel.data?.dailyLimit === null ? (
             <div className={s.limit} data-hal="hesapYok">
@@ -129,7 +131,7 @@ function BugunIcerik() {
       </section>
 
       <section className={s.alanOzet} aria-label="Özet">
-        <Bolum sorgu={genel.isPending ? "yukleniyor" : genel.isError ? genel : "tamam"} iskelet={s.iskeletOzet}>
+        <Bolum sorgu={genel.isPending ? "yukleniyor" : genel.isError ? genel : "tamam"} iskelet={s.iskeletOzet} hata="Nakit, kart borcu ve KMH alınamadı.">
           {genel.data && <OzetUclu genel={genel.data} />}
         </Bolum>
       </section>
@@ -143,9 +145,15 @@ function BugunIcerik() {
           <h2 id="son-hareketler" className="baslik2">
             Son hareketler
           </h2>
-          <Link href="/hareketler">Tümü</Link>
+          <Link href="/hareketler" className="bag-yalin">
+            Tümü
+          </Link>
         </div>
-        <Bolum sorgu={hareketler.isPending ? "yukleniyor" : hareketler.isError ? hareketler : "tamam"} iskelet={s.iskeletHareket}>
+        <Bolum
+          sorgu={hareketler.isPending ? "yukleniyor" : hareketler.isError ? hareketler : "tamam"}
+          iskelet={s.iskeletHareket}
+          hata="Son hareketler alınamadı."
+        >
           {hareketler.data && <SonHareketler satirlar={hareketler.data.items.slice(0, 6)} />}
         </Bolum>
       </section>
@@ -156,7 +164,7 @@ function BugunIcerik() {
             ? "Şimdi ilgilen"
             : "Uyarılar"}
         </h2>
-        <Bolum sorgu={uyarilar.isPending ? "yukleniyor" : uyarilar.isError ? uyarilar : "tamam"} iskelet={s.iskeletUyari}>
+        <Bolum sorgu={uyarilar.isPending ? "yukleniyor" : uyarilar.isError ? uyarilar : "tamam"} iskelet={s.iskeletUyari} hata="Uyarılar alınamadı.">
           {uyarilar.data && <UyariOzeti uyarilar={uyarilar.data} mobil={mobil} />}
         </Bolum>
       </section>
@@ -166,8 +174,18 @@ function BugunIcerik() {
 
 type Sorgu = { error: ApiHatasi | null; refetch: () => unknown };
 
-/** Bölümün yükleniyor/hata/dolu hâli; iskelet dolu bölümle aynı yükseklikte (CSS sınıfı). */
-function Bolum({ sorgu, iskelet, children }: { sorgu: "yukleniyor" | "tamam" | Sorgu; iskelet: string | undefined; children: React.ReactNode }) {
+/** Bölümün yükleniyor/hata/dolu hâli; iskelet dolu bölümle aynı yükseklikte (CSS sınıfı). Hata metni bölüme özel. */
+function Bolum({
+  sorgu,
+  iskelet,
+  hata,
+  children,
+}: {
+  sorgu: "yukleniyor" | "tamam" | Sorgu;
+  iskelet: string | undefined;
+  hata: string;
+  children: React.ReactNode;
+}) {
   if (sorgu === "yukleniyor")
     return (
       <div className={`${s.iskelet} ${iskelet ?? ""}`} role="status" aria-live="polite" data-iskelet="">
@@ -177,7 +195,7 @@ function Bolum({ sorgu, iskelet, children }: { sorgu: "yukleniyor" | "tamam" | S
   if (sorgu !== "tamam")
     return (
       <div className={s.bolumHata} role="alert" data-bolum-hata="">
-        <p>{sorgu.error?.baslik ?? "Bu bölüm şu an gösterilemiyor."}</p>
+        <p>{hata}</p>
         <button type="button" className={s.tekrar} onClick={() => void sorgu.refetch()}>
           Tekrar dene
         </button>
@@ -232,7 +250,7 @@ function CizgiBolumu({
       <p className={s.cizgiBasligi} data-cizgi-basligi="">
         {l && yuk.data ? cizgiBasligi(l, yuk.data.totalKnown, yuk.data.items.length) : " "}
       </p>
-      <Bolum sorgu={sorgu} iskelet={s.iskeletCizgi}>
+      <Bolum sorgu={sorgu} iskelet={s.iskeletCizgi} hata="Yaklaşan ödemeler alınamadı.">
         {bugun && bit && !bos && (
           <>
             <ParaCizgisi
