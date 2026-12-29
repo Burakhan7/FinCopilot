@@ -138,6 +138,10 @@ async function denetle(page: Page, context: BrowserContext) {
 
   // 4) Bugün ekranı
   await page.goto("/");
+  // Bütün bölümler yüklensin (iskelet kalmasın), hata bölümü olmasın.
+  await page.waitForFunction(() => document.querySelectorAll("[data-iskelet]").length === 0 && document.querySelector("[data-hal]"));
+  await expect(page.locator("[data-bolum-hata]")).toHaveCount(0);
+  await expect(page.locator("[data-cizgi-basligi]")).not.toHaveText(/^\s*$/);
   const limitAlani = page.locator("[data-hal]");
   await expect(limitAlani).toHaveAttribute("data-hal", limitHali(l));
   const limitMetni = bosluk(await limitAlani.innerText());
@@ -161,6 +165,7 @@ async function denetle(page: Page, context: BrowserContext) {
   const baslik = bosluk(await page.locator("[data-cizgi-basligi]").innerText());
   log(`ekran (çizgi başlığı): ${baslik}`);
   if (y.items.length) expect(baslik).toContain(bosluk(tutar(y.totalKnown)));
+  else expect(baslik).toContain("bilinen ödeme yok");
   const etiketMetni = await page.locator("[data-cizgi] li[data-adet] .gorunmez").allTextContents();
   const ekrandakiOdeme = etiketMetni.flatMap((t) => t.split("; ")).filter((t) => !/, gelir$|, gelir,/.test(t));
   expect(ekrandakiOdeme.length, "çizgideki ödeme sayısı").toBe(y.items.length);
