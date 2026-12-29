@@ -407,7 +407,7 @@ public static class PreventiveTransferRule
 
 /// <param name="Type">Düzenli kalem tipi (<c>salary</c>, <c>transfer_in</c>…).</param>
 /// <param name="Activity"><c>active</c>, <c>overdue</c>, <c>inactive</c>.</param>
-public sealed record IncomeItem(string Type, string Activity, int PeriodDays, DateOnly NextExpected, decimal Amount, string Name);
+public sealed record IncomeItem(string Type, string Activity, int PeriodDays, DateOnly NextExpected, decimal Amount, string Name, int? DayOfMonth = null);
 
 /// <param name="Until">Günlük limitin bitişi (dahil değil).</param>
 /// <param name="Source"><see cref="PaydaySource"/> değerlerinden biri.</param>
@@ -462,22 +462,8 @@ public static class PaydayResolver
     }
 
     /// <summary>Kalemin bugünden sonraki ilk beklenen günü (bugün beklenen ama gelmemiş gelir sayılmaz).</summary>
-    public static DateOnly NextAfter(IncomeItem x, DateOnly today)
-    {
-        var day = x.NextExpected.Day;
-        for (var k = 0; k < 2000; k++)
-        {
-            var d = x.PeriodDays switch
-            {
-                30 => CardRecommender.AddMonths(x.NextExpected, k, day),
-                90 => CardRecommender.AddMonths(x.NextExpected, 3 * k, day),
-                365 => x.NextExpected.AddYears(k),
-                _ => x.NextExpected.AddDays(Math.Max(1, x.PeriodDays) * k),
-            };
-            if (d > today) return d;
-        }
-        return today.AddDays(1);
-    }
+    public static DateOnly NextAfter(IncomeItem x, DateOnly today) =>
+        RecurringSchedule.NextAfter(x.NextExpected, x.PeriodDays, x.DayOfMonth, today);
 }
 
 /// <param name="Reserved">Maaşa kadar ayrılanlar (düzenli giderler + son ödemesi maaştan önce gelen kartların bilinen tutarları).</param>

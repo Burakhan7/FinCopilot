@@ -1,6 +1,8 @@
 using FinCopilot.Application.Abstractions;
 using FinCopilot.Application.Common;
+using FinCopilot.Application.Enrichment;
 using FinCopilot.Domain.Enrichment;
+using FinCopilot.Domain.Rules;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +47,7 @@ public sealed class ListRecurringHandler(IAppDbContext db) : IRequestHandler<Lis
     }
 }
 
-/// <param name="Action">confirm / reject (isteğe bağlı).</param>
+/// <param name="Action">confirm / reject / restore (isteğe bağlı). restore: reddedilen kalem yeniden önerilen olur.</param>
 public sealed record UpdateRecurringCommand(Guid UserId, Guid Id, string? Action = null, decimal? ExpectedAmount = null,
     string? Name = null, string? Type = null) : IRequest<RecurringItemDto>;
 
@@ -53,7 +55,7 @@ public sealed class UpdateRecurringValidator : AbstractValidator<UpdateRecurring
 {
     public UpdateRecurringValidator()
     {
-        RuleFor(x => x.Action).Must(a => a is null or "confirm" or "reject").WithMessage("action confirm ya da reject olmalı.");
+        RuleFor(x => x.Action).Must(a => a is null or "confirm" or "reject" or "restore").WithMessage("action confirm, reject ya da restore olmalı.");
         RuleFor(x => x.ExpectedAmount).GreaterThan(0).When(x => x.ExpectedAmount is not null);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(128).When(x => x.Name is not null);
         RuleFor(x => x.Type).Must(t => t is null || RecurringTypes.All.Contains(t)).WithMessage("Bilinmeyen düzenli kalem tipi.");
@@ -64,9 +66,11 @@ public sealed class UpdateRecurringValidator : AbstractValidator<UpdateRecurring
 
 /// <summary>
 /// Onay/ret ve düzeltme (İP4-6). Ret: kalem tahminden çıkar, hareket bağları kalkar ve aynı anahtar + periyotla bir daha
-/// önerilmez. Düzeltilen alan kullanıcı değeri olarak işaretlenir, tespit ezmez; tutar düzeltilmişse seviye değişimi çalışmaz.
+/// önerilmez. Geri alma (restore, W7): yalnız reddedilen kalem; önerilen (suggested) olur, kategorizasyon işi istenir ve düzenli
+/// kalem yazıcısı hareket bağlarını yeniden kurar. Düzeltilen alan kullanıcı değeri olarak işaretlenir, tespit ezmez; tutar
+/// düzeltilmişse seviye değişimi çalışmaz.
 /// </summary>
-public sealed class UpdateRecurringHandler(IAppDbContext db, IOptions<RecurringOptions> options)
+public sealed class UpdateRecurringHandler(IAppDbContext db, IOptions<RecurringOptions> options, IEnrichmentRequester enrichment)
     : IRequestHandler<UpdateRecurringCommand, RecurringItemDto>
 {
     public async Task<RecurringItemDto> Handle(UpdateRecurringCommand r, CancellationToken ct)
@@ -75,6 +79,9 @@ public sealed class UpdateRecurringHandler(IAppDbContext db, IOptions<RecurringO
                    ?? throw AppProblemException.NotFound("recurring_not_found", "Düzenli kalem bulunamadı.");
         if (r.Action is not null && item.Status == RecurringStatus.Manual)
             throw AppProblemException.BadRequest("manual_item", "Elle eklenen kalem onaylanmaz ya da reddedilmez; silinebilir.");
+        if (r.Action == "restore" && item.Status != RecurringStatus.Rejected)
+            throw AppProblemException.Conflict("not_rejected", "Yalnız reddedilen kalem geri alınır.");
+        if (r.Action == "restore") item.Status = RecurringStatus.Suggested;
         if (r.Action == "confirm") item.Status = RecurringStatus.Confirmed;
         if (r.Action == "reject")
         {
@@ -96,7 +103,9 @@ public sealed class UpdateRecurringHandler(IAppDbContext db, IOptions<RecurringO
             if (!item.AmountUserSet) item.AmountTolerance = options.Value.ToleranceOf(type);
         }
         await db.SaveChangesAsync(ct);
-        return RecurringItemDto.Of(item);
+        if (r.Action == "restore") await enrichment.RequestAsync(r.UserId, CancellationToken.None);
+        var bothLegs = await OwnTransferLegs.BothLegsVisibleAsync(db, r.UserId, [item], ct);
+        return RecurringItemDto.Of(item, bothLegs.Contains(item.Id));
     }
 }
 
@@ -127,7 +136,7 @@ public sealed class CreateRecurringHandler(IAppDbContext db, IOptions<RecurringO
             Id = Guid.NewGuid(), UserId = r.UserId, Type = r.Type, Name = r.Name.Trim(), Status = RecurringStatus.Manual,
             Source = "manual", Direction = r.Direction ?? (r.Type is RecurringTypes.Salary or RecurringTypes.TransferIn ? "A" : "B"),
             ExpectedAmount = r.Amount, ForecastAmount = r.Amount, AmountTolerance = options.Value.ToleranceOf(r.Type),
-            PeriodDays = r.PeriodDays, DayOfMonth = r.PeriodDays == 30 ? r.NextExpectedDate.Day : null,
+            PeriodDays = r.PeriodDays, DayOfMonth = RecurringSchedule.IsCalendar(r.PeriodDays) ? r.NextExpectedDate.Day : null,
             NextExpectedDate = r.NextExpectedDate, Activity = RecurringActivity.Active,
             AmountUserSet = true, NameUserSet = true, TypeUserSet = true,
         };

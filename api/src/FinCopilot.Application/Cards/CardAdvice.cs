@@ -424,20 +424,6 @@ internal static class AccountSources
     private static string IncomeName(RecurringItem r) => r.Type == RecurringTypes.Salary ? "Maaş" : r.Name;
 
     /// <summary>Kalemin [from, to] aralığındaki beklenen günleri (aylıkta ay sonu kırpmalı).</summary>
-    internal static IEnumerable<DateOnly> Occurrences(RecurringItem r, DateOnly from, DateOnly to)
-    {
-        if (r.NextExpectedDate is not { } next || r.PeriodDays <= 0) yield break;
-        for (var k = 0; k < 400; k++)
-        {
-            var d = r.PeriodDays switch
-            {
-                30 => next.AddMonths(k),
-                90 => next.AddMonths(3 * k),
-                365 => next.AddYears(k),
-                _ => next.AddDays(r.PeriodDays * k),
-            };
-            if (d > to) yield break;
-            if (d >= from) yield return d;
-        }
-    }
+    internal static IEnumerable<DateOnly> Occurrences(RecurringItem r, DateOnly from, DateOnly to) =>
+        r.NextExpectedDate is { } next ? RecurringSchedule.Between(next, r.PeriodDays, r.DayOfMonth, from, to) : [];
 }
