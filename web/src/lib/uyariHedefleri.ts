@@ -5,7 +5,7 @@ import type { Uyari } from "./uyarilar";
  * Uyarının "Çözümü gör" düğmesinin hedefi. Tek dosya: hedef ekranlar geldikçe yalnız burası değişir.
  *  - W5 Kartlar ✅: card_due_insufficient → /kartlar/{cardId} (ödeme planı); payload'da cardId yoksa bu ekran
  *  - W6 Plan ✅: negative_forecast → /plan?hesap={accountId} (hesap riski; toplamda /plan), kmh_in_use → /plan/kmh
- *  - W7 Takvim: subscription_price_increase, salary_missing
+ *  - W7 Takvim ✅: subscription_price_increase, salary_missing → /takvim?kalem={itemId} (kalemin penceresi açık)
  *  - W8 Hesap: consent_expiring (bağlantı yenileme)
  * O ekranlar boşken hepsi Uyarılar ekranındaki uyarının kendisine gider; adımlar orada açık.
  */
@@ -29,6 +29,11 @@ export function uyariHedefi(u: Pick<Uyari, "id" | "type" | "severity"> & { paylo
     }
     case "kmh_in_use":
       return { href: "/plan/kmh", etiket: "Çözümü gör" };
+    case "subscription_price_increase":
+    case "salary_missing": {
+      const kalem = u.payload && typeof u.payload === "object" ? (u.payload as Record<string, unknown>).itemId : undefined;
+      return { href: typeof kalem === "string" && guidMi(kalem) ? `/takvim?kalem=${kalem}` : "/takvim", etiket: u.type === "salary_missing" ? "Maaşı gör" : "Aboneliği gör" };
+    }
     default:
       return { href: burada, etiket: "Ayrıntıyı gör" };
   }

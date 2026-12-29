@@ -244,6 +244,19 @@ export interface SahteArkaUc {
   kapat(): Promise<void>;
 }
 
+/** RecurringTypes.All (Domain). */
+const RECURRING_TIPLERI = ["subscription", "rent", "dues", "salary", "bill", "loan", "transfer_in", "transfer_out", "own_transfer", "other"];
+
+/** RecurringItemDto (varsayılan: otomatik bulunan, aylık, önerilen abonelik). */
+export function duzenliKalem(e: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: randomUUID(), type: "subscription", name: "Netflix", direction: "B", expectedAmount: 229.99, forecastAmount: 229.99,
+    amountVariable: false, previousAmount: null, amountChangedAt: null, priceIncrease: false, periodDays: 30, dayOfMonth: null,
+    nextExpectedDate: gunSonra(istGunu(), 12), lastSeenAt: null, occurrences: 6, status: "suggested", activity: "active",
+    autoDetected: true, inForecast: true, merchantId: null, amountUserSet: false, nameUserSet: false, typeUserSet: false, ...e,
+  };
+}
+
 /** İstanbul günü (yyyy-mm-dd) ve gün ekleme (Bugün verisi). */
 export function istGunu(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -818,11 +831,39 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
         });
       }
       case "GET /accounts":
-      case "GET /cards":
-      case "GET /recurring": {
+      case "GET /cards": {
         if (!kimlik(q)) return yetkisiz(r);
         await bekle(durum.gecikme.veri);
-        return yaz(r, 200, banka.veri[salt.slice(1) as "accounts" | "cards" | "recurring"]);
+        return yaz(r, 200, banka.veri[salt.slice(1) as "accounts" | "cards"]);
+      }
+      case "GET /recurring": {
+        // ListRecurringQuery: reddedilenler ve bitmişler yalnız istenirse.
+        if (!kimlik(q)) return yetkisiz(r);
+        await bekle(durum.gecikme.veri);
+        await bekle(durum.yolGecikmesi.get(salt) ?? 0);
+        const sorgu = new URL(yol, "http://x").searchParams;
+        const liste = (banka.veri.recurring as Record<string, unknown>[]).filter(
+          (x) => (sorgu.get("includeRejected") === "true" || x.status !== "rejected") && (sorgu.get("includeInactive") === "true" || x.activity !== "inactive"),
+        );
+        return yaz(r, 200, liste);
+      }
+      case "POST /recurring": {
+        // CreateRecurringValidator + handler: manual, kullanıcı alanları, yön tipten.
+        if (!kimlik(q)) return yetkisiz(r);
+        const gv = g as unknown as { name?: string; type?: string; amount?: number; periodDays?: number; nextExpectedDate?: string; direction?: string | null };
+        if (!gv.name?.trim() || gv.name.length > 128) return dogrulama(r, "Name", "'Name' boş olamaz.");
+        if (!RECURRING_TIPLERI.includes(gv.type ?? "")) return dogrulama(r, "Type", "Bilinmeyen düzenli kalem tipi.");
+        if (!(Number(gv.amount) > 0)) return dogrulama(r, "Amount", "'Amount' 0'dan büyük olmalı.");
+        if (![7, 14, 30, 90, 365].includes(Number(gv.periodDays))) return dogrulama(r, "PeriodDays", "Periyot 7, 14, 30, 90 ya da 365 gün olmalı.");
+        if (gv.direction != null && gv.direction !== "A" && gv.direction !== "B") return dogrulama(r, "Direction", "direction A ya da B olmalı.");
+        const kalem = duzenliKalem({
+          name: gv.name.trim(), type: gv.type, expectedAmount: gv.amount, forecastAmount: gv.amount, periodDays: gv.periodDays,
+          nextExpectedDate: gv.nextExpectedDate, status: "manual", source: "manual", autoDetected: false,
+          direction: gv.direction ?? (gv.type === "salary" || gv.type === "transfer_in" ? "A" : "B"),
+          amountUserSet: true, nameUserSet: true, typeUserSet: true,
+        });
+        banka.veri.recurring.push(kalem);
+        return yaz(r, 201, kalem);
       }
       case "GET /overview":
       case "GET /safe-to-spend":
@@ -1000,6 +1041,34 @@ export async function sahteArkaUcBaslat(port = 0): Promise<SahteArkaUc> {
             durum.bugun.duzeltmeler.push({ kind: tek[1]!, id: tek[2]!, categoryId: gv.categoryId, applyToMerchant: !!gv.applyToMerchant });
             return yaz(r, 200, { updated, ruleId: gv.applyToMerchant ? randomUUID() : null });
           }
+        }
+        const duz = /^\/recurring\/([0-9a-z-]+)$/.exec(salt);
+        if (duz && (q.method === "PUT" || q.method === "DELETE")) {
+          // UpdateRecurringHandler / DeleteRecurringHandler.
+          if (!kimlik(q)) return yetkisiz(r);
+          await bekle(durum.yolGecikmesi.get("/recurring/yaz") ?? 0);
+          const liste = banka.veri.recurring as Record<string, unknown>[];
+          const k = liste.find((x) => x.id === duz[1]);
+          if (!k) return problem(r, 404, "recurring_not_found", "Düzenli kalem bulunamadı.");
+          if (q.method === "DELETE") {
+            if (k.status !== "manual") return problem(r, 409, "not_manual", "Yalnız elle eklenen kalem silinir; tespit edilen kalemi reddedin.");
+            liste.splice(liste.indexOf(k), 1);
+            return yaz(r, 204);
+          }
+          const gv = g as unknown as { action?: string | null; expectedAmount?: number | null; name?: string | null; type?: string | null };
+          if (gv.action != null && !["confirm", "reject", "restore"].includes(gv.action)) return dogrulama(r, "Action", "action confirm, reject ya da restore olmalı.");
+          if (gv.expectedAmount != null && !(gv.expectedAmount > 0)) return dogrulama(r, "ExpectedAmount", "'Expected Amount' 0'dan büyük olmalı.");
+          if (gv.name != null && (!gv.name.trim() || gv.name.length > 128)) return dogrulama(r, "Name", "'Name' boş olamaz.");
+          if (gv.type != null && !RECURRING_TIPLERI.includes(gv.type)) return dogrulama(r, "Type", "Bilinmeyen düzenli kalem tipi.");
+          if (gv.action == null && gv.expectedAmount == null && gv.name == null && gv.type == null) return dogrulama(r, "", "Değişecek bir alan yok.");
+          if (gv.action != null && k.status === "manual") return problem(r, 400, "manual_item", "Elle eklenen kalem onaylanmaz ya da reddedilmez; silinebilir.");
+          if (gv.action === "restore" && k.status !== "rejected") return problem(r, 409, "not_rejected", "Yalnız reddedilen kalem geri alınır.");
+          if (gv.action) k.status = { confirm: "confirmed", reject: "rejected", restore: "suggested" }[gv.action];
+          if (gv.expectedAmount != null)
+            Object.assign(k, { expectedAmount: gv.expectedAmount, forecastAmount: gv.expectedAmount, amountVariable: false, priceIncrease: false, amountUserSet: true });
+          if (gv.name != null) Object.assign(k, { name: gv.name.trim(), nameUserSet: true });
+          if (gv.type != null) Object.assign(k, { type: gv.type, typeUserSet: true });
+          return yaz(r, 200, k);
         }
         const plan = /^\/cards\/([0-9a-z-]+)\/payment-plan$/.exec(salt);
         if (plan && q.method === "GET") {

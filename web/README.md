@@ -344,8 +344,9 @@ yüz ve plan hâlleri, yaklaşık notları), `src/lib/kartIstemcisi.ts`, `src/co
 `src/lib/plan.ts`.
 
 - **Grafik** (`/forecast?days=30|60|90`, adreste `?gun=`): çubuk = gün sonu toplam ya da seçilen hesabın bakiyesi (`?hesap=`,
-  `days[].accounts`), eksiler sıfır çizgisinin altında. Kırmızı yalnız risk günü: toplam görünümünde toplam ya da herhangi bir hesap
-  eksi, hesap görünümünde o hesap eksi; lejant kuralı yazar. Toplam artıdayken hesap eksiye düşüyorsa (Zeynep) bunu ayrıca söyler ve
+  `days[].accounts`), eksiler sıfır çizgisinin altında. Kırmızı çubuk yalnız risk günü: toplam görünümünde toplam eksi (bir hesabın
+  eksi olduğu günler eksenin altında küçük kırmızı işaret), hesap görünümünde o hesap eksi; lejant kuralı yazar. Dokunmatikte ipucu
+  "Bir güne dokun". Toplam artıdayken hesap eksiye düşüyorsa (Zeynep) bunu ayrıca söyler ve
   "Bu hesabı göster". En düşük gün işaretli, tutar çubukların üstünde ayrı şeritte. Tarih yazıları çubuğun gerçek gününün ortasında
   (dar ekranda 10 günde bir). Fare ya da odak + ok/Home/End ile gün seçilir (bakiye + o günün olayları); ekran okuyucuya tablo.
   760 px altında 60/90 gün 30 günlük çubuk genişliğiyle yatay kayar, bugün başta, "En düşük güne git". Riskler `risks` + `knownRisks`
@@ -373,6 +374,35 @@ yüz ve plan hâlleri, yaklaşık notları), `src/lib/kartIstemcisi.ts`, `src/co
   (`tests/ekran/cikti/plan-{plan,kmh}-{acik,koyu}-{1440,390}.png`).
 - Gerçek backend: `plan.gercek.spec.ts` (Deniz, 9001 + 9002): grafiğin en düşük günü/tutarı, aktarım tutarları ve 18.000 TL 6 taksit
   cevabı API ile aynı; bağlantılar kaldırılır.
+
+## Takvim (W7)
+
+İstemci para hesaplamaz (`/obligations`, `/forecast`, `/installments/schedule`, `/recurring`). Kodu `src/components/Takvim/`,
+kurallar `src/lib/takvim.ts`, yazma uçları `src/lib/takvimIstemcisi.ts`. Bağlantı kapısı (banka yok / kapalı / ilk eşitleme) Plan'la
+ortak `BaglantiKapisi`. 1440'ta mock'un iki sütunu (solda ödemeler, sağda taksitler + düzenli ödemeler), 760 px altında alt alta.
+
+- **Önümüzdeki ödemeler** (`/obligations?days=30|60|90`, adreste `?gun=`; gelirler `/forecast` `income` olaylarından): dikey çizgi, gün
+  başına tarih. Durum metni ve rengi Bugün'ün para çizgisiyle aynı (`yukumlulukOlayi`); karşılanmayan (KMH/eksik) → `/plan?hesap=`, kart
+  ödemesi → `/kartlar/{id}`. Başlıkta `totalKnown`. Kartla ödenen abonelikler ayrı satır değil, kartın son ödemesinin içinde (backend).
+- **Taksit takvimi** (`/installments/schedule?months=6`): ay çubukları `months[].total` (yükseklik yalnız görsel), altında alışverişler
+  bir kez ("3/6 · kalan X · kart", aylık tutar), `unexplained` fark + notu ve `notes`; taksit yoksa kısa metin.
+- **Düzenli ödemeler** (`/recurring?includeRejected=true`): gelirler, giderler, kendi hesabına aktarım (sakin; `inForecast=false` ise
+  "Tahmine girmiyor"), reddedilenler kapalı listede "Geri al" (`action: restore`). Otomatik bulunana soru yok (D10), etiket: Otomatik
+  bulundu / Elle eklendi / Onaylı / Fiyat arttı (kırmızı, eski → yeni) / Tutarı değişken (tahmin tutarı) / Beklenen tarih geçti.
+  Satıra dokununca pencere (adreste `?kalem=`): ad, tür, tutar (yalnız değişen alan gider); "Bu düzenli değil" (reject) ya da elle
+  eklenmişse "Sil"; kendi aktarımında düzenleme yok. "Ekle": ad, tür (yön türden varsayılır, değiştirilebilir), tutar, sıklık ("Her ay"
+  = `periodDays` 30; ay günü korunur, RecurringSchedule), sonraki tarih (bugünden önce olamaz). Her kayıttan sonra bağlantılar dışındaki
+  bütün sorgular tazelenir (Bugün'ün günlük limiti, Plan, Takvim).
+- **Uyarı hedefleri**: `subscription_price_increase` ("Aboneliği gör") ve `salary_missing` ("Maaşı gör") → `/takvim?kalem={itemId}`.
+
+### Testler
+
+- Birim: `takvim.test.ts` (adres, olay sırası ve hedefleri, taksit yardımcıları, gruplar, etiketler, sıklık, form denetimi).
+- Ekran: `takvim.spec.ts` (9: ana akış, ekle, düzenle, reddet + geri al, sil + kendi aktarımı, bölüm/kayıt hatası, boş hâller, uyarı
+  hedefi, 390 px taşma); yardımcılar `takvim.destek.ts`; sahte backend `/recurring` PUT/POST/DELETE backend kurallarıyla. Görüntüler
+  `takvim.goruntu.spec.ts` (`tests/ekran/cikti/takvim-{takvim,kalem}-{acik,koyu}-{1440,390}.png`).
+- Gerçek backend: `takvim.gercek.spec.ts` (Deniz, 9001 + 9002): elle 3.000 TL gider eklenince `/safe-to-spend` `reserved` 3.000 artar
+  ve Bugün yeni limiti gösterir; silinince eski değer; bağlantılar kaldırılır.
 
 ## API tipleri
 

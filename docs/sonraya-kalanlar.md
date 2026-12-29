@@ -106,3 +106,12 @@ Karar verilecekler:
 | S45 | Simülasyonda kart/hesap seçimi yok | `POST /simulate/expense` `cardId`/`accountId` alıyor; ekran göndermiyor (taksitte backend İP5-3 önerisinin ilk kartını seçer, tek seferlikte toplamdan düşer). Seçim kutusu sonraya |
 | S46 | Yalnız grafikteki hesap için "eğilim" ayrımı yok | Kırmızı çubuk kuralı tam tahminden (değişken harcama dahil); risk listesi `knownRisks` ile eğilimi ayırıyor ama çubuk rengi ayırmıyor. Gerekirse "yalnız bu hızla" çubuğu ayrı ton |
 | S47 | Dar sağ sütunda aylar tablosu sıkışık | 1440'ta simülasyon sütunu ~330 px; tablo kart görünümüne yalnız `.tabloKap` kapsayıcısı 520 px'in altındaysa geçiyor, aylar tablosu dört sütunla sığıyor ama sıkışık |
+
+## W7'den (29.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S48 | Üç ayda bir, tutarı değişen ödeme bulunmuyor | Zeynep'in geçici vergisi (Ocak/Nisan/Temmuz/Ekim 17'si, 11.294–18.316 TL, `VERGI_ODEMESI`) düzenli kalem olmuyor; 17.01.2027 ödemesi 30 günlük yükümlülüklerde ve günlük limitte yok. 90 günlük periyotta değişken tutar tespiti ayrıca ele alınmalı (aynı islTur + karşı taraf, ≥ 3 işlem, tutar bağımsız mı?) |
+| S49 | SGK/vergi için kalem tipi yok | Bağ-Kur primi `other` tipinde; tip listesinde vergi/SGK yok. Ekranda "Diğer" görünüyor |
+| S50 | Elle eklenen kalemin sıklığı ve tarihi düzenlenmiyor | `PUT /recurring/{id}` yalnız ad, tür, tutar alıyor; sıklık/sonraki tarih için sil + yeniden ekle |
+| S51 | Kartla ödenen abonelik Takvim'in ödeme listesinde ayrı görünmüyor | Backend bilerek kartın son ödemesine katıyor (çift sayım yok); Takvim'de yalnız "Düzenli ödemeler"de. Kart satırında "içinde: Netflix, Adobe…" kırılımı backend'den gelebilir |
