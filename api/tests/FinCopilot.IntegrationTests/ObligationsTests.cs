@@ -288,10 +288,31 @@ public class ObligationsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Zero_and_one_day_horizons_include_only_today_and_tomorrow()
+    {
+        // Maaşa 1–2 gün kala günlük limitin ödemeleri: days = maaştan önceki son gün − bugün.
+        var u = await ConnectedUserAsync();
+        var overdue = await AddItemAsync(u.UserId, RecurringTypes.Subscription, "B", 50m, Today.AddDays(-3), u.A1, RecurringActivity.Overdue, name: "Dijital");
+        var rent = await AddItemAsync(u.UserId, RecurringTypes.Rent, "B", 3_000m, Today.AddDays(1), u.A1, name: "Kira");
+        await AddItemAsync(u.UserId, RecurringTypes.Bill, "B", 400m, Today.AddDays(2), u.A1, name: "Fatura");
+
+        var zero = await GetAsync<ObligationsDto>(u.Client, "/obligations?days=0");
+        Assert.Equal((Today, Today), (zero.From, zero.To));
+        Assert.Equal(overdue, Assert.Single(zero.Items).RecurringItemId);
+        Assert.Equal(50m, zero.TotalKnown);
+
+        var one = await GetAsync<ObligationsDto>(u.Client, "/obligations?days=1");
+        Assert.Equal(Today.AddDays(1), one.To);
+        Assert.Equal(new Guid?[] { overdue, rent }, one.Items.Select(i => i.RecurringItemId));
+        Assert.Equal(one.Items.Sum(i => i.Known), one.TotalKnown);
+        Assert.Equal(3_050m, one.TotalKnown);
+    }
+
+    [Fact]
     public async Task Bad_horizon_is_400_and_anonymous_is_401()
     {
         var u = await ConnectedUserAsync();
-        foreach (var url in new[] { "/obligations?days=6", "/obligations?days=91", "/installments/schedule?months=0", "/installments/schedule?months=25" })
+        foreach (var url in new[] { "/obligations?days=-1", "/obligations?days=91", "/installments/schedule?months=0", "/installments/schedule?months=25" })
             Assert.Equal(HttpStatusCode.BadRequest, (await u.Client.GetAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/obligations")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/installments/schedule")).StatusCode);
