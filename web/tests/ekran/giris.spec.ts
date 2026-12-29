@@ -360,6 +360,8 @@ test.describe("koruma", () => {
     await page.goto("/");
     await page.getByRole("link", { name: "Kartlar" }).first().click();
     await page.waitForURL(/\/kartlar$/);
+    // Kartlar ekranının kendi istekleri (W5: /cards/cycles, /cards) bitince sayılır.
+    await page.waitForLoadState("networkidle");
     const once = (await arkaUc()).istekler.length;
     await page.waitForURL(/\/kilit\?donus=%2Fkartlar$/, { timeout: 40_000 });
     // Kilide geçiş backend'e istek atmadan (yalnız BFF'nin çerez denetimi).
