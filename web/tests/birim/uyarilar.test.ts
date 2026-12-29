@@ -105,10 +105,16 @@ describe("payload okuma (Alerts.cs biçimleri)", () => {
     expect(nedenMetni({ type: "negative_forecast", subtype: "total" })).toMatch(/7 günde/);
   });
 
-  it("hedef: plan ve KMH ekranları gelene kadar Uyarılar'daki uyarının kendisi", () => {
-    const h = uyariHedefi({ id: "abc", type: "kmh_in_use", severity: "warning" });
-    expect(h).toEqual({ href: "/uyarilar#uyari-abc", etiket: "Çözümü gör" });
-    expect(buEkranda(h)).toBe(true);
+  it("hedef: KMH kullanımı KMH ayrıntısına, eksiye düşme Plan'a ilgili hesap seçili (W6); takvim ve hesap ekranları gelene kadar Uyarılar", () => {
+    const k = uyariHedefi({ id: "abc", type: "kmh_in_use", severity: "warning" });
+    expect(k).toEqual({ href: "/plan/kmh", etiket: "Çözümü gör" });
+    expect(buEkranda(k)).toBe(false);
+    const hesap = "0b9f6c1e-2d3a-4c5b-8e7f-1a2b3c4d5e6f";
+    expect(uyariHedefi({ id: "n", type: "negative_forecast", severity: "warning", payload: { accountId: hesap } }).href).toBe(`/plan?hesap=${hesap}`);
+    // Toplam (accountId null) ya da bozuk kimlik → hesap seçilmeden Plan
+    expect(uyariHedefi({ id: "n", type: "negative_forecast", severity: "critical", payload: { accountId: null } }).href).toBe("/plan");
+    expect(uyariHedefi({ id: "n", type: "negative_forecast", severity: "critical", payload: { accountId: "../x" } }).href).toBe("/plan");
+    expect(uyariHedefi({ id: "s", type: "salary_missing", severity: "info" }).href).toBe("/uyarilar#uyari-s");
     expect(uyariHedefi({ id: "x", type: "consent_expiring", severity: "warning" }).etiket).toBe("Ayrıntıyı gör");
   });
 

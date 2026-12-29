@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { BosHal } from "@/components/Hal";
-import { SayfaBasligi } from "@/components/SayfaBasligi";
+import { PlanEkrani } from "@/components/Plan/PlanEkrani";
 
 export const metadata: Metadata = { title: "Plan" };
 
+/** Nakit akışı: dönem (`?gun=30|60|90`) ve hesap (`?hesap={id}`) adreste; uyarı "Çözümü gör" buraya hesabıyla gelir. */
 export default function Sayfa() {
-  return (
-    <>
-      <SayfaBasligi baslik="Plan" />
-      <BosHal baslik="Nakit akışı planın burada olacak" metin="Bu ekran W6 adımında gelecek." />
-    </>
-  );
+  return <PlanEkrani />;
 }

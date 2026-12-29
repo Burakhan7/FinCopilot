@@ -4,6 +4,7 @@ import { tarih } from "@/lib/bicim";
 import { apiHatasiMi } from "@/lib/hata";
 import { ONERI_BEKLEME_MS, TAKSIT_EN_COK, type KartOnerisi, tarihSiniri, tutarAyristir } from "@/lib/kartlar";
 import { HataHal, Iskelet } from "../Hal";
+import { TutarAlani } from "../TutarAlani";
 import { type OneriIstegi, useOneri } from "./veri";
 import s from "./Kartlar.module.css";
 
@@ -21,7 +22,6 @@ export function Oneri({ bugun }: { bugun: string }) {
   // Yazmayı bırakınca gönderilecek isteğin anahtarı (bekleme dolana kadar eski anahtar; o sırada cevap gösterilmez).
   const [bekleyen, setBekleyen] = useState<string | null>(null);
   const sinir = tarihSiniri(bugun);
-  const tutarId = useId();
   const hataId = useId();
 
   const t = tutarAyristir(metin);
@@ -47,19 +47,7 @@ export function Oneri({ bugun }: { bugun: string }) {
         Hangi kartla alayım?
       </h2>
       <form className={s.oneriFormu} onSubmit={(e) => e.preventDefault()} noValidate>
-        <label className={s.alan} htmlFor={tutarId}>
-          <span>Tutar</span>
-          <input
-            id={tutarId}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="6.000"
-            value={metin}
-            onChange={(e) => setMetin(e.target.value)}
-            aria-invalid={t.tur === "hata"}
-            aria-describedby={hata ? hataId : undefined}
-          />
-        </label>
+        <TutarAlani className={s.alan} deger={metin} degistir={setMetin} sonuc={t} aciklamaId={hata ? hataId : undefined} />
         <label className={s.alan}>
           <span>Taksit</span>
           <select value={taksit} onChange={(e) => setTaksit(Number(e.target.value))}>

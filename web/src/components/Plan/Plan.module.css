@@ -1,0 +1,605 @@
+/* Plan (W6). Mock: grafik paneli tam genişlik, altında 1,75 : 1 iki sütun (solda aktarım + KMH, sağda harcama denemesi);
+   760 px altında tek sütun. Kırmızı yalnız risk (eksi gün, eksi bakiye, kaldıramazsın). */
+.ekran {
+  container-type: inline-size;
+}
+.sayfaBasligi {
+  margin: 0 0 18px;
+}
+.izgara {
+  display: grid;
+  gap: 28px 40px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "grafik" "sol" "sag";
+}
+@container (min-width: 760px) {
+  .izgara {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    grid-template-areas: "grafik grafik" "sol sag";
+    align-items: start;
+  }
+}
+.alanGrafik {
+  grid-area: grafik;
+  min-width: 0;
+}
+.alanSol {
+  grid-area: sol;
+  min-width: 0;
+  display: grid;
+  gap: 28px;
+}
+.alanSag {
+  grid-area: sag;
+  min-width: 0;
+}
+.panel {
+  border: 1px solid var(--cizgi);
+  border-radius: 22px;
+  padding: 22px;
+  background: var(--kart);
+}
+@media (max-width: 480px) {
+  .panel {
+    padding: 16px;
+    border-radius: 18px;
+  }
+}
+.bolum {
+  min-width: 0;
+}
+.bolumUst {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.iskeletGrafik {
+  height: 420px;
+  border-radius: 22px;
+  background: var(--simge-zemin);
+  animation: nabiz 1.4s ease-in-out infinite;
+}
+@keyframes nabiz {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iskeletGrafik {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- başlık ve seçimler */
+.grafikUst {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 20px;
+  margin: 0 0 6px;
+}
+.grafikUst p {
+  margin: 0;
+}
+.secimler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+}
+.seg button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--cizgi);
+  background: var(--zemin);
+  color: var(--yazi);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+}
+.seg button[aria-pressed="true"] {
+  border-color: var(--mavi);
+  color: var(--mavi-yazi);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--mavi);
+}
+.hesapSecimi select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--cizgi);
+  border-radius: 12px;
+  background: var(--zemin);
+  color: var(--yazi);
+  font: inherit;
+  font-size: 15px;
+}
+.hesapSecimi {
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------- grafik */
+.grafik {
+  margin: 6px 0 0;
+}
+.kaydirma {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.kaydirmaNotu {
+  margin: 0 0 4px;
+  text-align: right;
+}
+.cizimAlani {
+  position: relative;
+  min-width: 100%;
+}
+/* En düşük tutar yazısı çubukların üstündeki ayrı şeritte: hiçbir çubuğa binmez. */
+.enDusukSerit {
+  position: relative;
+  height: 26px;
+}
+.enDusukYazi {
+  position: absolute;
+  bottom: 4px;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--yazi);
+  padding: 0 4px;
+  line-height: 20px;
+}
+.hizaOrta {
+  transform: translateX(-50%);
+}
+.hizaSol {
+  transform: translateX(-12px);
+}
+.hizaSag {
+  transform: translateX(calc(-100% + 12px));
+}
+.cubuklar {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 220px;
+  border-radius: 6px;
+}
+@media (max-width: 759px) {
+  .cubuklar {
+    height: 180px;
+    gap: 2px;
+  }
+}
+.cubuklar:focus-visible {
+  outline: 3px solid var(--mavi);
+  outline-offset: 4px;
+}
+.sifirCizgisi {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--ikincil);
+  opacity: 0.6;
+  z-index: 1;
+  pointer-events: none;
+}
+.sutun {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 4px;
+  cursor: pointer;
+}
+.cubuk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--mavi);
+  border-radius: 5px 5px 2px 2px;
+}
+.cubukEksi {
+  border-radius: 2px 2px 5px 5px;
+}
+.cubukRisk {
+  background: var(--kirmizi);
+}
+.cubukSecili {
+  box-shadow:
+    0 0 0 2px var(--zemin),
+    0 0 0 4px var(--yazi);
+  z-index: 2;
+}
+/* En düşük gün: çubuğun dibinde küçük işaret (renk risk değil, şekil). */
+.enDusukIsaret {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: 4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--yazi);
+  pointer-events: none;
+}
+.eksen {
+  position: relative;
+  height: 22px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ikincil);
+}
+.eksen span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.eksen span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  height: 5px;
+  border-left: 1px solid var(--cizgi);
+}
+.eksen span:first-child {
+  transform: translateX(-4px);
+}
+.seciliGun {
+  min-height: 76px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--simge-zemin);
+}
+.seciliGun p {
+  margin: 0;
+}
+.seciliBaslik {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.olaylar {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.olaylar li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.lejant {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--ikincil);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lejantKare {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--kirmizi);
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- riskler ve notlar */
+.sakin {
+  margin: 14px 0 0;
+  color: var(--ikincil);
+}
+.riskler {
+  margin: 14px 0 0;
+}
+.riskSatiri {
+  margin: 0 0 8px;
+}
+.riskListesi {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+.notlarAlani {
+  margin: 14px 0 0;
+}
+.notlar {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.not {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.ayrinti {
+  margin: 10px 0 0;
+}
+.ayrinti summary {
+  cursor: pointer;
+  color: var(--mavi-yazi);
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.ayrinti p {
+  margin: 6px 0 0;
+  color: var(--ikincil);
+  font-size: 15px;
+}
+.bagDugme {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin-left: 8px;
+  color: var(--mavi-yazi);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
+}
+.bagDugme:hover,
+.bagDugme:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------- aktarım */
+.aktarim {
+  margin: 10px 0 18px;
+}
+.aktarimMetni {
+  margin: 0 0 10px;
+}
+.eksikSerit {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--kirmizi-etiket-zemin);
+  color: var(--kirmizi-etiket-yazi);
+  font-weight: 600;
+}
+.tabloKap {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.tablo {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tablo th,
+.tablo td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--cizgi);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.tablo thead th {
+  font-size: 13px;
+  color: var(--ikincil);
+  font-weight: 600;
+}
+.tablo th small,
+.tablo td small {
+  display: block;
+  font-size: 12px;
+  color: var(--ikincil);
+  font-weight: 400;
+}
+.tablo tbody th b {
+  font-weight: 700;
+}
+.tablo td {
+  white-space: nowrap;
+}
+.sag {
+  text-align: right !important;
+}
+.adimlar {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------- simülasyon */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+@media (max-width: 420px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.formDugme {
+  grid-column: 1 / -1;
+}
+.alan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ikincil);
+  min-width: 0;
+}
+.alan input,
+.alan select {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--cizgi);
+  border-radius: 14px;
+  background: var(--kart);
+  color: var(--yazi);
+  font-size: 16px;
+  width: 100%;
+}
+.alan input[aria-invalid="true"] {
+  border-color: var(--kirmizi);
+}
+.alanHatasi {
+  margin: 0 0 10px;
+  color: var(--kirmizi-yazi);
+  font-size: 15px;
+}
+.simYanit {
+  margin: 14px 0 0;
+}
+.cevap {
+  padding: 16px;
+  border-radius: 16px;
+  margin: 0 0 12px;
+}
+.cevap p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.cevap_kaldirirsin {
+  background: var(--mavi-zemin);
+}
+.cevap_zorlanirsin {
+  background: var(--simge-zemin);
+  border: 1px solid var(--cizgi);
+}
+.cevap_zaten {
+  background: var(--simge-zemin);
+  border: 1px solid var(--cizgi);
+}
+.cevap_kaldiramazsin {
+  background: var(--kirmizi-etiket-zemin);
+  color: var(--kirmizi-etiket-yazi);
+}
+.simKart {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+}
+.altBaslik {
+  font-size: 16px;
+  margin: 16px 0 4px;
+}
+.kaba th,
+.kaba td {
+  color: var(--ikincil);
+  font-style: italic;
+}
+.odemeler {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.odemeler li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cizgi);
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- KMH */
+.lv {
+  margin: 0;
+}
+.lv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--cizgi);
+  align-items: baseline;
+}
+.lv > div:last-child {
+  border-bottom: 0;
+}
+.lv dt {
+  color: var(--ikincil);
+}
+.lv dt small {
+  display: block;
+}
+.lv dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.dar {
+  max-width: 860px;
+}
+.geri {
+  margin: 0 0 12px;
+}
+.buyukTutar {
+  font-size: clamp(36px, 8vw, 52px);
+  margin: 18px 0 4px;
+}
+.kmhHesap {
+  margin: 26px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--cizgi);
+}
+.kurtarma {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--mavi-zemin);
+}
+.kurtarma p {
+  margin: 0;
+}
+.gecmis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gecmis li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cizgi);
+}
+.gecmis li > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.gecmis small {
+  font-size: 13px;
+}
+
+/* Dar kapta (sağ sütun, telefon) tablo satırı kart olur: her hücre başlığıyla alt alta, yatay kaydırma yok. */
+@container (max-width: 520px) {
+  .yigin thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .yigin, .yigin tbody, .yigin tr { display: block; }
+  .yigin tr { padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
+  .yigin tbody th { display: block; border: 0; padding: 0 0 6px; }
+  .yigin tbody th small { display: inline; margin-left: 6px; }
+  .yigin td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 3px 0; white-space: normal; }
+  .yigin td::before { content: attr(data-baslik); flex: 1 1 auto; color: var(--ikincil); font-size: 14px; text-align: left; font-style: normal; }
+  .yigin td small { display: inline; margin-left: 6px; white-space: nowrap; }
+}

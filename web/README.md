@@ -338,6 +338,42 @@ yüz ve plan hâlleri, yaklaşık notları), `src/lib/kartIstemcisi.ts`, `src/co
 - Gerçek backend: `kartlar.gercek.spec.ts` (Deniz, 9002): yüzdeki limit ve kalan borç, özetteki kalan borç ve asgari, öneri kartı ve
   faizsiz gün, ekstre ekranındaki kalan borç ve plan hâli API ile aynı; bağlantı kaldırılır.
 
+## Plan (W6)
+
+İstemci para hesaplamaz; her tutar bir DTO alanı (`/forecast`, `/simulate/expense`, `/kmh`). Kodu `src/components/Plan/`, kurallar
+`src/lib/plan.ts`.
+
+- **Grafik** (`/forecast?days=30|60|90`, adreste `?gun=`): çubuk = gün sonu toplam ya da seçilen hesabın bakiyesi (`?hesap=`,
+  `days[].accounts`), eksiler sıfır çizgisinin altında. Kırmızı yalnız risk günü: toplam görünümünde toplam ya da herhangi bir hesap
+  eksi, hesap görünümünde o hesap eksi; lejant kuralı yazar. Toplam artıdayken hesap eksiye düşüyorsa (Zeynep) bunu ayrıca söyler ve
+  "Bu hesabı göster". En düşük gün işaretli, tutar çubukların üstünde ayrı şeritte. Tarih yazıları çubuğun gerçek gününün ortasında
+  (dar ekranda 10 günde bir). Fare ya da odak + ok/Home/End ile gün seçilir (bakiye + o günün olayları); ekran okuyucuya tablo.
+  760 px altında 60/90 gün 30 günlük çubuk genişliğiyle yatay kayar, bugün başta, "En düşük güne git". Riskler `risks` + `knownRisks`
+  (yalnız harcama hızından olan "Bu hızla harcarsan"), notlar ve `explanation` aynen; düzensiz gelirin tahmine girmediği yazılı.
+- **Aktarım önerisi** (`transfers`, D20): metin ve adımlar aynen, tablo hesap / bugün / aktarmazsan / aktarırsan (S9 `balances`);
+  son iki sütun başlığı dönemi söyler ("30 günde en düşük"), tutar dönemden bağımsız. `shortfall > 0` ayrı şeritte. Düğme yok,
+  "bankanın uygulamasından".
+- **Bu harcamayı kaldırır mıyım?** (`POST /simulate/expense`, kaydetmez): tek seferlik / taksitli (2–36) / aylık, tutar W5'in
+  `TutarAlani`'yla. Önce cevap (`verdictText`, renk `verdict`'ten: can / strained / already_negative / cannot), sonra kart, harcamasız ↔
+  harcamayla (en düşük, günlük limit, eksiye düşme), aylar (kaba tahmin italik + etiket), ödemeler, notlar, açıklama. 400/404 başlığı
+  formda; diğer hatalar bölüm hatası.
+- **KMH** (`/kmh`): Plan'da özet (şu an eksi hesaplar, son 12 ay ödenen faiz, "Detay"). `/plan/kmh`: `paidTotal` ve dönemi; şu an
+  KMH'deki hesapta borç, kaç gündür eksi, bu dönem tahmini faiz, `rescue` metni + adımları; geçmiş dönemler bankanın tahakkuku
+  (`actual`) varsa o, yoksa "Tahmini"; `approximate` ve `note`; formül açılır; KMH limiti bilinmiyor (S33). Hiç kullanmamışsa kısa metin.
+- **Uyarı hedefleri**: `negative_forecast` → `/plan?hesap={accountId}` (yoksa `/plan`), `kmh_in_use` → `/plan/kmh`; Bugün'deki
+  "Çözümü gör" ve para çizgisindeki karşılanmayan ödeme etiketi aynı yere.
+- **Hâller**: banka yok, TL vadesiz hesap yok, yalnız döviz hesabı, düzenli gelir yok (not), hepsi artı, toplam eksi (aktarım çözmez),
+  tek hesap eksi, uç hatası (tahmin → bölüm hatası + tekrar; KMH → yalnız özet). Dar kapta tablolar satır kartına döner.
+
+### Testler
+
+- Birim: `plan.test.ts` (risk kuralı, en düşük, ölçek, eksen yazıları, adres, aktarım satırları, cevap hâli, KMH hâli).
+- Ekran: `plan.spec.ts` (grafik hâlleri, gün seçimi, eksen hizası, 60/90 kaydırma, aktarım, simülasyon cevapları ve hataları, KMH
+  özet/ayrıntı, hâller, uyarı hedefleri, 1440/390/360 taşma); yardımcılar `plan.destek.ts`. Görüntüler `plan.goruntu.spec.ts`
+  (`tests/ekran/cikti/plan-{plan,kmh}-{acik,koyu}-{1440,390}.png`).
+- Gerçek backend: `plan.gercek.spec.ts` (Deniz, 9001 + 9002): grafiğin en düşük günü/tutarı, aktarım tutarları ve 18.000 TL 6 taksit
+  cevabı API ile aynı; bağlantılar kaldırılır.
+
 ## API tipleri
 
 Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:

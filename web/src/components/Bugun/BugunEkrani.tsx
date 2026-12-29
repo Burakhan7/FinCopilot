@@ -275,7 +275,8 @@ async function gecmisOku(basla: string, bit: string): Promise<Hareket[]> {
   let imlec: string | undefined;
   for (let i = 0; i < GECMIS_SAYFA_SINIRI; i++) {
     const sayfa = await oku("/transactions", { from: basla, to: bit, limit: 200, ...(imlec ? { cursor: imlec } : {}) });
-    sonuc.push(...sayfa.items.filter((h) => h.recurringItemId));
+    // Kendi hesapları arası düzenli aktarım (D19) geçmiş ödeme sayılmaz: para kendi hesabına gidiyor (eski davranış).
+    sonuc.push(...sayfa.items.filter((h) => h.recurringItemId && h.category?.slug !== "kendi-hesaplari-arasi"));
     if (!sayfa.nextCursor) break;
     imlec = sayfa.nextCursor;
   }
