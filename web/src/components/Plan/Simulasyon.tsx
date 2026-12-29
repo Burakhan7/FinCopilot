@@ -113,7 +113,7 @@ export function SimulasyonBolumu({ bugun }: { bugun: string }) {
               {q.error.baslik}
             </p>
           ) : (
-            <HataHal baslik="Deneme hesaplanamadı." tekrar={() => void q.refetch()} />
+            <HataHal baslik="Deneme hesaplanamadı." metin={q.error?.baslik} tekrar={() => void q.refetch()} />
           )
         ) : (
           <Yanit d={q.data} />

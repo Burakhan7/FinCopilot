@@ -20,7 +20,7 @@
 .alanLimit { grid-area: limit; }
 .alanOzet { grid-area: ozet; align-self: end; container-type: inline-size; }
 .alanCizgi { grid-area: cizgi; }
-.alanHareket { grid-area: hareket; }
+.alanHareket { grid-area: hareket; container-type: inline-size; }
 .alanUyari { grid-area: uyari; }
 
 @media (max-width: 759px) {
@@ -34,6 +34,7 @@
 .iskeletOzet { height: 54px; margin: 22px 0; }
 .iskeletCizgi { height: 230px; margin-bottom: 30px; }
 .iskeletHareket { height: calc(6 * 68px); margin-bottom: 26px; }
+@container (max-width: 559px) { .iskeletHareket { height: calc(6 * 72px); } }
 .iskeletUyari { height: 180px; }
 @media (max-width: 759px) {
   .iskeletLimit { height: 170px; }
@@ -83,6 +84,7 @@
 .uclu dt { color: var(--ikincil); font-size: 15px; }
 .uclu dd { margin: 0; font-weight: 700; font-size: 20px; overflow-wrap: anywhere; }
 .uclu .dovizSatir { font-size: 15px; font-weight: 600; color: var(--ikincil); }
+.uclu .ucluNot { font-size: 13px; font-weight: 400; }
 @container (max-width: 399px) {
   .uclu { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .uclu > div {
@@ -93,6 +95,7 @@
   /* Satır 8 + 28 + 8 + kenarlık 1 = 45 px (iskelet 3 satır: 134 px). */
   .uclu dd { font-size: 18px; line-height: 28px; text-align: right; }
   .uclu .dovizSatir { flex-basis: 100%; }
+  .uclu .ucluNot { flex-basis: 100%; text-align: right; line-height: 20px; }
 }
 
 /* ---------------------------------------------------------------- para çizgisi */
@@ -163,14 +166,17 @@
 .hareketKategori { grid-area: kategori; overflow-wrap: anywhere; }
 .hareketTarih { grid-area: tarih; white-space: nowrap; }
 .hareketTutar { grid-area: tutar; font-weight: 700; text-align: right; white-space: nowrap; }
-@media (max-width: 759px) {
-  /* İki satır (24 + 2 + 22) + 20 iç boşluk + kenarlık; iskelet satır başına 72 px. */
+/* Sütun darsa (760 px altı ya da 768–1000 px'te iki sütunlu düzen) iki satır: ad + tutar, kategori + tarih (W9: 768'de
+   sözcükler bölünüyordu). İki satır (24 + 2 + 22) + 20 iç boşluk + kenarlık; iskelet satır başına 72 px. */
+@container (max-width: 559px) {
   .hareket {
     grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 72px; line-height: 24px;
     grid-template-areas: "simge ad tutar" "simge kategori tarih";
   }
   .hareketKategori, .hareketTarih { font-size: 15px; line-height: 22px; }
   .hareketTarih { text-align: right; }
+}
+@media (max-width: 759px) {
   .hareket:nth-child(n + 4) { display: none; }
 }
 

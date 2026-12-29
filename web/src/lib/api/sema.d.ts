@@ -3418,6 +3418,11 @@ export interface components {
             upcomingPayments: components["schemas"]["UpcomingPaymentDto"][];
             recentTransactions: components["schemas"]["RecentTransactionDto"][];
             dailyLimit?: null | components["schemas"]["DailyLimitDto"];
+            /**
+             * Format: double
+             * @default 0
+             */
+            cardFutureInstallments: number;
         };
         PaymentPlanDto: {
             /** Format: uuid */

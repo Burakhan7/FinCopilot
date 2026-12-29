@@ -5,14 +5,31 @@
 }
 .pencere::backdrop { background: var(--ortu); }
 .ic { display: flex; flex-direction: column; padding: 24px 22px 0; max-height: min(88vh, 88dvh); }
-.govde { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 -22px; padding: 0 22px 26px; }
+.govdeKap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; margin: 0 -22px; }
+/* Kaydırma gölgeleri: içerik üstte/altta devam ediyorsa ince gölge (yerel arka plan, kaydırınca kaybolur). */
+.govde {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 22px 26px;
+  background:
+    linear-gradient(var(--kart) 30%, transparent) center top / 100% 36px no-repeat local,
+    linear-gradient(transparent, var(--kart) 70%) center bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, light-dark(rgb(16 32 58 / 0.16), rgb(0 0 0 / 0.6)), transparent) center top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, light-dark(rgb(16 32 58 / 0.16), rgb(0 0 0 / 0.6)), transparent) center bottom / 100% 12px no-repeat scroll;
+  background-color: var(--kart);
+}
+.devami {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+  border: 1px solid var(--cizgi); border-radius: 20px; background: var(--kart); color: var(--mavi-yazi);
+  font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgb(16 32 58 / 0.16);
+}
+@media (prefers-reduced-motion: reduce) { .govde { scroll-behavior: auto; } }
 .ust { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .baslik { font-weight: 700; font-size: 21px; line-height: 1.2; margin: 0; }
 .kapat {
   width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--kart);
   display: grid; place-items: center; cursor: pointer; flex: none;
 }
-.govde:has(+ .eylemler) { padding-bottom: 4px; }
+.govdeKap:has(+ .eylemler) .govde { padding-bottom: 4px; }
 .eylemler {
   flex: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 0 max(22px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--cizgi);

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { tarih, tutar } from "@/lib/bicim";
 import { type KmhHesabi, type KmhOzeti, donemMetni, gecmisTutari, kmhHali, odenenDonemi } from "@/lib/plan";
+import { BaglantiKapisi } from "../BaglantiKapisi";
 import { Etiket } from "../Etiket";
 import { HataHal, Iskelet } from "../Hal";
 import { useKmh } from "./veri";
@@ -26,7 +27,7 @@ export function KmhOzetBolumu() {
       {q.isPending ? (
         <Iskelet satir={2} etiket="KMH özeti yükleniyor" />
       ) : q.isError ? (
-        <HataHal baslik="KMH özeti alınamadı." tekrar={() => void q.refetch()} />
+        <HataHal baslik="KMH özeti alınamadı." metin={q.error.baslik} tekrar={() => void q.refetch()} />
       ) : (
         <KmhOzetIcerik k={q.data} />
       )}
@@ -59,7 +60,6 @@ function KmhOzetIcerik({ k }: { k: KmhOzeti }) {
  * "tahmini". Hiç kullanılmamışsa kısa, sakin metin (sıfırlarla dolu tablo yok).
  */
 export function KmhEkrani() {
-  const q = useKmh();
   return (
     <div className={s.dar}>
       <p className={s.geri}>
@@ -68,14 +68,25 @@ export function KmhEkrani() {
         </Link>
       </p>
       <h1 className={`baslik1 ${s.sayfaBasligi}`}>KMH</h1>
+      <BaglantiKapisi beklemeMetni="KMH geçmişin eşitleme bitince görünür.">
+        <KmhGovde />
+      </BaglantiKapisi>
+    </div>
+  );
+}
+
+function KmhGovde() {
+  const q = useKmh();
+  return (
+    <>
       {q.isPending ? (
         <Iskelet satir={6} etiket="KMH yükleniyor" />
       ) : q.isError ? (
-        <HataHal baslik="KMH bilgisi alınamadı." tekrar={() => void q.refetch()} />
+        <HataHal baslik="KMH bilgisi alınamadı." metin={q.error.baslik} tekrar={() => void q.refetch()} />
       ) : (
         <KmhIcerik k={q.data} />
       )}
-    </div>
+    </>
   );
 }
 

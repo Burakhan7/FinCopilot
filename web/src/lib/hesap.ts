@@ -47,7 +47,7 @@ export function kalanMetni(gun: number): string {
 }
 
 /** "24 Haziran 2027" (tarih eki yerine "tarihinde/tarihine kadar" kullanılır). */
-export const tamTarih = (z: string | null) => (z ? `${tarih(z, "gunAy")} ${tarih(z, "kisa").slice(-4)}` : "—");
+export const tamTarih = (z: string | null) => tarih(z, "gunAyYil");
 
 /** Son eşitleme: sürüyorsa, başarısızsa ya da zamanı (bugünse saat, değilse gün + saat). */
 export function esitlemeMetni(r: ConsentDto, simdi: Date = new Date()): string {

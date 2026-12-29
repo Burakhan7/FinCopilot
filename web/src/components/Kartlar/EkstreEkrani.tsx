@@ -40,7 +40,7 @@ export function EkstreEkrani({ id }: { id: string }) {
       <>
         <Geri />
         <h1 className={`baslik1 ${s.sayfaBasligi}`}>Ekstre</h1>
-        <HataHal baslik="Ödeme planı alınamadı." tekrar={() => void plan.refetch()} />
+        <HataHal baslik="Ödeme planı alınamadı." metin={plan.error.baslik} tekrar={() => void plan.refetch()} />
       </>
     );
   if (plan.isPending || !bugun)
@@ -263,7 +263,7 @@ function HalTutarlari({ p }: { p: OdemePlani }) {
 function Taksitler({ id }: { id: string }) {
   const q = useTaksitler();
   if (q.isPending) return <Iskelet satir={2} etiket="Taksitler yükleniyor" />;
-  if (q.isError) return <HataHal baslik="Taksitler alınamadı." tekrar={() => void q.refetch()} />;
+  if (q.isError) return <HataHal baslik="Taksitler alınamadı." metin={q.error.baslik} tekrar={() => void q.refetch()} />;
   const d = siradakiTaksitler(q.data, id);
   return (
     <div className={s.taksitler} data-taksitler="">

@@ -8,7 +8,7 @@
   --ikincil: light-dark(#53617a, #a3aec2);
   --cizgi: light-dark(#e5ebf5, #26324a);
   --mavi: #2b6be4;
-  --mavi-yazi: light-dark(#2b6be4, #8ab0f7);
+  --mavi-yazi: light-dark(#2563d6, #8ab0f7); /* açıkta mavi zeminde de ≥ 4,5:1 (W9) */
   --mavi-zemin: light-dark(#e8f0fe, #17284a);
   --kirmizi: #d92b55;
   --kirmizi-yazi: light-dark(#d92b55, #ff7a95);

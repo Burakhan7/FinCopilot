@@ -224,7 +224,7 @@ export function gecmisTutari(h: KmhGecmisi): {
 export function donemMetni(from: string, to: string): string {
   const yil = to.slice(0, 4);
   if (from.slice(0, 7) === to.slice(0, 7)) return `${+from.slice(8, 10)}–${tarih(to, "gunAy")} ${yil}`;
-  return from.slice(0, 4) === yil ? `${tarih(from, "gunAy")} – ${tarih(to, "gunAy")} ${yil}` : `${tarih(from, "kisa")} – ${tarih(to, "kisa")}`;
+  return from.slice(0, 4) === yil ? `${tarih(from, "gunAy")} – ${tarih(to, "gunAy")} ${yil}` : `${tarih(from, "gunAyYil")} – ${tarih(to, "gunAyYil")}`;
 }
 
 /** Son 12 ayın dönemi (bütün hesaplarda aynı pencere): ilk hesabın `paid` aralığı; hesap yoksa null. */

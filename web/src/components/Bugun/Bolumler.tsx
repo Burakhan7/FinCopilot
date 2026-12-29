@@ -31,6 +31,13 @@ export function OzetUclu({ genel }: { genel: Genel }) {
       <div>
         <dt>Kart borcu</dt>
         <dd className="num">{tutar(genel.cardDebt)}</dd>
+        {(genel.cardFutureInstallments ?? 0) > 0 && (
+          <dd className={s.ucluNot}>
+            <Link href="/takvim#taksitler" className="bag-yalin" data-gelecek-taksit="">
+              Gelecek taksitler hariç
+            </Link>
+          </dd>
+        )}
       </div>
       <div>
         <dt>KMH</dt>

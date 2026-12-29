@@ -13,7 +13,7 @@ import s from "./Takvim.module.css";
 export function TaksitBolumu() {
   const q = useTaksitTakvimi();
   return (
-    <section className={s.panel} aria-labelledby="taksit-baslik" data-taksit-bolumu="">
+    <section id="taksitler" className={s.panel} aria-labelledby="taksit-baslik" data-taksit-bolumu="">
       <h2 id="taksit-baslik" className="baslik2">
         Taksit takvimi
       </h2>
