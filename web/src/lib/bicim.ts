@@ -64,11 +64,13 @@ export function yuzde(oran: number | string | null | undefined, basamak = 0): st
 
 const YALNIZ_TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
-export type TarihBicimi = "kisa" | "gunAy" | "uzun" | "saat" | "tarihSaat";
+export type TarihBicimi = "kisa" | "gunAy" | "gunAyYil" | "uzun" | "saat" | "tarihSaat";
 
 const BICIMLER: Record<TarihBicimi, Intl.DateTimeFormatOptions> = {
   kisa: { day: "2-digit", month: "2-digit", year: "numeric" },
   gunAy: { day: "numeric", month: "long" },
+  /** "28 Haziran 2027": yıl gerektiğinde ekranda "28.06.2027" yerine (W9, tek biçim). */
+  gunAyYil: { day: "numeric", month: "long", year: "numeric" },
   uzun: { day: "numeric", month: "long", year: "numeric", weekday: "long" },
   saat: { hour: "2-digit", minute: "2-digit" },
   tarihSaat: { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" },

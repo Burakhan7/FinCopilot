@@ -92,7 +92,7 @@ test.describe("akış", () => {
     await page.getByRole("link", { name: "Banka bağla" }).click();
     await page.waitForURL(/\/banka$/);
     await expect(page.getByText("Neyi göreceğiz?")).toBeVisible();
-    await expect(page.getByText(/İzin 6 ay geçerli \(bugün bağlarsan \d\d\.\d\d\.\d{4} tarihine kadar\)/)).toBeVisible();
+    await expect(page.getByText(/İzin 6 ay geçerli \(bugün bağlarsan \d{1,2} \p{L}+ \d{4} tarihine kadar\)/u)).toBeVisible();
     await page.locator('[data-banka="9001"]').getByRole("button", { name: "Bağla" }).click();
     await page.waitForURL(/\/banka\/kimlik\/9001$/);
     await expect(page.getByText("Anadolu Bank seni bu numarayla tanıyor.")).toBeVisible();
@@ -487,7 +487,7 @@ test.describe("banka listesi ve hata kodları", () => {
     await page.waitForURL(/\/banka\/onay$/);
     await page.goto("/banka");
     const k = a.banka.rizalar.get([...a.banka.rizalar.values()].find((c) => c.hhsKod === "9001")!.id)!;
-    const sonTarih = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" }).format(
+    const sonTarih = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(
       new Date(k.erisimIzniSonTrh!),
     );
     await expect(page.locator('[data-banka="9001"]')).toContainText("Bağlı");

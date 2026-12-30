@@ -5668,6 +5668,11 @@
                 "$ref": "#/components/schemas/DailyLimitDto"
               }
             ]
+          },
+          "cardFutureInstallments": {
+            "type": "number",
+            "format": "double",
+            "default": 0
           }
         }
       },

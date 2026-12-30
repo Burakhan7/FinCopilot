@@ -65,6 +65,27 @@ Not: Teknoloji ve mimari kararları Burakhan verir; yeni bir karar gerektiğinde
 | 7. Test + cilalama | Mayıs | Entegrasyon ve yük testleri, güvenlik kontrolleri, UI cilası, zaman kalırsa F2 özellikleri | Özellik dondurma (feature freeze) |
 | 8. Teslim | Haziran başı | Final rapor, sunum, demo videosu | Jüri |
 
+## Gerçekleşen (30.12.2026)
+
+Faz 0–4'ün backend kısmı ve Faz 6'nın uyarı/KMH kısmı Aralık'ta bitti (İP4, İP5; ayrıntı CLAUDE.md "Durum"). Mobil
+iskeletin yerine önce web istemcisi yazıldı (27.12.2026 kararı, plan [istemci-web-plani.md](istemci-web-plani.md)):
+
+| Adım | Tarih | İçerik |
+|---|---|---|
+| W0 ✅ | 27.12 | Next.js iskeleti, tasarım değerleri, BFF (açık liste, tek uçuşlu yenileme), API tipleri, CI |
+| W1 ✅ | 28.12 | Karşılama, telefon + SMS, kayıt, PIN ile giriş, kilit, PIN sıfırlama, çıkış |
+| W2 ✅ | 28.12 | Banka bağlama (A ve Y onay), T.C. kimlik no, dönüş, ilk eşitleme |
+| W3 ✅ | 29.12 | Bugün (günlük limit, para çizgisi, uyarılar), Uyarılar, eşitleme |
+| W4 ✅ | 29.12 | Hareketler (sanallaştırılmış liste, filtreler, kategori düzeltme), dağılım |
+| W5 ✅ | 29.12 | Kartlar, kart önerisi, ödeme planı |
+| W6 ✅ | 29.12 | Plan (tahmin grafiği, aktarım önerisi, harcama denemesi), KMH |
+| W7 ✅ | 30.12 | Takvim (ödemeler, taksitler, düzenli ödemeler) |
+| W8 ✅ | 30.12 | Hesap (izin yenileme, bağlantı kaldırma, kategori kuralları) |
+| W9 ✅ | 30.12 | Cila: koyu tema, klavye, ekran okuyucu (axe), hata hâlleri, baştan sona senaryo; etiket `v0.6-web` |
+
+Sırada: mobil (Flutter, aynı uçlar; önce [sonraya-kalanlar.md](sonraya-kalanlar.md) "Mobilden önce" grubu), sonra İP6
+sohbet modeli.
+
 ## Riskler
 | Risk | Önlem |
 |---|---|

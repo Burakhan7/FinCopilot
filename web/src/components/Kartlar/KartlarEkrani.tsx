@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { tutar } from "@/lib/bicim";
 import { type Kart, type KartDongusu, bankaKartlari, kartlariAyir, yaklasiklar, yuzHali } from "@/lib/kartlar";
+import { BaglantiKapisi } from "../BaglantiKapisi";
 import { DugmeBag } from "../Dugme";
 import { Etiket } from "../Etiket";
 import { BosHal, HataHal, Iskelet } from "../Hal";
@@ -17,6 +18,17 @@ import s from "./Kartlar.module.css";
  * sütun (solda kartlar + ekstreler, sağda öneri); altında kartlar → öneri → ekstreler.
  */
 export function KartlarEkrani() {
+  return (
+    <div className={s.ekran}>
+      <h1 className={`baslik1 ${s.sayfaBasligi}`}>Kartlar</h1>
+      <BaglantiKapisi beklemeMetni="Kartların ve ekstrelerin eşitleme bitince görünür.">
+        <KartlarIcerik />
+      </BaglantiKapisi>
+    </div>
+  );
+}
+
+function KartlarIcerik() {
   const bugun = useBugun();
   const dongu = useDonguler();
   const kartlar = useKartlar();
@@ -26,25 +38,20 @@ export function KartlarEkrani() {
 
   if (hicKartYok)
     return (
-      <>
-        <h1 className={`baslik1 ${s.sayfaBasligi}`}>Kartlar</h1>
-        <BosHal
-          baslik="Bağlı kartın yok"
-          metin="Bağlı bankalarında kredi kartı ya da banka kartı bulunamadı. Kartın başka bir bankadaysa o bankayı bağla."
-          eylem={<DugmeBag href="/banka">Banka bağla</DugmeBag>}
-        />
-      </>
+      <BosHal
+        baslik="Bağlı kartın yok"
+        metin="Bağlı bankalarında kredi kartı ya da banka kartı bulunamadı. Kartın başka bir bankadaysa o bankayı bağla."
+        eylem={<DugmeBag href="/banka">Banka bağla</DugmeBag>}
+      />
     );
 
   return (
-    <div className={s.ekran}>
-      <h1 className={`baslik1 ${s.sayfaBasligi}`}>Kartlar</h1>
       <div className={s.izgara}>
         <section className={s.alanKartlar} aria-label="Kredi kartları">
           {dongu.isPending || !bugun ? (
             <Iskelet satir={4} etiket="Kartlar yükleniyor" />
           ) : dongu.isError ? (
-            <HataHal baslik="Kredi kartların alınamadı." tekrar={() => void dongu.refetch()} />
+            <HataHal baslik="Kredi kartların alınamadı." metin={dongu.error.baslik} tekrar={() => void dongu.refetch()} />
           ) : asil.length === 0 ? (
             <p className={s.kartYok}>{sanal.length > 0 ? "Yalnız sanal kartın var." : "Kredi kartın yok."} Öneri ve ekstre için bağlı bir kredi kartı gerekir.</p>
           ) : (
@@ -73,7 +80,6 @@ export function KartlarEkrani() {
           </section>
         )}
       </div>
-    </div>
   );
 }
 
@@ -160,7 +166,7 @@ function BankaKartlari({ sorgu, liste }: { sorgu: ReturnType<typeof useKartlar>;
   if (sorgu.isError)
     return (
       <div className={s.kucukListe}>
-        <HataHal baslik="Banka kartların alınamadı." tekrar={() => void sorgu.refetch()} />
+        <HataHal baslik="Banka kartların alınamadı." metin={sorgu.error?.baslik} tekrar={() => void sorgu.refetch()} />
       </div>
     );
   if (liste.length === 0) return null;

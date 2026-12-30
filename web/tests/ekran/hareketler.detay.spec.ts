@@ -258,10 +258,10 @@ test("transaction_not_found: liste yenilenir, Listeye dön", async ({ page }) =>
 test("başka hata: satır geri alınır, hata metni, pencere açık kalır", async ({ page }) => {
   const a = await listeAc(page, [satir({ id: satirId(1), title: "Migros" })]);
   await kategoriAc(page, "Migros");
-  a.zorla.set(`/transactions/card/${satirId(1)}/category`, { durum: 500, title: "Sunucu şu an yanıt vermiyor.", kez: 1 });
+  a.zorla.set(`/transactions/card/${satirId(1)}/category`, { durum: 500, title: "An error occurred while processing your request.", kez: 1 });
   await pencere(page).getByRole("radio", { name: "Giyim" }).check();
   await pencere(page).getByRole("button", { name: "Kategoriyi kaydet" }).click();
-  await expect(pencere(page).getByRole("alert")).toContainText("Sunucu şu an yanıt vermiyor.");
+  await expect(pencere(page).getByRole("alert")).toContainText("Bir şeyler ters gitti. Biraz sonra tekrar dene.");
   await expect(satirBul(page, "Migros")).toContainText("Market");
   await expect(pencere(page).getByRole("radio", { name: "Giyim" })).toBeChecked();
   // İkinci deneme başarılı.

@@ -72,17 +72,21 @@ Her adım ayrı commit. Bitti demek için: testler geçti, gerçek backend + Moc
 
 | Adım | İçerik | Uçlar |
 |---|---|---|
-| **W0** İskelet | `web/`, tasarım değerleri, Archivo, üst menü kabuğu, BFF vekili ve tek uçuşlu yenileme, API tipleri, `<Yakinda>`, CI işi, `dev-baslat.ps1` satırı | `/health` |
-| **W1** Giriş | Karşılama, telefon, SMS kodu, ad + PIN, PIN ile giriş, PIN sıfırlama, kilit, çıkış | `/auth/*`, `/me` |
-| **W2** Banka bağlama | Banka seç, T.C. kimlik no, bankada onay (yönlendirmeli ve banka uygulamasından), dönüş, ilk eşitleme | `/banks`, `/me/tckn`, `/consents*`, `/sync` |
-| **W3** Bugün | Günlük limit, "Nasıl hesaplandı?", para çizgisi, öne çıkan uyarı, diğer uyarılar, son hareketler; Uyarılar ekranı | `/overview`, `/safe-to-spend`, `/obligations`, `/alerts*`, `/transactions` |
-| **W4** Hareketler | Liste (imleçli), arama, filtreler, hareket detayı, kategori değiştirme, dağılım | `/transactions*`, `/categories`, `/spending/breakdown`, `/accounts`, `/cards` |
-| **W5** Kartlar | Kart yüzleri, "Hangi kartla alayım?", ekstre ve ödeme seçenekleri | `/cards/cycles`, `/cards/recommend`, `/cards/{id}/payment-plan`, `/installments/schedule` |
-| **W6** Plan | 30 günlük grafik, aktarım önerisi, harcama denemesi, KMH detayı | `/forecast`, `/simulate/expense`, `/kmh` |
-| **W7** Takvim | Dikey ödeme çizgisi, taksit takvimi, düzenli ödemeler (ekle, düzenle, sil) | `/obligations`, `/installments/schedule`, `/recurring*` |
-| **W8** Hesap | Bankalar, izin detayı, yenileme, kaldırma, kategori kuralları, profil, bildirim ayarları (göstermelik) | `/me`, `/consents*`, `/category-rules*` |
-| **W9** Cila | Koyu tema turu, klavye ve ekran okuyucu, hata hâlleri, baştan sona Playwright senaryosu, etiket `v0.6-web` | hepsi |
+| ✅ **W0** İskelet | `web/`, tasarım değerleri, Archivo, üst menü kabuğu, BFF vekili ve tek uçuşlu yenileme, API tipleri, `<Yakinda>`, CI işi, `dev-baslat.ps1` satırı | `/health` |
+| ✅ **W1** Giriş | Karşılama, telefon, SMS kodu, ad + PIN, PIN ile giriş, PIN sıfırlama, kilit, çıkış | `/auth/*`, `/me` |
+| ✅ **W2** Banka bağlama | Banka seç, T.C. kimlik no, bankada onay (yönlendirmeli ve banka uygulamasından), dönüş, ilk eşitleme | `/banks`, `/me/tckn`, `/consents*`, `/sync` |
+| ✅ **W3** Bugün | Günlük limit, "Nasıl hesaplandı?", para çizgisi, öne çıkan uyarı, diğer uyarılar, son hareketler; Uyarılar ekranı | `/overview`, `/safe-to-spend`, `/obligations`, `/alerts*`, `/transactions` |
+| ✅ **W4** Hareketler | Liste (imleçli), arama, filtreler, hareket detayı, kategori değiştirme, dağılım | `/transactions*`, `/categories`, `/spending/breakdown`, `/accounts`, `/cards` |
+| ✅ **W5** Kartlar | Kart yüzleri, "Hangi kartla alayım?", ekstre ve ödeme seçenekleri | `/cards/cycles`, `/cards/recommend`, `/cards/{id}/payment-plan`, `/installments/schedule` |
+| ✅ **W6** Plan | 30 günlük grafik, aktarım önerisi, harcama denemesi, KMH detayı | `/forecast`, `/simulate/expense`, `/kmh` |
+| ✅ **W7** Takvim | Dikey ödeme çizgisi, taksit takvimi, düzenli ödemeler (ekle, düzenle, sil) | `/obligations`, `/installments/schedule`, `/recurring*` |
+| ✅ **W8** Hesap | Bankalar, izin detayı, yenileme, kaldırma, kategori kuralları, profil, bildirim ayarları (göstermelik) | `/me`, `/consents*`, `/category-rules*` |
+| ✅ **W9** Cila | Koyu tema turu, klavye ve ekran okuyucu, hata hâlleri, baştan sona Playwright senaryosu, etiket `v0.6-web` | hepsi |
 | **M0…** Mobil | Web bitince ayrı plan: Android klasörü, yeni tema, aynı ekranlar | aynı uçlar |
+
+**Durum (30.12.2026):** W0–W9 bitti (tarihler [yol-plani.md](yol-plani.md) "Gerçekleşen"). Mobile aktarılacak metinler, durum
+etiketleri, uyarı hedefleri, biçimler ve ekran ↔ uç eşlemesi: [mobil-icin-notlar.md](mobil-icin-notlar.md). Kalan işler:
+[sonraya-kalanlar.md](sonraya-kalanlar.md) başındaki üç grup.
 
 ## 6. Ekranlarda dikkat edilecekler
 

@@ -2,6 +2,28 @@
 
 İstemci tasarlanırken çıkan, şimdilik yapılmayan işler. Yapılan satır silinmez, tarihiyle "yapıldı" yazılır.
 
+## Web bitince kalanlar (W9, 30.12.2026)
+
+Kapananlar: S9, S13, S21, S23, S24, S31, S34, S39, S44, S48, S49. Kalanlar üç grupta; ayrıntı aşağıdaki tablolarda.
+
+**Mobilden önce** (iki istemcinin ortak sözleşmesi; mobil yazılmadan karar verilirse iki kez yapılmaz)
+- S32 + S57 Backend metinlerinde tutar ve tarih biçimi (₺, "4 Ocak", yıl yalnız farklıysa). Web ekranda biçimliyle yan yana gösteriyor; mobil de aynı metinleri gösterecek.
+- S12 Flutter'ın web sürümü: bırakılması öneriliyor (web istemcisi bitti); karar Burakhan'da.
+- S22 `/banks` uygulamadan onay (A) desteğini söylemiyor. Mobil de A'yı deneyip Y'ye geçmek zorunda kalır.
+- S27 / S30 Kategorizasyon ve uyarı işinin bittiği bilinmiyor. Web 30 sn sonra bir kez daha tazeliyor; mobilde aynı geçici çözüm ya da bir bitiş sinyali.
+- S58 Ek kart (E) borcu ana sayfa toplamında. Bankanın asıl kartın 08'inde de gösterip göstermediği doğrulanmalı (README "Doğrulanması gerekenler").
+
+**İP6 ile** (sohbet modeli aynı DTO'ları tool olarak kullanır)
+- S11 Sohbet ekranı ve menüdeki yeri.
+- S1 / S5 Kullanıcıya düzeltme önerme ve baraj altı kategori adayı: sohbetin "neden böyle?" cevabıyla birlikte konuşulabilir.
+- S33 KMH limiti: sohbet "limite X kaldı" diyemez. Ya banka verir ya kullanıcı girer.
+
+**Sonra**
+- Mobil adımında: S10 biyometri, S3 bildirim ayarları (İP8 push ile).
+- Backend uçları: S2 hareket sayacı, S4 bekleyen/transfer filtresi, S6 etkilenecek satır sayısı, S7 onay geri sayımı, S8 maaş günü/güvenlik payı ayarı, S14 oturum listesi, S28 düzenli kalem filtresi, S29 bugünkü kart harcaması ayrı alan, S35 işyeri/banka filtresi, S36 kategori yön denetimi, S37 değişen satırlar, S40 kesilmiş ekstrenin taksitleri, S41 sanal/ek kart önerisi, S45 simülasyonda kart seçimi, S50 elle kalemde sıklık/tarih, S51 kart içindeki abonelikler, S52 vergi türüne göre seri, S53 izin başlangıcı, S54 vazgeçilen yenilemenin iptali, S55 banka başına eşitleme, S56 PIN değiştirme ucu.
+- Altyapı ve test: S17 / S26 test kullanıcıları (hesap silme ucuyla), S18 ekran okuyucu ve Firefox/Safari elle denemesi, S19 silinmiş kullanıcı ekran testi, S20 / S25 çok örnekli BFF deposu.
+- Ekranda küçük: S15 PIN ekranında ad, S16 oturum açıkken başka numarayla kayıt, S38 yıllık karşılaştırma, S42 ödeme başlatma (kapsam dışı), S43 iki bacaklı kendi aktarımı, S46 eğilim çubuğu tonu, S47 dar sütunda aylar tablosu.
+
 ## Konuşulacak
 
 ### S1. Kullanıcıya düzeltme önerme (27.12.2026)
@@ -74,7 +96,7 @@ Karar verilecekler:
 | S28 | Mobil para çizgisinin geçmiş kısmı: `/transactions`'ta "düzenli kaleme bağlı" filtresi yok | Bugün maaştan önceki dönem sayfalı okunur (en çok 5 × 200 satır), istemci `recurringItemId` olanları ayırır. Backend `recurring=true` filtresi eklerse tek istek |
 | S29 | Ayrılan (`reserved`) ile çizgi başlığı (`/obligations.totalKnown`) farklı olabilir | Kartın bilinen son ödeme tutarı bugünkü kart harcamasını içerir, reserved içermez (o tutar `spentToday`'de). Pencerede not var; backend bugünkü kart harcamasını ayrı alan olarak verirse not tutarla yazılır |
 | S30 | Eşitleme sonrası kategorizasyon/uyarı işinin bittiği bilinmiyor | Eşitleme bitince sorgular tazelenir, 30 sn sonra bir kez daha (S27 ile aynı kök). Backend bir bitiş sinyali verirse ikinci tazeleme kalkar |
-| S31 | "Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı | `src/lib/uyariHedefleri.ts`: kart ödeme planı (W5 ✅, `payload.cardId` → `/kartlar/{cardId}`), nakit akışı (W6), KMH (W7), düzenli kalem ve bildirim ayarları (W8) gelince tek dosyada değişir |
+| ~~S31~~ | ~~"Çözümü gör" hedefleri şimdilik Uyarılar ekranındaki uyarı~~ | **Çözüldü (W5–W8):** her tip kendi ekranına (`src/lib/uyariHedefleri.ts`): kart → `/kartlar/{id}`, eksi tahmin → `/plan?hesap=`, KMH → `/plan/kmh`, fiyat artışı ve maaş → `/takvim?kalem=`, izin → `/hesap?banka=` |
 | S32 | Uyarı açıklamalarında tutarlar backend metninde ("1.234,56 TL"), ekranda ₺ ile biçimli tutarlarla yan yana | Metin aynen gösterilir (kural: başlık/metin backend'den); birleştirme backend metin biçimi kararı |
 
 ## W4'ten (29.12.2026)
@@ -92,7 +114,7 @@ Karar verilecekler:
 
 | No | Konu | Not |
 |---|---|---|
-| S39 | Ana sayfa kart borcu sanal kartı iki kez sayabilir | `GetOverview` kart borcunu bütün aktif kredi kartlarının `UsedLimit ?? PeriodDebt` toplamından alıyor, sanal (`altKartTipi=S`) filtresi yok; sanal kart asıl kartın limitini/borcunu paylaşıyorsa çift sayılır. Mock'ta sanal kart yok (hep `A`). Değiştirilmedi; karar: sanal (ve ek, `E`) kartlar toplamdan çıkarılsın mı, bankanın ayrı borç verip vermediği doğrulanmalı |
+| ~~S39~~ | ~~Ana sayfa kart borcu sanal kartı iki kez sayabilir~~ | **Çözüldü (W9):** kart borcu = sanal olmayan kartlarda kalan borç + yeni dönem (`CardStates`, Kartlar ekranıyla aynı), sanal kart yaklaşan ödemelerde de yok; gelecek taksitler ayrı (`cardFutureInstallments`, Bugün'de "Gelecek taksitler hariç" → Takvim). Ek kart (E) toplamda, README "Doğrulanması gerekenler" |
 | S40 | Kesilmiş ekstrenin taksit dökümü yok | `/installments/schedule` bugünden ileriye bakıyor; ekstre ekranında yalnız "Sıradaki ekstreye girecek taksitler" var. Kesilmiş ekstredeki taksitler için backend'de dönem −1/0 kırılımı gerekir |
 | S41 | Öneri sanal kartları sessizce eliyor | `POST /cards/recommend` sanal kartı `excluded`'a yazmıyor; "Uygun olmayan kartlar" listesinde görünmez. Ek kart (`E`) limit paylaşımı da hesaba katılmıyor |
 | S42 | Ödeme için bankaya bağlantı yok | "Bankanın uygulamasından öde" metni; ÖHVPS ödeme başlatma (ÖBH) kapsam dışı |
@@ -125,3 +147,11 @@ Karar verilecekler:
 | S54 | Yenilemeden "Vazgeç" bankadaki bekleyen rızayı iptal etmiyor | Bekleyen (B) yeni rıza bir sonraki istekte (01) ya da rıza bakımında (takılı B/Y) kapanır; eski izin etkilenmez. İstenirse BFF bekleyeni `DELETE /consents/{id}` ile kapatabilir |
 | S55 | Bankanın izninde "Şimdi eşitle" yok | Mock'ta banka başına düğme var; `POST /sync` bütün bankaları eşitliyor, üst çubuktaki "Eşitle" bunu yapıyor. Banka başına eşitleme için uçta `consentId` gerekir |
 | S56 | Oturum açıkken PIN değiştirme SMS ile sıfırlama | Ayrı "eski PIN + yeni PIN" ucu yok; sıfırlama bütün oturumları kapatır (ekranda yazılı). Yeni uç istenirse backend kararı |
+
+## W9'dan (30.12.2026)
+
+| No | Konu | Not |
+|---|---|---|
+| S57 | Backend metinlerinde tarih "05.01.2027", tutar "1.234,56 TL" | S32'nin genişi: plan, KMH, kart önerisi, ödeme planı, uyarı ve günlük limit açıklamaları. Ekranın kendi yazdıkları ₺ ve "5 Ocak" (yıl yalnız farklıysa "28 Haziran 2027"). Tek biçime çekmek ~50 tutar + ~40 tarih yeri ve ~50 test beklentisi; Domain'de "bugün" olmadığı için "yıl yalnız farklıysa" kuralı ek parametre ister. Mobilden önce karar |
+| S58 | Ek kart (E) borcu ana sayfa toplamında | Sanal kart (S) toplamdan çıkarıldı (S39). Ek kartın borcu asıl kartın 08'inde de görünüyorsa iki kez sayılır; Mock'ta ek kart yok, spesifikasyonda yazmıyor. README "Doğrulanması gerekenler" |
+| S59 | Tarih kutusu (`<input type="date">`) tarayıcı dilinde | İngilizce tarayıcıda "mm/dd/yyyy" görünür; değer ve doğrulama tr-TR. Kendi tarih seçicimiz istenirse ayrı iş |

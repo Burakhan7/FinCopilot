@@ -34,7 +34,10 @@ describe("ApiHatasi", () => {
 
   it("code'suz ProblemDetails, düz metin, boş gövde", async () => {
     expect(apiHatasi(401, { title: "Unauthorized", status: 401 }).kod).toBeNull();
-    expect((await yanittanHata(new Response("Service Unavailable", { status: 503 }))).baslik).toBe("Service Unavailable");
+    expect((await yanittanHata(new Response("Bulunamadı", { status: 404 }))).baslik).toBe("Bulunamadı");
+    // Kodsuz 5xx: sunucunun (İngilizce) başlığı yerine genel metin (W9).
+    expect((await yanittanHata(new Response("Service Unavailable", { status: 503 }))).baslik).toMatch(/ters gitti/);
+    expect(apiHatasi(500, { title: "An error occurred while processing your request.", status: 500 }).baslik).toMatch(/ters gitti/);
     expect((await yanittanHata(new Response(null, { status: 500 }))).baslik).toMatch(/ters gitti/);
   });
 });

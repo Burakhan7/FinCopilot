@@ -12,6 +12,7 @@ import {
   donemMi,
   karsilastirmaCumlesi,
 } from "@/lib/hareketler";
+import { BaglantiKapisi } from "../BaglantiKapisi";
 import { BosHal, HataHal, Iskelet } from "../Hal";
 import { DagilimCubuklari } from "./DagilimCubuklari";
 import { Bolumler } from "./HareketlerEkrani";
@@ -33,6 +34,18 @@ const grupMu = (v: string | null): v is Grup => GRUPLAR.some((g) => g.deger === 
  * Yıl'da karşılaştırma yok.
  */
 export function DagilimEkrani() {
+  return (
+    <div className={s.dagilim}>
+      <h1 className={`baslik1 ${s.sayfaBasligi}`}>Hareketler</h1>
+      <Bolumler aktif="dagilim" her />
+      <BaglantiKapisi beklemeMetni="Dağılım, hareketlerin gelince dolar.">
+        <DagilimIcerik />
+      </BaglantiKapisi>
+    </div>
+  );
+}
+
+function DagilimIcerik() {
   const router = useRouter();
   const p = useSearchParams();
   const donem: Donem = donemMi(p.get("donem")) ? (p.get("donem") as Donem) : "bu-ay";
@@ -68,9 +81,7 @@ export function DagilimEkrani() {
   const cizgiVar = karsilastir && !!o.data && d.data && d.data.groups.length > 0;
 
   return (
-    <div className={s.dagilim}>
-      <h1 className={`baslik1 ${s.sayfaBasligi}`}>Hareketler</h1>
-      <Bolumler aktif="dagilim" her />
+    <>
       <div className={s.cipler} role="group" aria-label="Dönem">
         {DONEMLER.map((x) => (
           <button
@@ -137,6 +148,6 @@ export function DagilimEkrani() {
           {karsilastir && o.isError && <p className={`${s.dipnot} ikincil`}>Önceki dönem alınamadı; çizgiler gösterilmiyor.</p>}
         </>
       )}
-    </div>
+    </>
   );
 }

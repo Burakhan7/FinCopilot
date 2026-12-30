@@ -156,11 +156,14 @@ function BankaSatiri({ r, ac, baslat }: { r: ConsentDto; ac: () => void; baslat:
   const izin = bitiyor && gun !== null ? (gun < 0 ? "İzin süresi doldu" : `${gun === 0 ? "Bugün" : `${gun} gün sonra`} bitiyor`) : `${tamTarih(r.erisimIzniSonTrh)} tarihine kadar`;
   return (
     <li className={s.banka} data-banka={r.hhsKod} data-bitiyor={bitiyor ? "" : undefined}>
-      <button type="button" className={s.bankaAc} onClick={ac} aria-label={`${r.bankName} ayrıntısı`}>
+      <button type="button" className={s.bankaAc} onClick={ac}>
         <span className={[s.simge, bitiyor && s.simgeRisk].filter(Boolean).join(" ")} aria-hidden="true">
           <Ikon ad="banka" />
         </span>
-        <span className={s.ad}>{r.bankName}</span>
+        <span className={s.ad}>
+          {r.bankName}
+          <span className="gorunmez"> ayrıntısı</span>
+        </span>
         <span className={s.alt}>
           {izin}, {esitlemeMetni(r)}
         </span>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ARAMA_BEKLEME_MS, ARAMA_EN_AZ, ARAMA_EN_COK, type Filtre, filtreOku, filtreYaz } from "@/lib/hareketler";
+import { BaglantiKapisi } from "../BaglantiKapisi";
 import { Ikon } from "../Ikon";
 import { AyOzeti } from "./AyOzeti";
 import { DuzeltmeSaglayici } from "./Baglam";
@@ -43,6 +44,7 @@ export function HareketlerEkrani({ children }: { children: React.ReactNode }) {
     <DuzeltmeSaglayici>
       <h1 className={`baslik1 ${s.sayfaBasligi}`}>Hareketler</h1>
       <Bolumler aktif="liste" />
+      <BaglantiKapisi beklemeMetni="Hareketlerin gelince burada listelenir.">
       <div className={s.izgara}>
         <section className={s.sol} aria-label="Hareket listesi">
           <div className={s.arama}>
@@ -71,6 +73,7 @@ export function HareketlerEkrani({ children }: { children: React.ReactNode }) {
           <AyOzeti />
         </aside>
       </div>
+      </BaglantiKapisi>
       {children}
     </DuzeltmeSaglayici>
   );

@@ -141,6 +141,44 @@ public class CardCycleTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Overview_card_debt_is_the_cards_screen_total_without_virtual_cards_and_future_installments()
+    {
+        var (client, consentId) = await ConnectedUserAsync();
+        await using (var db = factory.CreateDbContext())
+        {
+            // Asıl kartın limitini ve borcunu paylaşan sanal kart: aynı ekstre ve taksit planı (S39).
+            var card = await db.Cards.AsNoTracking().SingleAsync(c => c.ConsentId == consentId && c.KartTipi == "K");
+            var statement = await db.CardStatements.AsNoTracking().Where(s => s.CardId == card.Id).OrderByDescending(s => s.StatementDate).FirstAsync();
+            var virtualId = Guid.NewGuid();
+            card.Id = virtualId;
+            (card.KartRef, card.AltKartTipi, card.SonNo) = ("S1", "S", "9999");
+            db.Cards.Add(card);
+            statement.Id = Guid.NewGuid();
+            statement.CardId = virtualId;
+            db.CardStatements.Add(statement);
+            var realId = (await db.Cards.SingleAsync(c => c.ConsentId == consentId && c.KartRef != "S1" && c.KartTipi == "K")).Id;
+            await db.CardInstallmentSchedules.Where(x => x.CardId == realId).ExecuteDeleteAsync();
+            foreach (var id in new[] { virtualId, realId })
+            {
+                db.CardInstallmentSchedules.Add(new CardInstallmentSchedule { CardId = id, DonemDegeri = 1, Amount = 300m, Currency = "TRY" });
+                db.CardInstallmentSchedules.Add(new CardInstallmentSchedule { CardId = id, DonemDegeri = 2, Amount = 200m, Currency = "TRY" });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        var cycles = (await client.GetFromJsonAsync<List<CardCycleDto>>("/cards/cycles"))!;
+        var o = (await client.GetFromJsonAsync<OverviewDto>("/overview"))!;
+
+        Assert.Equal(2, cycles.Count);
+        var real = Assert.Single(cycles, c => !c.IsVirtual);
+        Assert.True(real.RemainingDebt + real.OpenPeriodKnown > 0);
+        // Kartlar ekranı: kart başına "Kalan borç" + "Yeni dönem harcaması (bekleyenler dahil)"; sanal kart toplama girmez.
+        Assert.Equal(cycles.Where(c => !c.IsVirtual).Sum(c => c.RemainingDebt + c.OpenPeriodKnown), o.CardDebt);
+        Assert.Equal(500m, o.CardFutureInstallments);
+        Assert.DoesNotContain(o.UpcomingPayments, u => u.SonNo == "9999");
+    }
+
+    [Fact]
     public async Task Prefers_bank_dates_and_partial_payment_from_card_detail()
     {
         var (client, _) = await ConnectedUserAsync(d => d with

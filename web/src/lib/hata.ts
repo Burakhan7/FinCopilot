@@ -65,10 +65,12 @@ export function apiHatasi(durum: number, govde: unknown): ApiHatasi {
   const p = problemMi(govde) ? govde : null;
   const kod = metin(p?.code) ?? (Object.keys(alanlar).length > 0 ? "validation" : null);
   const ilkAlan = Object.values(alanlar)[0]?.[0] ?? null;
+  // Kodsuz 5xx (beklenmeyen hata): ASP.NET'in başlığı İngilizce ve kullanıcıya bir şey söylemez → genel metin.
+  const beklenmeyen = durum >= 500 && !kod;
   return {
     durum,
     kod,
-    baslik: (kod === "validation" ? ilkAlan : null) ?? metin(p?.title) ?? metin(govde) ?? VARSAYILAN,
+    baslik: beklenmeyen ? VARSAYILAN : ((kod === "validation" ? ilkAlan : null) ?? metin(p?.title) ?? metin(govde) ?? VARSAYILAN),
     ayrinti: metin(p?.detail),
     alanlar,
     bankaKodu: metin(p?.bankErrorCode),

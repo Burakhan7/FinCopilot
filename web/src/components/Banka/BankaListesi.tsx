@@ -58,7 +58,7 @@ export function GuvenPaneli({ bitis }: { bitis: string }) {
 
 /** Bugünden IZIN_GUN gün sonrası (backend'in erisimIzniSonTrh'si ile aynı hesap). */
 export function izinBitisi(bugunIso: string): string {
-  return tarih(new Date(Date.parse(bugunIso) + IZIN_GUN * 86_400_000), "kisa");
+  return tarih(new Date(Date.parse(bugunIso) + IZIN_GUN * 86_400_000), "gunAyYil");
 }
 
 /**
@@ -131,7 +131,7 @@ export function BankaListesi({
               <span className={s.ad}>{b.name}</span>
               <span className={s.durum}>
                 {d === "bagli" && r?.erisimIzniSonTrh
-                  ? `İzin ${tarih(r.erisimIzniSonTrh, "kisa")} tarihine kadar`
+                  ? `İzin ${tarih(r.erisimIzniSonTrh, "gunAyYil")} tarihine kadar`
                   : d === "bekliyor"
                     ? "Onay bekliyor"
                     : kapali

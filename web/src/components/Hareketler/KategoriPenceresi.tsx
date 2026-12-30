@@ -128,7 +128,7 @@ export function KategoriPenceresi({ kind, id }: { kind: HareketTuru; id: string 
         apiHatasiMi(h.error) && h.error.durum === 404 ? (
           <p className="ikincil">Bu hareket artık yok ya da listede gösterilmiyor.</p>
         ) : (
-          <HataHal baslik="Kategoriler alınamadı." tekrar={() => void (h.isError ? h.refetch() : sorgu.refetch())} />
+          <HataHal baslik="Kategoriler alınamadı." metin={(h.error ?? sorgu.error)?.baslik} tekrar={() => void (h.isError ? h.refetch() : sorgu.refetch())} />
         )
       ) : (
         <Iskelet satir={6} etiket="Kategoriler yükleniyor" />

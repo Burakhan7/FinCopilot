@@ -443,6 +443,36 @@ satırı, iki sütun (solda bağlı bankalar, sağda kategori kuralları + hesap
   hareket aynı kimlikle, hesap/kart kimlikleri ve düzeltme aynı, eski izin I/01) → kaldır → kapanan listeden yeniden bağla (geçmiş
   geri gelir) → sonda kaldırılır.
 
+## Cila (W9)
+
+Yeni özellik yok; bütün ekranlar açık/koyu tema, 1440 / 768 / 390 px, klavye ve ekran okuyucuyla gezildi.
+
+- **Kontrast**: `--mavi-yazi` açık temada `#2563d6` (beyazda 5,5, mavi zeminde 4,8:1); Takvim'deki sakin kalemler `opacity`
+  yerine `--ikincil`. Bankalar listesinde düğmenin adı görünen adla başlar ("Anadolu Bank ayrıntısı").
+- **Pencereler** (`Pencere.tsx`): kapanınca odak açan öğeye döner (pencere adrese bağlı olduğu için açan öğe sayfa düzeyinde
+  izlenir; StrictMode'un çift temizliği yok sayılır). Gövde kaydırılabiliyorsa altta gölge ve "Devamı aşağıda" düğmesi var
+  (bankanın izninde "Bağlantıyı kaldır" ilk ekranda görünmüyordu).
+- **Hata hâlleri**: kodsuz 5xx'te ASP.NET'in İngilizce başlığı yerine "Bir şeyler ters gitti. Biraz sonra tekrar dene.";
+  Kartlar, KMH, ekstre, öneri, simülasyon ve kategori penceresinde hata metni. Banka bağlı değilken Hareketler, Dağılım, Kartlar
+  ve KMH de "Banka bağla" der (`BaglantiKapisi`, beklerken iskelet).
+- **Bugün**: 768 px'te son hareketler kapsayıcı genişliğine göre iki satıra geçer (sözcükler bölünmüyordu). Kart borcu
+  `/overview.cardDebt` = sanal olmayan kartlarda kalan borç + yeni dönem (Kartlar ile aynı kaynak, S39); gelecek taksit varsa
+  altında "Gelecek taksitler hariç" → `/takvim#taksitler`.
+- **Tarih**: yıl gerektiğinde ekranın kendi metinleri "28 Haziran 2027" (`gunAyYil`; banka listesi, Hesap, dönem metni).
+  Backend metinleri hâlâ "05.01.2027" / "TL" (S57, mobilden önce karar).
+
+### Testler
+
+- `erisilebilirlik.spec.ts` (2: açık, koyu): 16 ekran × 1440 ve 390 px, sayfada tek görünür h1, `@axe-core/playwright`
+  (WCAG 2.1 A/AA) serious/critical bulgu 0.
+- `klavye.spec.ts`: hareket ayrıntısı, bankanın izni, düzenli kalem; Tab açan öğeye ulaşır ve odak görünür, Enter açar, Tab
+  pencerenin arkasına geçmez, Esc kapatır, odak açan öğeye döner.
+- `hatalar.spec.ts`: 9 ekranda kodsuz 500 (İngilizce başlık görünmez), Plan ve Takvim'de bağlantı kopması, banka yokken
+  "Banka bağla".
+- `senaryo.spec.ts`: kayıt → banka bağla → Bugün → kategori düzelt → kart önerisi → harcama denemesi → düzenli ödeme ekle →
+  izni yenile → çıkış; konsolda hata yok. Aynısı gerçek ortamda Deniz'le `senaryo.gercek.spec.ts` (9002; elle eklenen kalem
+  silinir, bağlantı Hesap'tan kaldırılır).
+
 ## API tipleri
 
 Zincir: backend → `api/openapi.json` (repoda) → `src/lib/api/sema.d.ts` (repoda). Backend uçları ya da DTO'ları değişince:

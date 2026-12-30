@@ -80,7 +80,7 @@ export function Oneri({ bugun }: { bugun: string }) {
               {q.error.baslik}
             </p>
           ) : (
-            <HataHal baslik="Öneri alınamadı." tekrar={() => void q.refetch()} />
+            <HataHal baslik="Öneri alınamadı." metin={q.error?.baslik} tekrar={() => void q.refetch()} />
           )
         ) : (
           <Yanit o={q.data} />

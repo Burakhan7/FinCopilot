@@ -155,5 +155,6 @@ describe("plan: aktarım, simülasyon, KMH", () => {
     expect(gecmisTutari({ estimate: e, actual: null, actualInterest: null, actualTaxes: null })).toEqual({ tutar: 22.4, kaynak: "tahmini" });
     expect(donemMetni("2026-12-01", "2026-12-29")).toBe("1–29 Aralık 2026");
     expect(donemMetni("2026-11-01", "2026-12-29")).toBe("1 Kasım – 29 Aralık 2026");
+    expect(donemMetni("2025-12-30", "2026-12-29")).toBe("30 Aralık 2025 – 29 Aralık 2026");
   });
 });

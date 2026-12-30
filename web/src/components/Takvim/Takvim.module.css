@@ -213,8 +213,9 @@
 .tutarNotu {
   color: var(--ikincil);
 }
+/* Sakin satır (kendi aktarımı): saydamlık yerine ikincil yazı rengi (kontrast ≥ 4,5:1). */
 .sakin {
-  opacity: 0.85;
+  color: var(--ikincil);
 }
 .sakin :global(*) {
   font-weight: inherit;
